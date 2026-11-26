@@ -1,0 +1,33 @@
+# Plastix
+
+Toko jasa cetak 3D (FDM) di `plastix.id`: upload file atau pilih dari library, harga dari hasil slicing nyata, bayar, produksi, kirim J&T. Monorepo pnpm + Turborepo, dibangun per milestone (M0–M10).
+
+## Sumber kebenaran
+
+- `PRD-website-toko-3d-print.md`: spesifikasi yang mengikat (tetap di root).
+- `docs/plans/00-master-plan.md`: keputusan Q1–Q30, stack, peta port, milestone. Rencana tiap milestone ada di `docs/plans/M<n>-*.md`.
+- `docs/adr/`: alasan keputusan teknis. Baca sebelum mengubah transport slicer (0001), Duitku (0002), pre-slice (0003), berat kirim (0004), toolchain (0005).
+- `docs/DESIGN.md`: identitas visual, dibuat di M1. Tidak ada keputusan visual sebelum file ini ada.
+
+## Perintah
+
+- `pnpm check`: `biome ci .` + `turbo run typecheck` + `turbo run test`. Hijau sebelum commit.
+- `pnpm format`: Biome menulis ulang JS/TS/JSON/YAML. Markdown tidak diformat Biome.
+- `pnpm infra:up` / `pnpm infra:down`: Docker Compose (project `plastix-v1`: postgres 18, valkey 9, meilisearch 1.58). Secret wajib ada di `.env`; tidak ada default. Port host bisa diganti lewat `PG_PORT`, `VALKEY_PORT`, `MEILI_PORT`, dan URL di `.env` harus mengikuti.
+
+## Struktur
+
+- `packages/env` (`@plastix/env`): `loadEnv`, `EnvError`, `secret()`, skema `baseEnv`, `databaseEnv`, `valkeyEnv`, `meilisearchEnv`, `authEnv`.
+- Package internal dikonsumsi sebagai source TS (`exports` → `./src/index.ts`). Import relatif memakai specifier `./x.js` (NodeNext).
+- Peta lengkap `apps/`, `packages/`, `services/` ada di master plan.
+
+## Aturan
+
+- Docs Bahasa Indonesia; kode, identifier, dan pesan commit Bahasa Inggris (Conventional Commits).
+- Ambil dokumentasi library lewat Context7 sebelum menyentuh API library.
+- Backend lama di `../plastix` dan `../plastix-claude` hanya referensi. Port modul backend test-first sesuai peta port di master plan.
+- Tulis ulang dari nol: komponen UI lama, adapter Duitku MD5, route webhook lama, dan logika "LOLOS" palsu di spike kalibrasi.
+- Secret datang dari env saja, tanpa nilai default. Akhir baris LF.
+- Satu branch per milestone (`m0/fondasi`, ...), satu commit per task. Saf yang merge PR.
+- Toolchain: Node 26 LTS, pnpm 12.23, TypeScript 7.0, Vitest 5, zod 4, Biome 2.6.9. Bila `pnpm` mengembalikan `error: CommandNotFound` di Windows (proxy nvm-windows usang), taruh `%AppData%\npm` di depan PATH untuk sesi itu.
+- YAML memakai kutip tunggal (pnpm menulis ulang `pnpm-workspace.yaml` dengan gaya itu).
