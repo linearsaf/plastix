@@ -27,3 +27,4 @@ __pycache__/
 # Local storage & scratch
 storage/
 tmp/
+next-env.d.ts

@@ -4,3 +4,6 @@ packages:
 engineStrict: true
 minimumReleaseAgeExclude:
   - '@types/node@26.6.11'
+allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': false
