@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Palet dipatok Saf, nilai persis: paper `#E6E6E2`, forest `#13382C`, plum `#3B232E`, chartreuse `#C4F000`, cobalt `#0055FF`, coral `#F26A5A`; turunan hanya lewat `color-mix()`/alpha dari keenamnya (+ `raised` `#F1F1EE`). **Tidak ada literal hex di luar `apps/web/src/styles/globals.css`** (dijaga test Task 2).
+- Palet dipatok Saf, nilai persis: paper `#E6E6E2`, forest `#13382C`, plum `#3B232E`, chartreuse `#C4F000`, cobalt `#0055FF`, coral `#F26A5A`; turunan hanya lewat `color-mix()`/alpha dari keenamnya (+ `raised` `#F1F1EE`); putih/hitam netral hanya boleh di dalam token kilap (`.gloss`, `.sweep`) dan bayangan (`shadow-*`) di `globals.css`, tidak pernah sebagai isi, teks, atau border. **Tidak ada literal hex di luar `apps/web/src/styles/globals.css`** (dijaga test Task 2).
 - Chartreuse **tidak pernah** sebagai warna teks di atas paper (kontras gagal); hanya sebagai latar di belakang teks forest, atau teks/garis di atas forest/plum.
 - Kontras teks (WCAG, dijaga `contrast.test.ts`): `ink-soft` = forest 74 % (5,07:1 di paper); teks kecil di atas coral memakai plum (4,77:1), forest di coral hanya untuk teks ≥ 24 px; cobalt di atas paper (4,48:1) bukan untuk teks kecil — hanya garis bawah, ring fokus, progres, teks ≥ 24 px, atau latar tombol dengan teks putih/paper.
 - Font: satu keluarga Archivo (axis `wdth`) — display pada `font-stretch` 118–122 % berat 800, teks pada 100 % berat 400–600 — plus Fragment Mono untuk setiap angka & satuan (`tabular-nums`), via `next/font/google`. Tanpa Inter (detector `overused-font`). Setiap kontainer berborder/berlatar punya inset ≥ 8 px (idealnya 12–16 px; detector `cramped-padding`).
