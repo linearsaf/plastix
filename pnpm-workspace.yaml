@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - packages/*
+engineStrict: true
+minimumReleaseAgeExclude:
+  - '@types/node@26.6.11'
