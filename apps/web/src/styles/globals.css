@@ -11,7 +11,7 @@
   --color-coral: #f26a5a;
   --color-line: color-mix(in srgb, var(--color-forest) 16%, transparent);
   --color-line-strong: color-mix(in srgb, var(--color-forest) 40%, transparent);
-  --color-ink-soft: color-mix(in srgb, var(--color-forest) 68%, transparent);
+  --color-ink-soft: color-mix(in srgb, var(--color-forest) 74%, transparent);
   --color-on-dark-soft: color-mix(in srgb, var(--color-paper) 62%, transparent);
 
   --radius-tile: 24%;
