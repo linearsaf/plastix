@@ -1,1 +1,91 @@
-{ "home": { "title": "Plastix — jasa cetak 3D" } }
+{
+  "home": {
+    "title": "Plastix — jasa cetak 3D",
+    "header": {
+      "homeLink": "Plastix, ke beranda",
+      "nav": "Navigasi utama",
+      "search": "Cari model siap cetak…",
+      "library": "Library",
+      "track": "Lacak pesanan",
+      "signIn": "Masuk",
+      "cart": "Keranjang",
+      "cartCount": "{count, plural, other {# barang}}"
+    },
+    "hero": {
+      "title": "Taruh modelmu di <hl>pelat P1S.</hl>",
+      "lede": "Harganya keluar dari slicing sungguhan — berat filamen dan waktu mesin dari profil yang sama dengan produksi."
+    },
+    "panel": {
+      "label": "Konfigurasi cetak",
+      "material": "Material & warna",
+      "materials": {
+        "pla": "PLA Hijau",
+        "petg": "PETG Bening",
+        "abs": "ABS Plum",
+        "tpu": "TPU"
+      },
+      "quality": "Kualitas cetak",
+      "presets": {
+        "detail": { "label": "Detail", "sub": "0,12" },
+        "standar": { "label": "Standar", "sub": "0,20" },
+        "cepat": { "label": "Cepat", "sub": "0,24" },
+        "kuat": { "label": "Kuat", "sub": "35 %" }
+      },
+      "weight": "Berat",
+      "time": "Waktu mesin",
+      "price": "Harga / unit",
+      "duration": "{hours} j {minutes} m",
+      "noValue": "belum ada",
+      "progress": "Progres slicing",
+      "sample": "Contoh",
+      "sampleStats": "slicing <num>34 dtk</num> · <num>6/6</num> lolos",
+      "modelSize": "{x} × {y} × {z} mm",
+      "pendingSlicing": "Berat, waktu, dan harga file kamu keluar dari slicing sungguhan, yang belum tersambung di pratinjau ini.",
+      "chooseFile": "Pilih file"
+    },
+    "stage": {
+      "label": "Pelat cetak",
+      "printer": "BAMBU LAB P1S · PELAT <hl>256 × 256 mm</hl> · MARGIN 6 mm",
+      "printerShort": "P1S · PELAT <hl>256 × 256 mm</hl>",
+      "sample": "Contoh · stand-hp-meja.stl",
+      "dropHint": "Tarik STL · 3MF · OBJ ke pelat",
+      "dropHintShort": "Pilih file",
+      "plateAlt": "Pelat Bambu Lab P1S 256 × 256 mm dengan model contoh stand HP meja, 72 × 96 × 118 mm",
+      "checksLabel": "Pemeriksaan otomatis",
+      "checks": {
+        "fileValid": "File valid",
+        "watertight": "Mesh rapat",
+        "fitsPlate": "Muat di pelat",
+        "detail": "Detail ≥ 2× nozzle",
+        "material": "Material didukung",
+        "sliced": "Slicing sukses"
+      }
+    },
+    "band": {
+      "title": "Belum punya file?",
+      "categoriesLabel": "Kategori library",
+      "library": "Buka library",
+      "tiles": {
+        "homeDecor": "Rumah & Dekorasi",
+        "organizer": "Organizer",
+        "gadget": "Gadget",
+        "toys": "Mainan",
+        "gifts": "Hadiah"
+      }
+    }
+  },
+  "categories": {
+    "homeDecor": "Rumah & Dekorasi",
+    "organizer": "Organizer & Penyimpanan",
+    "gadget": "Gadget & Elektronik",
+    "toys": "Mainan & Permainan",
+    "figures": "Figur & Koleksi",
+    "fashion": "Aksesori & Fashion",
+    "automotive": "Otomotif",
+    "outdoor": "Hobi & Outdoor",
+    "engineering": "Fungsional & Teknik",
+    "office": "Kantor & Pendidikan",
+    "gifts": "Hadiah & Musiman",
+    "pets": "Hewan Peliharaan"
+  }
+}

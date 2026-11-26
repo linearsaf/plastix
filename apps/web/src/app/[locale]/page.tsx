@@ -1,18 +1,21 @@
-import { baseEnv, loadEnv } from '@plastix/env';
-import { useTranslations } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 import { use } from 'react';
+import { CategoryBand } from '@/components/home/category-band.tsx';
+import { Hero } from '@/components/home/hero.tsx';
+import { HomeWorkbench } from '@/components/home/home-workbench.tsx';
+import { SiteHeader } from '@/components/home/site-header.tsx';
 
 export default function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = use(params);
   setRequestLocale(locale);
-  const t = useTranslations('home');
-  const env = loadEnv(baseEnv, { APP_URL: 'http://localhost:3000' });
 
   return (
-    <main>
-      <h1>{t('title')}</h1>
-      <p>{env.NODE_ENV}</p>
-    </main>
+    <>
+      <SiteHeader />
+      <main>
+        <HomeWorkbench hero={<Hero />} />
+        <CategoryBand />
+      </main>
+    </>
   );
 }

@@ -207,7 +207,7 @@ importers:
         specifier: workspace:*
         version: link:../../packages/env
       lucide-react:
-        specifier: ^1.81.0
+        specifier: 1.81.0
         version: 1.81.0(@types/react@19.3.3)(react@19.3.1)
       next:
         specifier: 16.4.6

@@ -1,1 +1,91 @@
-{ "home": { "title": "Plastix — 3D printing service" } }
+{
+  "home": {
+    "title": "Plastix — 3D printing service",
+    "header": {
+      "homeLink": "Plastix, home",
+      "nav": "Main navigation",
+      "search": "Search print-ready models…",
+      "library": "Library",
+      "track": "Track order",
+      "signIn": "Sign in",
+      "cart": "Cart",
+      "cartCount": "{count, plural, one {# item} other {# items}}"
+    },
+    "hero": {
+      "title": "Place your model on a <hl>P1S plate.</hl>",
+      "lede": "The price comes from a real slice — filament weight and machine time from the same profile we print with."
+    },
+    "panel": {
+      "label": "Print setup",
+      "material": "Material & colour",
+      "materials": {
+        "pla": "PLA Green",
+        "petg": "PETG Clear",
+        "abs": "ABS Plum",
+        "tpu": "TPU"
+      },
+      "quality": "Print quality",
+      "presets": {
+        "detail": { "label": "Detail", "sub": "0.12" },
+        "standar": { "label": "Standard", "sub": "0.20" },
+        "cepat": { "label": "Fast", "sub": "0.24" },
+        "kuat": { "label": "Strong", "sub": "35%" }
+      },
+      "weight": "Weight",
+      "time": "Machine time",
+      "price": "Price / unit",
+      "duration": "{hours} h {minutes} min",
+      "noValue": "not yet",
+      "progress": "Slicing progress",
+      "sample": "Sample",
+      "sampleStats": "sliced in <num>34 s</num> · <num>6/6</num> checks passed",
+      "modelSize": "{x} × {y} × {z} mm",
+      "pendingSlicing": "Weight, time and price for your file come from a real slice, which isn't connected in this preview yet.",
+      "chooseFile": "Choose file"
+    },
+    "stage": {
+      "label": "Print plate",
+      "printer": "BAMBU LAB P1S · PLATE <hl>256 × 256 mm</hl> · MARGIN 6 mm",
+      "printerShort": "P1S · PLATE <hl>256 × 256 mm</hl>",
+      "sample": "Sample · stand-hp-meja.stl",
+      "dropHint": "Drag STL · 3MF · OBJ onto the plate",
+      "dropHintShort": "Choose file",
+      "plateAlt": "Bambu Lab P1S 256 × 256 mm build plate with the sample desk phone stand, 72 × 96 × 118 mm",
+      "checksLabel": "Automatic checks",
+      "checks": {
+        "fileValid": "Valid file",
+        "watertight": "Watertight mesh",
+        "fitsPlate": "Fits the plate",
+        "detail": "Detail ≥ 2× nozzle",
+        "material": "Supported material",
+        "sliced": "Slice succeeded"
+      }
+    },
+    "band": {
+      "title": "No file yet?",
+      "categoriesLabel": "Library categories",
+      "library": "Open the library",
+      "tiles": {
+        "homeDecor": "Home & Decor",
+        "organizer": "Organizers",
+        "gadget": "Gadgets",
+        "toys": "Toys",
+        "gifts": "Gifts"
+      }
+    }
+  },
+  "categories": {
+    "homeDecor": "Home & Decor",
+    "organizer": "Organizers & Storage",
+    "gadget": "Gadgets & Electronics",
+    "toys": "Toys & Games",
+    "figures": "Figures & Collectibles",
+    "fashion": "Accessories & Fashion",
+    "automotive": "Automotive",
+    "outdoor": "Hobbies & Outdoors",
+    "engineering": "Functional & Engineering",
+    "office": "Office & Education",
+    "gifts": "Gifts & Seasonal",
+    "pets": "Pets"
+  }
+}

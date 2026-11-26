@@ -19,20 +19,25 @@ const rule: Record<Tone, { frame: string; cells: string }> = {
 
 /**
  * Gapless grid ruled by 1px hairlines between cells. Every child is a cell; cells bring their
- * own padding and may span (`col-span-2`). Each cell draws its left/top rule and the grid clips
- * the outermost ones, so ragged last rows and spans stay clean. Columns live in `--cols`, so a
- * responsive class like `md:grid-cols-[1fr_1fr_1.4fr]` still overrides. Content is clipped at the
- * grid edge: give focusable cells an inset focus ring (`focus-visible:-outline-offset-2`).
+ * own padding and may span (`col-span-2`). Each cell draws its own right and bottom rule inside
+ * its box, so every cell is closed, including a ragged last row (the cell above an empty slot
+ * closes its bottom, the last cell closes its right). Framed, the grid adds the top/left edge.
+ * Unframed, the grid is 1px wider and taller than its slot and clips that extra pixel, which
+ * hides only the outermost right/bottom rules. Columns live in `--cols`, so a responsive class
+ * like `@md:grid-cols-[1fr_1fr_1.4fr]` still overrides. Unframed content is clipped at the grid
+ * edge: give focusable cells an inset focus ring (`focus-visible:-outline-offset-2`).
  */
 export function CellGrid({ cols, tone = 'paper', framed = true, className, children }: CellGridProps) {
   const template = typeof cols === 'number' ? `repeat(${cols}, minmax(0, 1fr))` : cols;
   return (
     <div
       className={cx(
-        'grid grid-cols-(--cols) overflow-hidden',
-        '*:-mt-px *:-ml-px *:min-w-0 *:border-t *:border-l',
+        'grid grid-cols-(--cols)',
+        '*:min-w-0 *:border-r *:border-b',
         rule[tone].cells,
-        framed && cx('border', rule[tone].frame),
+        framed
+          ? cx('border-t border-l', rule[tone].frame)
+          : 'w-[calc(100%+1px)] -mb-px [clip-path:inset(0_1px_1px_0)]',
         className,
       )}
       style={{ '--cols': template } as CSSProperties}
