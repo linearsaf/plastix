@@ -12,13 +12,13 @@ Toko jasa cetak 3D (FDM) di `plastix.id`: upload file atau pilih dari library, h
 ## Perintah
 
 - `pnpm check`: `biome ci .` + `turbo run typecheck` + `turbo run test`. Hijau sebelum commit.
-- `pnpm format`: Biome menulis ulang JS/TS/JSON/YAML. Markdown tidak diformat Biome.
+- `pnpm fix`: `biome check --write .` memperbaiki format dan lint/organizeImports otomatis (yang ditegakkan `pnpm lint`). `pnpm format` hanya memformat. Markdown tidak diformat Biome.
 - `pnpm infra:up` / `pnpm infra:down`: Docker Compose (project `plastix-v1`: postgres 18, valkey 9, meilisearch 1.58). Secret wajib ada di `.env`; tidak ada default. Port host bisa diganti lewat `PG_PORT`, `VALKEY_PORT`, `MEILI_PORT`, dan URL di `.env` harus mengikuti.
 
 ## Struktur
 
 - `packages/env` (`@plastix/env`): `loadEnv`, `EnvError`, `secret()`, skema `baseEnv`, `databaseEnv`, `valkeyEnv`, `meilisearchEnv`, `authEnv`.
-- Package internal dikonsumsi sebagai source TS (`exports` → `./src/index.ts`). Import relatif memakai specifier `./x.js` (NodeNext).
+- Package internal dikonsumsi sebagai source TS (`exports` → `./src/index.ts`). Import relatif memakai ekstensi `.ts` (`./x.ts`; `allowImportingTsExtensions`). Tanpa enum, namespace, atau parameter property (`erasableSyntaxOnly`), supaya Node dapat menjalankan source TS langsung.
 - Peta lengkap `apps/`, `packages/`, `services/` ada di master plan.
 
 ## Aturan

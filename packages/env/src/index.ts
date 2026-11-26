@@ -1,3 +1,3 @@
-export { EnvError, type EnvIssue, loadEnv } from './load-env.js';
-export { authEnv, baseEnv, databaseEnv, meilisearchEnv, valkeyEnv } from './schemas.js';
-export { secret } from './secret.js';
+export { EnvError, type EnvIssue, loadEnv } from './load-env.ts';
+export { authEnv, baseEnv, databaseEnv, meilisearchEnv, valkeyEnv } from './schemas.ts';
+export { secret } from './secret.ts';
