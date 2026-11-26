@@ -14,7 +14,7 @@
 
 - Palet dipatok Saf, nilai persis: paper `#E6E6E2`, forest `#13382C`, plum `#3B232E`, chartreuse `#C4F000`, cobalt `#0055FF`, coral `#F26A5A`; turunan hanya lewat `color-mix()`/alpha dari keenamnya (+ `raised` `#F1F1EE`). **Tidak ada literal hex di luar `apps/web/src/styles/globals.css`** (dijaga test Task 2).
 - Chartreuse **tidak pernah** sebagai warna teks di atas paper (kontras gagal); hanya sebagai latar di belakang teks forest, atau teks/garis di atas forest/plum.
-- Font: Archivo (axis `wdth`, display pada `font-stretch` 118–122 %, berat 800), Inter (teks), Fragment Mono (setiap angka & satuan, `tabular-nums`) via `next/font/google`.
+- Font: satu keluarga Archivo (axis `wdth`) — display pada `font-stretch` 118–122 % berat 800, teks pada 100 % berat 400–600 — plus Fragment Mono untuk setiap angka & satuan (`tabular-nums`), via `next/font/google`. Tanpa Inter (detector `overused-font`). Setiap kontainer berborder/berlatar punya inset ≥ 8 px (idealnya 12–16 px; detector `cramped-padding`).
 - Bahasa desain (dipatok): kontrol bersudut (radius 0–4 px), grid sel ber-hairline tanpa celah, tile squircle (`border-radius: 24%`) berkilap, shadow hanya saat hover/terangkat, sapuan cahaya pada tombol utama, topbar sticky dengan blur.
 - Ikon hanya dari `lucide-react` (stroke 1.75); tanpa emoji/glyph sebagai ikon.
 - Semua copy dari `messages/id.json` + `messages/en.json` (kunci identik); sapaan "kamu", santai-teliti.
@@ -59,12 +59,12 @@
 - Test: `apps/web/src/styles/tokens.test.ts`
 
 **Interfaces:**
-- Produces (dipakai semua task UI): kelas Tailwind dari `@theme` — warna `paper`, `raised`, `forest`, `plum`, `chartreuse`, `cobalt`, `coral`, `line` (forest 16 %), `line-strong` (forest 40 %), `ink-soft` (forest 68 %), `on-dark-soft` (paper 62 %); font `display`, `sans`, `mono`; `radius-tile: 24%`; `shadow-pop: 0 18px 40px -14px color-mix(in srgb, var(--color-forest) 35%, transparent), 0 2px 6px color-mix(in srgb, var(--color-forest) 10%, transparent)`; `ease-out` (lihat Global Constraints); durasi `--duration-fast: 160ms`, `--duration-base: 260ms`, `--duration-slow: 600ms`. Utilitas: `.display` (font display, `font-stretch: 120%`, `letter-spacing: -0.035em`, berat 800), `.gloss` (gradasi putih 38 %→0 di 58 % + inset highlight 1 px), `.sweep` (pseudo-element kilap yang menyapu 105° saat hover/focus-visible, durasi `--duration-slow`).
-- `fonts.ts` mengekspor `archivo` (`Archivo({ subsets:['latin'], axes:['wdth'], variable:'--font-archivo', display:'swap' })`), `inter` (`--font-inter`), `fragmentMono` (`Fragment_Mono({ weight:'400', subsets:['latin'], variable:'--font-fragment-mono' })`).
+- Produces (dipakai semua task UI): kelas Tailwind dari `@theme` — warna `paper`, `raised`, `forest`, `plum`, `chartreuse`, `cobalt`, `coral`, `line` (forest 16 %), `line-strong` (forest 40 %), `ink-soft` (forest 68 %), `on-dark-soft` (paper 62 %); font `display` dan `sans` (keduanya Archivo), `mono`; `radius-tile: 24%`; `shadow-pop: 0 18px 40px -14px color-mix(in srgb, var(--color-forest) 35%, transparent), 0 2px 6px color-mix(in srgb, var(--color-forest) 10%, transparent)`; `ease-out` (lihat Global Constraints); durasi `--duration-fast: 160ms`, `--duration-base: 260ms`, `--duration-slow: 600ms`. Utilitas: `.display` (font display, `font-stretch: 120%`, `letter-spacing: -0.035em`, berat 800), `.gloss` (gradasi putih 38 %→0 di 58 % + inset highlight 1 px), `.sweep` (pseudo-element kilap yang menyapu 105° saat hover/focus-visible, durasi `--duration-slow`).
+- `fonts.ts` mengekspor `archivo` (`Archivo({ subsets:['latin'], axes:['wdth'], variable:'--font-archivo', display:'swap' })` — dipakai untuk display dan teks), `fragmentMono` (`Fragment_Mono({ weight:'400', subsets:['latin'], variable:'--font-fragment-mono' })`).
 
 - [ ] **Step 1: Test gagal** — `tokens.test.ts`: (a) membaca `globals.css`, mengekstrak semua literal hex, dan `expect(new Set(hexes)).toEqual(new Set(['#e6e6e2','#f1f1ee','#13382c','#3b232e','#c4f000','#0055ff','#f26a5a']))` (case-insensitive); (b) memindai `apps/web/src/**/*.{ts,tsx}` dan `expect(filesWithHex).toEqual([])`; (c) `globals.css` memuat `@media (prefers-reduced-motion: reduce)` yang menetapkan `animation-duration` dan `transition-duration` ≈ 0.
 - [ ] **Step 2:** jalankan → FAIL.
-- [ ] **Step 3: Implementasi** `@theme` (kosongkan warna bawaan dengan `--color-*: initial`), lapisan dasar: `body` paper/forest Inter 15/1.55, `::selection` latar chartreuse teks forest, `caret-color` cobalt, `:focus-visible` outline 2 px cobalt offset 2 px, `scrollbar-color` forest/paper, `.font-mono` `tabular-nums`, blok reduced-motion. Pasang variabel font di `<html>` layout.
+- [ ] **Step 3: Implementasi** `@theme` (kosongkan warna bawaan dengan `--color-*: initial`), lapisan dasar: `body` paper/forest Archivo 100 % 15/1.55, `::selection` latar chartreuse teks forest, `caret-color` cobalt, `:focus-visible` outline 2 px cobalt offset 2 px, `scrollbar-color` forest/paper, `.font-mono` `tabular-nums`, blok reduced-motion. Pasang variabel font di `<html>` layout.
 - [ ] **Step 4:** test PASS; `pnpm --filter @plastix/web build` sukses; `pnpm check` hijau.
 - [ ] **Step 5: Commit** `feat(web): Plastix design tokens, base layer, and fonts`.
 
@@ -80,7 +80,7 @@
 - `Chip({ tileColor?: string, children })`; `Tile({ color: string, size?: number })` — `color` berupa nama token (`'forest'|'plum'|'cobalt'|'chartreuse'|'coral'|'paper'`), dirender lewat `var(--color-<name>)`.
 - `SwatchGroup({ label, options: {id, label, color}[], value, onChange })` dan `Segmented({ label, options: {id, label, sub?}[], value, onChange })` — `role="radiogroup"`, item `role="radio"` + `aria-checked`, panah kiri/kanan/atas/bawah memindah & memilih, roving `tabIndex`.
 - `CellGrid({ cols, children })` — grid sel tanpa celah dengan hairline `line`.
-- `Figure({ label, value, unit?, emphasis?: boolean })` — label Inter kecil + nilai Fragment Mono.
+- `Figure({ label, value, unit?, emphasis?: boolean })` — label Archivo kecil + nilai Fragment Mono.
 - `Reveal({ children, delay? })` — client; konten terlihat default, IntersectionObserver menambah kelas masuk hanya bila tersedia & motion diizinkan.
 - Halaman `/dev/primitives` menampilkan semua primitif di atas paper dan di atas forest; `notFound()` saat `process.env.NODE_ENV === 'production'`.
 
