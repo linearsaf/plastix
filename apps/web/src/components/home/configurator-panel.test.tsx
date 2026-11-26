@@ -61,6 +61,26 @@ describe('ConfiguratorPanel', () => {
     expect(priceCell().textContent).not.toContain('Rp 38.500');
   });
 
+  it('announces the new quote in one polite status line when the preset changes', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const status = screen.getByRole('status');
+
+    expect(status.getAttribute('aria-live')).toBe('polite');
+    expect(status.textContent).toBe(
+      'Contoh: berat 41 gram, waktu mesin 2 jam 18 menit, harga Rp 38.500 per unit',
+    );
+
+    await user.click(screen.getByRole('radio', { name: /^Kuat/ }));
+
+    const kuat = demoQuote('pla', 'kuat');
+    expect(screen.getByRole('status').textContent).toBe(
+      `Contoh: berat ${kuat.weightG} gram, waktu mesin ${Math.floor(kuat.timeMin / 60)} jam ${
+        kuat.timeMin % 60
+      } menit, harga ${rupiah(kuat.priceIdr)} per unit`,
+    );
+  });
+
   it('reprices when another material is chosen', async () => {
     const user = userEvent.setup();
     render(<Harness />);
@@ -74,6 +94,10 @@ describe('ConfiguratorPanel', () => {
     render(<Harness locale="en" />);
 
     expect(screen.getByText('Price / unit').parentElement?.textContent).toContain('Rp 38.500');
+    expect(screen.getByText('Machine time').parentElement?.textContent).toContain('2h 18m');
+    expect(screen.getByRole('status').textContent).toBe(
+      'Sample: weight 41 grams, machine time 2 hours 18 minutes, price Rp 38.500 per unit',
+    );
   });
 
   it('shows dashes and the pending-slicing note for the visitor’s own model', () => {

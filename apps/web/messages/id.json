@@ -35,6 +35,7 @@
       "time": "Waktu mesin",
       "price": "Harga / unit",
       "duration": "{hours} j {minutes} m",
+      "quoteStatus": "Contoh: berat {weight} gram, waktu mesin {hours} jam {minutes} menit, harga Rp {price} per unit",
       "noValue": "belum ada",
       "progress": "Progres slicing",
       "sample": "Contoh",

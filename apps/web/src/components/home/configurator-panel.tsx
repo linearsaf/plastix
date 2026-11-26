@@ -61,6 +61,9 @@ export function ConfiguratorPanel({
   const format = useFormatter();
   const quote = demoQuote(material, preset);
   const pending = userModel !== undefined;
+  const hours = Math.floor(quote.timeMin / 60);
+  const minutes = quote.timeMin % 60;
+  const price = rupiah.format(quote.priceIdr);
 
   const materials = DEMO_MATERIALS.map((id) => ({
     id,
@@ -107,23 +110,22 @@ export function ConfiguratorPanel({
         ) : (
           <Figure tone="dark" label={t('weight')} value={format.number(quote.weightG)} unit="g" />
         )}
-        <Figure
-          tone="dark"
-          label={t('time')}
-          value={
-            pending
-              ? noValue
-              : t('duration', { hours: Math.floor(quote.timeMin / 60), minutes: quote.timeMin % 60 })
-          }
-        />
+        <Figure tone="dark" label={t('time')} value={pending ? noValue : t('duration', { hours, minutes })} />
         <Figure
           tone="dark"
           emphasis
           label={t('price')}
-          value={pending ? noValue : `Rp ${rupiah.format(quote.priceIdr)}`}
+          value={pending ? noValue : `Rp ${price}`}
           className="col-span-2 @md:col-span-1"
         />
       </CellGrid>
+      {/*
+        One polite announcement per change instead of three cells each speaking, with units in
+        words. Empty while the visitor's own model waits for slicing: its visible note says why.
+      */}
+      <output aria-live="polite" className="sr-only">
+        {pending ? '' : t('quoteStatus', { weight: quote.weightG, hours, minutes, price })}
+      </output>
 
       <div
         role="progressbar"
