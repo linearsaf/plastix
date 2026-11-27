@@ -1,0 +1,238 @@
+@import "tailwindcss";
+
+/*
+ * `static`: emit every token as a CSS variable even when no utility class uses it. Primitives
+ * resolve palette names at runtime (`var(--color-<name>)`, e.g. Tile), which Tailwind cannot see.
+ */
+@theme static {
+  --color-*: initial;
+  --color-paper: #e6e6e2;
+  --color-raised: #f1f1ee;
+  --color-forest: #13382c;
+  --color-plum: #3b232e;
+  --color-chartreuse: #c4f000;
+  --color-cobalt: #0055ff;
+  --color-coral: #f26a5a;
+  /* Neutral 3D stage (Saf, 27 Nov): grey so filament colours read true. */
+  --color-stage-center: #757575;
+  --color-stage-edge: #4d4d4d;
+  --color-line: color-mix(in srgb, var(--color-forest) 16%, transparent);
+  --color-line-strong: color-mix(in srgb, var(--color-forest) 40%, transparent);
+  --color-ink-soft: color-mix(in srgb, var(--color-forest) 74%, transparent);
+  --color-on-dark-soft: color-mix(in srgb, var(--color-paper) 62%, transparent);
+
+  --radius-tile: 24%;
+
+  --shadow-pop:
+    0 18px 40px -14px color-mix(in srgb, var(--color-forest) 35%, transparent),
+    0 2px 6px color-mix(in srgb, var(--color-forest) 10%, transparent);
+  /* Lift on dark surfaces (forest/plum): a forest-shadow deepened with black, since forest on forest is invisible. */
+  --shadow-pop-dark:
+    0 16px 32px -12px color-mix(in srgb, color-mix(in srgb, var(--color-forest) 30%, black) 80%, transparent),
+    0 2px 6px color-mix(in srgb, color-mix(in srgb, var(--color-forest) 30%, black) 45%, transparent);
+
+  /* Glossy top edge. An inset-shadow token so it stacks with shadow-* instead of overriding it. */
+  --inset-shadow-gloss: inset 0 1px 0 color-mix(in srgb, white 45%, transparent);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 160ms;
+  --duration-base: 260ms;
+  --duration-slow: 600ms;
+  /* The sweep runs longer: the ease-out front-loads travel, so this keeps the visible pass near 300ms. */
+  --duration-sweep: 900ms;
+}
+
+/* Font variables are declared by next/font on <html>; inline keeps the var() reference. */
+@theme inline {
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-fragment-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    scrollbar-color: var(--color-forest) var(--color-paper);
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-forest);
+    font-family: var(--font-sans);
+    font-stretch: 100%;
+    font-size: 15px;
+    line-height: 1.55;
+    caret-color: var(--color-cobalt);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--color-chartreuse);
+    color: var(--color-forest);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-cobalt);
+    outline-offset: 2px;
+  }
+
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+}
+
+@utility display {
+  font-family: var(--font-display);
+  font-stretch: 120%;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+/*
+ * Gloss: top-lit gradient + 1px highlight edge. The edge rides Tailwind's inset-shadow slot,
+ * so `hover:shadow-pop` / `hover:shadow-pop-dark` on the same element add a lift without
+ * dropping the highlight.
+ */
+@utility gloss {
+  background-image: linear-gradient(180deg, color-mix(in srgb, white 38%, transparent) 0%, transparent 58%);
+  @apply inset-shadow-gloss;
+}
+
+/*
+ * Sweep: one sheen pass across the element on hover (pointer devices only) or keyboard focus.
+ * On leave the sheen fades out in place, then parks off-left while invisible, so it never
+ * snaps or runs backwards. Hosts content clipped by overflow:hidden: keep it to buttons.
+ */
+@utility sweep {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -20% auto -20% 0;
+    width: 40%;
+    background: linear-gradient(
+      105deg,
+      transparent 0%,
+      color-mix(in srgb, white 45%, transparent) 50%,
+      transparent 100%
+    );
+    opacity: 0;
+    transform: translateX(-110%) skewX(-15deg);
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      transform 0s linear var(--duration-fast);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  &:focus-visible::after {
+    opacity: 1;
+    transform: translateX(300%) skewX(-15deg);
+    transition: transform var(--duration-sweep) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    &:hover::after {
+      opacity: 1;
+      transform: translateX(300%) skewX(-15deg);
+      transition: transform var(--duration-sweep) var(--ease-out);
+    }
+  }
+
+  &:is(:disabled, [aria-disabled="true"])::after {
+    display: none;
+  }
+}
+
+/*
+ * Reveal states, added only by <Reveal> in the browser (never server-rendered):
+ * reveal-from arms content that sits below the fold; reveal-in plays the entrance.
+ * End values are `none` so no stacking context or containing block is left behind.
+ */
+@utility reveal-from {
+  opacity: 0;
+  translate: 0 14px;
+  filter: blur(4px);
+}
+
+@utility reveal-in {
+  opacity: 1;
+  translate: none;
+  filter: none;
+  transition:
+    opacity var(--duration-slow) var(--ease-out),
+    translate var(--duration-slow) var(--ease-out),
+    filter var(--duration-slow) var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+/*
+ * The stage's "parsing" bar. A transform animation runs on the compositor, so it keeps moving
+ * while a large mesh is parsed on the main thread. Stopped by the reduced-motion block below.
+ */
+@keyframes stage-scan {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 300% 0;
+  }
+}
+
+@media print {
+  .reveal-from {
+    opacity: 1;
+    translate: none;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .sweep::after {
+    display: none;
+  }
+
+  .reveal-from {
+    opacity: 1;
+    translate: none;
+    filter: none;
+  }
+}
+
+/*
+ * Cobalt surface (configurator panel, Saf 27 Nov). Paper is 4.48:1 on cobalt, so inside this scope
+ * "paper" ink and the soft ink both become white (5.61:1); hierarchy comes from size and weight.
+ */
+@utility surface-cobalt {
+  background-color: var(--color-cobalt);
+  --color-paper: white;
+  --color-on-dark-soft: white;
+}
+
+/* Neutral grey stage: a radial pool of light; small text on it is white (4.61:1 at the centre). */
+@utility stage-neutral {
+  background-image: radial-gradient(circle, var(--color-stage-center) 0%, var(--color-stage-edge) 100%);
+  --color-paper: white;
+}

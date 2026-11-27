@@ -27,3 +27,7 @@ __pycache__/
 # Local storage & scratch
 storage/
 tmp/
+next-env.d.ts
+
+# Local reference/test models from Saf (third-party, licences unknown) — never commit
+.tmp/

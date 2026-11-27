@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Plastix — Pelat Cetak (preview)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400..700&family=Fragment+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#E6E6E2;--raised:#F1F1EE;--forest:#13382C;--plum:#3B232E;--chart:#C4F000;--cobalt:#0055FF;--coral:#F26A5A;--line:rgba(19,56,44,.16);--line-2:rgba(19,56,44,.42);--soft:rgba(19,56,44,.68);--gloss:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 58%)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1440px;height:900px;overflow:hidden}
+  body{background:var(--paper);color:var(--forest);font:15px/1.55 Inter,sans-serif;position:relative}
+  .d{font-family:Archivo,sans-serif;font-stretch:118%;letter-spacing:-.035em;font-weight:800}
+  .m{font-family:"Fragment Mono",monospace;font-variant-numeric:tabular-nums}
+  .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;flex:none}
+  .top{height:60px;display:flex;align-items:center;gap:18px;padding:0 40px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px}
+  .mark{width:30px;height:30px;border-radius:24%;background:var(--chart);background-image:var(--gloss);display:grid;place-items:center;font:900 16px Archivo;font-stretch:125%;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1px 2px rgba(19,56,44,.25)}
+  .brand b{font:800 22px Archivo;font-stretch:122%;letter-spacing:-.035em}
+  .search{margin-left:24px;width:380px;height:38px;display:flex;align-items:center;gap:10px;padding:0 12px;border:1px solid var(--line);background:var(--raised);color:var(--soft);font-size:14px}
+  .kbd{margin-left:auto;font:12px "Fragment Mono";border:1px solid var(--line);padding:1px 6px}
+  .right{margin-left:auto;display:flex;align-items:center;gap:24px;font-weight:500;font-size:14.5px}
+  .cart{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;background:var(--forest);color:var(--paper);font-weight:600;background-image:var(--gloss)}
+  .cart .m{background:var(--chart);color:var(--forest);padding:0 6px}
+  .left{position:absolute;left:40px;top:100px;width:500px}
+  h1{font-size:74px;line-height:.9}
+  h1 span{background:var(--chart);padding:0 .06em}
+  .lede{margin-top:18px;font-size:17px;color:var(--soft)}
+  .panel{margin-top:26px;background:var(--forest);color:var(--paper)}
+  .row{padding:14px 18px;border-bottom:1px solid rgba(230,230,226,.16)}
+  .row small{display:block;font:500 12px Inter;color:rgba(230,230,226,.62);margin-bottom:8px}
+  .sw{display:flex;gap:8px}
+  .sw span{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 10px 0 6px;border:1px solid rgba(230,230,226,.25);font-size:13px;font-weight:600}
+  .sw span i{width:18px;height:18px;border-radius:24%;background:var(--tc);background-image:var(--gloss)}
+  .sw span.on{border-color:var(--chart);background:rgba(196,240,0,.1)}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid rgba(230,230,226,.25)}
+  .seg span{text-align:center;padding:7px 0;font-size:13px;font-weight:600;border-right:1px solid rgba(230,230,226,.25)}
+  .seg span:last-child{border-right:0}
+  .seg span.on{background:var(--chart);color:var(--forest)}
+  .seg em{display:block;font:11px "Fragment Mono";font-style:normal;opacity:.7}
+  .res{display:grid;grid-template-columns:1fr 1fr 1.4fr}
+  .res div{padding:14px 18px;border-right:1px solid rgba(230,230,226,.16)}
+  .res div:last-child{border-right:0;background:rgba(196,240,0,.1)}
+  .res small{display:block;font:500 12px Inter;color:rgba(230,230,226,.62)}
+  .res span{font:20px "Fragment Mono"}
+  .res .p{font-size:26px;color:var(--chart)}
+  .prog{height:4px;background:rgba(230,230,226,.16)}
+  .prog i{display:block;height:4px;width:100%;background:var(--cobalt)}
+  .act{display:flex;align-items:center;justify-content:space-between;padding:14px 18px}
+  .act small{font-size:12.5px;color:rgba(230,230,226,.62)}
+  .btn{display:inline-flex;align-items:center;height:48px;padding:0 22px;background:var(--chart);color:var(--forest);font:800 16px Archivo;font-stretch:112%;background-image:var(--gloss);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+  .stage{position:absolute;left:600px;top:84px;width:800px;height:690px;background:var(--plum)}
+  .stage .lbl{position:absolute;left:24px;top:18px;font:12px "Fragment Mono";color:rgba(230,230,226,.7);letter-spacing:.04em}
+  .stage .lbl b{color:var(--chart);font-weight:400}
+  .stage .drop{position:absolute;right:24px;top:14px;display:flex;align-items:center;gap:8px;font:600 13px Inter;color:var(--paper);border:1px dashed rgba(196,240,0,.6);padding:6px 12px}
+  .stage svg.plate{position:absolute;left:90px;top:60px}
+  .dim{position:absolute;font:13px "Fragment Mono";color:var(--chart)}
+  .checks{position:absolute;left:24px;bottom:18px;right:24px;display:flex;gap:16px;font-size:12.5px;color:rgba(230,230,226,.8)}
+  .checks span::before{content:"";display:inline-block;width:7px;height:7px;background:var(--chart);margin-right:7px;vertical-align:middle}
+  .band{position:absolute;left:0;right:0;bottom:0;height:96px;display:flex;align-items:center;gap:22px;padding:0 40px;border-top:1px solid var(--line)}
+  .band h2{font-size:30px;white-space:nowrap}
+  .band .t{display:flex;gap:10px}
+  .band .t span{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 8px;border:1px solid var(--line-2);font-weight:600;font-size:14px;background:var(--raised)}
+  .band .t i{width:22px;height:22px;border-radius:24%;background:var(--tc);background-image:var(--gloss)}
+  .band a{margin-left:auto;font-weight:600;color:var(--forest);text-decoration:underline;text-decoration-color:var(--cobalt);text-decoration-thickness:2px;text-underline-offset:5px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark">P</span><b>Plastix</b></div>
+  <div class="search"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Cari model siap cetak…<span class="kbd">Ctrl K</span></div>
+  <div class="right"><span>Library</span><span>Lacak pesanan</span><span>Masuk</span><span class="cart">Keranjang <span class="m">0</span></span></div>
+</header>
+
+<div class="left">
+  <h1 class="d">Taruh modelmu di <span>pelat P1S.</span></h1>
+  <p class="lede">Harganya keluar dari slicing sungguhan — berat filamen dan waktu mesin dari profil yang sama dengan produksi.</p>
+  <div class="panel">
+    <div class="row"><small>Material &amp; warna</small><div class="sw"><span class="on" style="--tc:#13382C"><i></i>PLA Hijau</span><span style="--tc:#E6E6E2"><i></i>PETG Bening</span><span style="--tc:#3B232E"><i></i>ABS Plum</span><span style="--tc:#F26A5A"><i></i>TPU</span></div></div>
+    <div class="row"><small>Kualitas cetak</small><div class="seg"><span>Detail<em>0,12</em></span><span class="on">Standar<em>0,20</em></span><span>Cepat<em>0,24</em></span><span>Kuat<em>35%</em></span></div></div>
+    <div class="res"><div><small>Berat</small><span>41 g</span></div><div><small>Waktu mesin</small><span>2 j 18 m</span></div><div><small>Harga / unit</small><span class="p">Rp 38.500</span></div></div>
+    <div class="prog"><i></i></div>
+    <div class="act"><small>Contoh · slicing 34 dtk · 6/6 lolos</small><span class="btn">Pilih file</span></div>
+  </div>
+</div>
+
+<div class="stage">
+  <span class="lbl">BAMBU LAB P1S · PELAT <b>256 × 256 mm</b> · MARGIN 6 mm</span>
+  <span class="drop"><svg class="ic" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>Tarik STL · 3MF · OBJ ke pelat</span>
+  <svg class="plate" width="620" height="560" viewBox="0 0 620 560" fill="none">
+    <defs><pattern id="g" width="31" height="31" patternUnits="userSpaceOnUse"><path d="M31 0H0V31" stroke="rgba(230,230,226,.14)" stroke-width="1"/></pattern></defs>
+    <polygon points="310,40 600,200 310,360 20,200" fill="url(#g)" stroke="rgba(230,230,226,.45)" stroke-width="1.5"/>
+    <polygon points="310,40 600,200 310,360 20,200" fill="rgba(19,56,44,.35)"/>
+    <polygon points="310,62 562,200 310,338 58,200" stroke="rgba(196,240,0,.4)" stroke-dasharray="5 6"/>
+    <!-- model: stand HP isometrik -->
+    <polygon points="268,168 352,214 352,238 268,192" fill="#2c6b51" stroke="#C4F000" stroke-width="1.2"/>
+    <polygon points="268,192 352,238 310,262 226,216" fill="#1f5641" stroke="#C4F000" stroke-width="1.2"/>
+    <polygon points="268,168 268,192 226,216 226,96" fill="#3f8a69" stroke="#C4F000" stroke-width="1.2"/>
+    <polygon points="226,96 268,72 310,96 268,120" fill="#56a37f" stroke="#C4F000" stroke-width="1.2"/>
+    <polygon points="268,120 310,96 310,150 268,168 268,120" fill="#3f8a69" stroke="#C4F000" stroke-width="1.2"/>
+    <line x1="226" y1="96" x2="226" y2="216" stroke="#C4F000" stroke-width="1.2"/>
+    <line x1="200" y1="96" x2="200" y2="216" stroke="#C4F000" stroke-width=".8"/><line x1="194" y1="96" x2="206" y2="96" stroke="#C4F000"/><line x1="194" y1="216" x2="206" y2="216" stroke="#C4F000"/>
+    <line x1="226" y1="240" x2="310" y2="286" stroke="#C4F000" stroke-width=".8"/>
+  </svg>
+  <span class="dim" style="left:212px;top:208px">118</span>
+  <span class="dim" style="left:332px;top:360px">96</span>
+  <span class="dim" style="left:468px;top:268px">72 mm</span>
+  <div class="checks"><span>File valid</span><span>Mesh rapat</span><span>Muat di pelat</span><span>Detail ≥ 2× nozzle</span><span>Material didukung</span><span>Slicing sukses</span></div>
+</div>
+
+<div class="band">
+  <h2 class="d">Belum punya file?</h2>
+  <div class="t"><span style="--tc:#13382C"><i></i>Rumah &amp; Dekorasi</span><span style="--tc:#0055FF"><i></i>Organizer</span><span style="--tc:#3B232E"><i></i>Gadget</span><span style="--tc:#C4F000"><i></i>Mainan</span><span style="--tc:#F26A5A"><i></i>Hadiah</span></div>
+  <a href="#">Buka library</a>
+</div>
+</body>
+</html>
