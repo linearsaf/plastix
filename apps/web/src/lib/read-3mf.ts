@@ -1,4 +1,13 @@
 import { unzipSync } from 'three/addons/libs/fflate.module.js';
+import {
+  countLeaves,
+  decodePaint,
+  forEachLeaf,
+  isSplit,
+  leafStates,
+  majorityState,
+  type PaintNode,
+} from './paint-segmentation.ts';
 
 /*
  * A small 3MF reader for the plate preview: printable volumes in plate millimetres, each with the
@@ -11,11 +20,24 @@ import { unzipSync } from 'three/addons/libs/fflate.module.js';
  * modifiers as `type="other"` objects that must not be drawn. So the archive is read here directly:
  * one unzip (fflate, as ThreeMFLoader uses), one DOMParser pass per model part.
  *
- * Out of scope: per-triangle colour painting (`paint_color`, Prusa's `mmu_segmentation`) is only
- * detected, not parsed; PrusaSlicer's own volume config; materials and textures.
+ * Per-triangle colour painting (Bambu's `paint_color`, Prusa's `slic3rpe:mmu_segmentation`) is
+ * decoded (paint-segmentation.ts): a painted triangle is cut into its painted pieces and each
+ * piece goes to its filament's volume. State 0 keeps the part's own extruder.
+ *
+ * Resource limits, because the archive comes from a stranger: entries that claim more than
+ * 512 MB are never inflated; the component walk visits at most MAX_VISITS objects and places at
+ * most MAX_MESH_COPIES meshes and MAX_TRIANGLES triangles; painting may add at most
+ * `maxPaintTriangles` pieces, beyond which each painted triangle takes its majority colour whole
+ * (`paintSimplified`).
+ *
+ * Out of scope: PrusaSlicer's own volume config (its painting builds on extruder 1); materials and
+ * textures.
  */
 
-/** A printable volume: a triangle soup (xyz × 3 per triangle) and the extruder that prints it. */
+/**
+ * A printable volume: a triangle soup (xyz × 3 per triangle) and the extruder that prints it. A
+ * painted mesh gives one volume per filament.
+ */
 export interface ThreeMfVolume {
   positions: Float32Array;
   /** 1-based, as the slicer numbers filaments. 1 when the file assigns nothing. */
@@ -26,8 +48,30 @@ export interface ThreeMfContents {
   volumes: ThreeMfVolume[];
   /** Bambu/Orca `filament_colour` per extruder (index 0 = extruder 1), `#rrggbb`. */
   filamentColors: (string | undefined)[];
-  /** Some triangle carries colour painting the preview does not show. */
-  painted: boolean;
+  /** Painting was over the piece budget, so each painted triangle shows its majority colour whole. */
+  paintSimplified: boolean;
+}
+
+export interface Read3mfOptions {
+  /** Most painted pieces drawn as painted; MAX_PAINT_TRIANGLES by default. */
+  maxPaintTriangles?: number;
+}
+
+/** Painted pieces (sub-triangles) drawn before falling back to one colour per triangle. */
+export const MAX_PAINT_TRIANGLES = 5_000_000;
+/** An archive entry that claims more than this when inflated is skipped unread. */
+export const MAX_ENTRY_BYTES = 512 * 1024 * 1024;
+/** Meshes the build may place through components (each copy of a mesh counts). */
+const MAX_MESH_COPIES = 10_000;
+/** Objects the walk may visit in all, meshes or not: bounds component fan-out. */
+const MAX_VISITS = 100_000;
+/** Triangles the build may place in all, before painting. */
+const MAX_TRIANGLES = 20_000_000;
+
+/** The only entries worth inflating: models, relationships and slicer configs, none oversized. */
+export function wanted3mfEntry(file: { name: string; originalSize: number }): boolean {
+  if (!(file.originalSize <= MAX_ENTRY_BYTES)) return false;
+  return /\.(model|rels)$/i.test(file.name) || /^Metadata\/[^/]+\.config$/i.test(file.name);
 }
 
 const PRODUCTION_NS = 'http://schemas.microsoft.com/3dmanufacturing/production/2015/06';
@@ -92,7 +136,8 @@ interface ModelPart {
   objects: Map<string, ObjectDef>;
   build: { objectId: string; transform: Affine }[];
   unit: number;
-  painted: boolean;
+  /** Some triangle may carry painting, so triangles are checked for paint codes. */
+  hasPaint: boolean;
 }
 
 interface PartSettings {
@@ -156,7 +201,7 @@ function parseModelPart(text: string): ModelPart {
     objects,
     build,
     unit: UNIT_MM[model.getAttribute('unit') ?? 'millimeter'] ?? 1,
-    painted: text.includes('paint_color=') || text.includes('mmu_segmentation='),
+    hasPaint: text.includes('paint_color=') || text.includes('mmu_segmentation='),
   };
 }
 
@@ -201,8 +246,16 @@ function parseFilamentColors(text: string | undefined): (string | undefined)[] {
   }
 }
 
-/** The mesh's triangles in plate space, as a flat non-indexed position list. */
-function meshPositions(mesh: Element, transform: Affine): Float32Array {
+/** A placed mesh: its triangles in plate space and the paint of each painted triangle. */
+interface PlacedMesh {
+  positions: Float32Array;
+  /** Triangle index (in `positions`) → its decoded paint; absent when nothing is painted. */
+  paint: Map<number, PaintNode> | undefined;
+  extruder: number;
+}
+
+/** The mesh's triangles in plate space, as a flat non-indexed position list, with their paint. */
+function placeMesh(mesh: Element, transform: Affine, triangles: Element[], withPaint: boolean) {
   const vertexNodes = byLocalName(mesh, 'vertex');
   const vertices = new Float64Array(vertexNodes.length * 3);
   const t = transform as number[];
@@ -217,8 +270,8 @@ function meshPositions(mesh: Element, transform: Affine): Float32Array {
       x * (t[2] as number) + y * (t[5] as number) + z * (t[8] as number) + (t[11] as number);
   });
 
-  const triangles = byLocalName(mesh, 'triangle');
   const positions = new Float32Array(triangles.length * 9);
+  const paint = withPaint ? new Map<number, PaintNode>() : undefined;
   let offset = 0;
   for (const triangle of triangles) {
     const corners = [
@@ -227,20 +280,67 @@ function meshPositions(mesh: Element, transform: Affine): Float32Array {
       triangle.getAttribute('v3'),
     ].map(Number);
     if (!corners.every((v) => Number.isInteger(v) && v >= 0 && v < vertexNodes.length)) continue;
+    if (paint) {
+      const code = triangle.getAttribute('paint_color') ?? triangle.getAttribute('slic3rpe:mmu_segmentation');
+      const node = code ? decodePaint(code) : undefined;
+      if (node && (isSplit(node) || node.state !== 0)) paint.set(offset / 9, node);
+    }
     for (const v of corners) {
       positions[offset++] = vertices[v * 3] as number;
       positions[offset++] = vertices[v * 3 + 1] as number;
       positions[offset++] = vertices[v * 3 + 2] as number;
     }
   }
-  return offset === positions.length ? positions : positions.slice(0, offset);
+  return {
+    positions: offset === positions.length ? positions : positions.slice(0, offset),
+    paint: paint && paint.size > 0 ? paint : undefined,
+  };
 }
 
-export function read3mf(data: ArrayBuffer): ThreeMfContents {
+/** State 0 is the part's own extruder; state n is extruder n. */
+const extruderOfState = (state: number, base: number) => (state === 0 ? base : state);
+
+/**
+ * Splits a placed mesh into one volume per filament. With `whole`, each painted triangle keeps its
+ * corners and takes its majority colour instead of being cut into pieces.
+ */
+function paintVolumes({ positions, paint, extruder }: PlacedMesh, whole: boolean): ThreeMfVolume[] {
+  if (!paint) return [{ positions, extruder }];
+  // Count first, so each filament's soup is allocated once.
+  const counts = new Map<number, number>();
+  const bump = (e: number) => counts.set(e, (counts.get(e) ?? 0) + 1);
+  const triangles = positions.length / 9;
+  counts.set(extruder, triangles - paint.size);
+  for (const node of paint.values()) {
+    if (whole) bump(extruderOfState(majorityState(node), extruder));
+    else for (const state of leafStates(node)) bump(extruderOfState(state, extruder));
+  }
+
+  const soups = new Map<number, { data: Float32Array; at: number }>();
+  for (const [e, n] of counts) if (n > 0) soups.set(e, { data: new Float32Array(n * 9), at: 0 });
+  const push = (e: number, xyz: ArrayLike<number>, from: number, length: number) => {
+    const soup = soups.get(e) as { data: Float32Array; at: number };
+    for (let i = 0; i < length; i++) soup.data[soup.at + i] = xyz[from + i] as number;
+    soup.at += length;
+  };
+  for (let t = 0; t < triangles; t++) {
+    const node = paint.get(t);
+    if (!node) push(extruder, positions, t * 9, 9);
+    else if (whole) push(extruderOfState(majorityState(node), extruder), positions, t * 9, 9);
+    else
+      forEachLeaf(positions, t * 9, node, (a, b, c, state) => {
+        const e = extruderOfState(state, extruder);
+        push(e, a, 0, 3);
+        push(e, b, 0, 3);
+        push(e, c, 0, 3);
+      });
+  }
+  return [...soups].map(([e, soup]) => ({ positions: soup.data, extruder: e }));
+}
+
+export function read3mf(data: ArrayBuffer, options: Read3mfOptions = {}): ThreeMfContents {
   // Thumbnails, textures and slicing caches are never decompressed.
-  const zip = unzipSync(new Uint8Array(data), {
-    filter: (file) => /\.(model|rels)$/i.test(file.name) || /^Metadata\/[^/]+\.config$/i.test(file.name),
-  });
+  const zip = unzipSync(new Uint8Array(data), { filter: wanted3mfEntry });
   const entries = new Map(Object.entries(zip).map(([name, bytes]) => [name.toLowerCase(), bytes]));
   const decoder = new TextDecoder();
   const text = (path: string) => {
@@ -273,8 +373,10 @@ export function read3mf(data: ArrayBuffer): ThreeMfContents {
 
   const rootPart = modelPart(root);
   const settings = parseModelSettings(text('Metadata/model_settings.config'));
-  const volumes: ThreeMfVolume[] = [];
-  let painted = false;
+  const placed: PlacedMesh[] = [];
+  let copies = 0;
+  let visits = 0;
+  let triangleTotal = 0;
 
   /**
    * Walks an object down to its meshes. `partId` is the first-level component's object id: Bambu
@@ -288,6 +390,8 @@ export function read3mf(data: ArrayBuffer): ThreeMfContents {
     partId: string | undefined,
     depth: number,
   ) => {
+    visits += 1;
+    if (visits > MAX_VISITS) throw new Error('3MF component tree is larger than the preview reads');
     const part = modelPart(path);
     const def = part.objects.get(objectId);
     if (!def || depth > 16 || NOT_PRINTED.has(def.type)) return;
@@ -296,11 +400,15 @@ export function read3mf(data: ArrayBuffer): ThreeMfContents {
     if (partSettings?.subtype && partSettings.subtype !== 'normal_part') return;
 
     if (def.mesh) {
-      volumes.push({
-        positions: meshPositions(def.mesh, transform),
+      const triangles = byLocalName(def.mesh, 'triangle');
+      copies += 1;
+      triangleTotal += triangles.length;
+      if (copies > MAX_MESH_COPIES || triangleTotal > MAX_TRIANGLES)
+        throw new Error('3MF places more meshes than the preview reads');
+      placed.push({
+        ...placeMesh(def.mesh, transform, triangles, part.hasPaint),
         extruder: partSettings?.extruder ?? object?.extruder ?? 1,
       });
-      painted ||= part.painted;
     }
     for (const component of def.components) {
       visit(
@@ -319,5 +427,14 @@ export function read3mf(data: ArrayBuffer): ThreeMfContents {
     visit(root, item.objectId, compose(unit, item.transform), settings.get(item.objectId), undefined, 0);
   }
 
-  return { volumes, filamentColors: parseFilamentColors(text('Metadata/project_settings.config')), painted };
+  // Every painted piece counts against the budget; over it, painted triangles stay whole.
+  let pieces = 0;
+  for (const mesh of placed) for (const node of mesh.paint?.values() ?? []) pieces += countLeaves(node);
+  const paintSimplified = pieces > (options.maxPaintTriangles ?? MAX_PAINT_TRIANGLES);
+
+  return {
+    volumes: placed.flatMap((mesh) => paintVolumes(mesh, paintSimplified)),
+    filamentColors: parseFilamentColors(text('Metadata/project_settings.config')),
+    paintSimplified,
+  };
 }

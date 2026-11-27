@@ -95,7 +95,7 @@
         "announce": "Slot {slot}: {color}"
       },
       "singleColorOnly": "{material} dicetak satu warna, jadi semua bagian memakai warna slot 1. Multi-warna (AMS) hanya untuk PLA dan PETG.",
-      "painted": "Warna yang dicat di slicer belum tampil di pratinjau ini; model tampil dengan warna dasarnya."
+      "paintSimplified": "Warna painting model ini terlalu rinci untuk pratinjau, jadi disederhanakan: tiap segitiga asli memakai warna terbanyaknya."
     },
     "band": {
       "title": "Belum punya file?",

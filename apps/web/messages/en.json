@@ -95,7 +95,7 @@
         "announce": "Slot {slot}: {color}"
       },
       "singleColorOnly": "{material} prints in one colour, so every part takes slot 1’s colour. Multi-colour (AMS) is for PLA and PETG only.",
-      "painted": "Colours painted in the slicer don’t show in this preview yet; the model shows in its base colour."
+      "paintSimplified": "This model’s painted colours are too detailed for the preview, so they’re simplified: each original triangle shows its main colour."
     },
     "band": {
       "title": "No file yet?",

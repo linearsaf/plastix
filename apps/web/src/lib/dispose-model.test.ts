@@ -12,7 +12,7 @@ function model(geometry: BufferGeometry, parts: BufferGeometry[]): LoadedModel {
     parts: parts.map((part, slot) => ({ geometry: part, slot })),
     slotCount: parts.length,
     slotColors: parts.map(() => undefined),
-    painted: false,
+    paintSimplified: false,
   };
 }
 

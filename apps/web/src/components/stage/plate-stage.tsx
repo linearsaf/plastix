@@ -197,7 +197,7 @@ export function PlateStage({
   const code = material.toUpperCase();
   const notes = [
     (model?.slotCount ?? 1) > 1 && !isMulticolor(material) && t('singleColorOnly', { material: code }),
-    model?.painted && t('painted'),
+    model?.paintSimplified && t('paintSimplified'),
   ].filter((note): note is string => typeof note === 'string');
 
   const errorNotice = error && (

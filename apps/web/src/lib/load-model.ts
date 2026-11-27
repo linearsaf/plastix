@@ -8,7 +8,7 @@ import { read3mf } from './read-3mf.ts';
  * Reads a model the visitor dropped on the plate, entirely in the browser: nothing is uploaded.
  * The result is a triangle soup in millimetres, Z up (the slicer's convention), centred on the
  * plate origin in X/Y and resting on Z = 0, with its bounding size and enclosed volume, split into
- * parts by AMS slot: one slot for STL and OBJ, one per assigned extruder for a slicer's 3MF.
+ * parts by AMS slot: one slot for STL and OBJ, one per assigned or painted extruder for a slicer's 3MF.
  */
 
 /** 100 MB, the same limit the upload will enforce. */
@@ -54,8 +54,11 @@ export interface LoadedModel {
   slotCount: number;
   /** The file's own colour per slot (`#rrggbb`), where its slicer project names one. */
   slotColors: (string | undefined)[];
-  /** The file paints colours per triangle, which the preview does not show (one colour per part). */
-  painted: boolean;
+  /**
+   * The file's per-triangle painting was too detailed to draw in full, so each painted triangle
+   * shows its majority colour whole.
+   */
+  paintSimplified: boolean;
 }
 
 export type LoadPhase = 'read' | 'parse';
@@ -128,13 +131,13 @@ function nextPaint() {
 interface Parsed {
   slots: Float32Array[];
   slotColors: (string | undefined)[];
-  painted: boolean;
+  paintSimplified: boolean;
 }
 
 const oneSlot = (positions: Float32Array): Parsed => ({
   slots: [positions],
   slotColors: [undefined],
-  painted: false,
+  paintSimplified: false,
 });
 
 function parse(format: ModelFormat, data: ArrayBuffer | string): Parsed {
@@ -157,7 +160,7 @@ function parse(format: ModelFormat, data: ArrayBuffer | string): Parsed {
  * Groups a 3MF's volumes by extruder. Slots follow the extruders in the slicer's order, so the
  * chips read 1, 2, ... as the slicer's filament list does even when extruder 1 is unused.
  */
-function bySlot({ volumes, filamentColors, painted }: ReturnType<typeof read3mf>): Parsed {
+function bySlot({ volumes, filamentColors, paintSimplified }: ReturnType<typeof read3mf>): Parsed {
   const extruders = [...new Set(volumes.map((v) => v.extruder))].sort((a, b) => a - b);
   if (extruders.length > MAX_SLOTS) throw new ModelLoadError('too-many-colors');
   if (extruders.length === 0) return oneSlot(new Float32Array());
@@ -166,7 +169,7 @@ function bySlot({ volumes, filamentColors, painted }: ReturnType<typeof read3mf>
       concat(volumes.filter((v) => v.extruder === extruder).map((v) => v.positions)),
     ),
     slotColors: extruders.map((extruder) => filamentColors[extruder - 1]),
-    painted,
+    paintSimplified,
   };
 }
 
@@ -209,7 +212,7 @@ function geometryOf(positions: Float32Array): BufferGeometry {
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
-function measure(name: string, { slots, slotColors, painted }: Parsed): LoadedModel {
+function measure(name: string, { slots, slotColors, paintSimplified }: Parsed): LoadedModel {
   const geometry = geometryOf(slots.length === 1 ? (slots[0] as Float32Array) : concat(slots));
   const position = geometry.getAttribute('position');
   if (position.count < 3) {
@@ -256,7 +259,7 @@ function measure(name: string, { slots, slotColors, painted }: Parsed): LoadedMo
     parts,
     slotCount: slots.length,
     slotColors,
-    painted,
+    paintSimplified,
   };
 }
 

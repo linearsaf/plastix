@@ -17,7 +17,7 @@ const model: LoadedModel = {
   parts: [{ geometry, slot: 0 }],
   slotCount: 1,
   slotColors: [undefined],
-  painted: false,
+  paintSimplified: false,
 };
 
 /** A two-part model, one part per AMS slot (like kotak-tutup-2-bagian.3mf). */
@@ -197,10 +197,16 @@ describe('PlateStage', () => {
     expect(within(stage).getByText(/ABS dicetak satu warna/)).toBeTruthy();
   });
 
-  it('notes that colours painted in the slicer are not shown yet', () => {
-    const { stage } = renderStage({ model: { ...model, painted: true } });
+  it('notes when painted colours had to be simplified to one per triangle', () => {
+    const { stage } = renderStage({ model: { ...model, paintSimplified: true } });
 
-    expect(within(stage).getByText(/dicat/)).toBeTruthy();
+    expect(within(stage).getByText(/disederhanakan/)).toBeTruthy();
+  });
+
+  it('shows no painting note for a model whose painting is drawn in full', () => {
+    const { stage } = renderStage({ model: { ...model, slotCount: 2, paintSimplified: false } });
+
+    expect(within(stage).queryByText(/dicat|disederhanakan/)).toBeNull();
   });
 
   it('explains a model that needs more than four colours', () => {

@@ -40,7 +40,7 @@ function loaded(
     parts: Array.from({ length: slotCount }, (_, slot) => ({ geometry: { dispose: vi.fn() }, slot })),
     slotCount,
     slotColors: slots.slotColors ?? Array.from({ length: slotCount }, () => undefined),
-    painted: false,
+    paintSimplified: false,
   };
 }
 

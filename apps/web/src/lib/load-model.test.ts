@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { zipSync } from 'three/addons/libs/fflate.module.js';
 import { describe, expect, it } from 'vitest';
 import { loadModel, MAX_MODEL_BYTES, ModelLoadError } from './load-model.ts';
+import { read3mf, wanted3mfEntry } from './read-3mf.ts';
 
 type Vec3 = [number, number, number];
 
@@ -100,11 +101,25 @@ function threeMf(cubes: [Vec3, Vec3][]) {
   });
 }
 
+/** A 3MF archive around one hand-written model: `resources` and `build` items as given. */
+function rawThreeMf(resources: string, items: string) {
+  const encode = (s: string) => new TextEncoder().encode(s);
+  return zipSync({
+    '_rels/.rels': encode(
+      '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
+    ),
+    '3D/3dmodel.model': encode(
+      `<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources>${resources}</resources><build>${items}</build></model>`,
+    ),
+  });
+}
+
 interface BambuPart {
   cube: [Vec3, Vec3];
   extruder?: number;
   subtype?: 'normal_part' | 'negative_part' | 'modifier_part';
-  painted?: boolean;
+  /** Paint codes for the first triangles, as Bambu Studio writes them in `paint_color`. */
+  paint?: string[];
 }
 
 /**
@@ -125,10 +140,11 @@ function bambu3mf(objects: { extruder?: number; parts: BambuPart[] }[], filament
       const meshId = next++;
       const tris = cubeTriangles(...part.cube);
       const vertices = tris.flat().map(([x, y, z]) => `<vertex x="${x}" y="${y}" z="${z}"/>`);
-      const paint = part.painted ? ' paint_color="8"' : '';
-      const triangles = tris.map(
-        (_, t) => `<triangle v1="${t * 3}" v2="${t * 3 + 1}" v3="${t * 3 + 2}"${t === 0 ? paint : ''}/>`,
-      );
+      const triangles = tris.map((_, t) => {
+        const code = part.paint?.[t];
+        const paint = code ? ` paint_color="${code}"` : '';
+        return `<triangle v1="${t * 3}" v2="${t * 3 + 1}" v3="${t * 3 + 2}"${paint}/>`;
+      });
       const type = (part.subtype ?? 'normal_part') === 'normal_part' ? 'model' : 'other';
       meshes.push(
         `<object id="${meshId}" type="${type}"><mesh><vertices>${vertices.join('')}</vertices><triangles>${triangles.join('')}</triangles></mesh></object>`,
@@ -232,7 +248,7 @@ describe('loadModel', () => {
     expect(model.slotCount).toBe(1);
     expect(model.parts.map((p) => p.slot)).toEqual([0]);
     expect(model.slotColors).toEqual([undefined]);
-    expect(model.painted).toBe(false);
+    expect(model.paintSimplified).toBe(false);
   });
 
   it('gives an STL one part in one slot, sharing the model geometry', async () => {
@@ -344,7 +360,8 @@ describe('loadModel', () => {
     expect(error.code).toBe('too-many-colors');
   });
 
-  it('notes per-triangle colour painting and shows the model in its base colour', async () => {
+  it('gives triangles painted with another filament their own slot, as on the flexi lizard', async () => {
+    // Base extruder 3 (green); two triangles painted whole with filament 1 (code "4").
     const archive = bambu3mf(
       [
         {
@@ -355,18 +372,137 @@ describe('loadModel', () => {
                 [0, 0, 0],
                 [30, 30, 30],
               ],
-              painted: true,
+              paint: ['4', '4'],
             },
           ],
         },
       ],
-      ['#212721', '#FF8D14', '#008000'],
+      ['#212721', '#FF8D14', '#008000', '#0055ff', '#ffffff'],
     );
     const model = await loadModel(file(archive, 'kadal.3mf'));
 
-    expect(model.painted).toBe(true);
-    expect(model.slotCount).toBe(1);
-    expect(model.slotColors).toEqual(['#008000']);
+    expect(model.slotCount).toBe(2);
+    expect(model.slotColors).toEqual(['#212721', '#008000']);
+    expect(model.parts.map((p) => triangleCount(p.geometry))).toEqual([2, 10]);
+    expect(model.paintSimplified).toBe(false);
+    expect(model.volumeMm3).toBeCloseTo(27000, 3);
+  });
+
+  it('splits a painted triangle into its sub-triangles, state 0 keeping the part filament', async () => {
+    // One triangle split in four: two quarters filament 1, one filament 2, one state 0 (= base 2).
+    const archive = bambu3mf(
+      [
+        {
+          extruder: 2,
+          parts: [
+            {
+              cube: [
+                [0, 0, 0],
+                [30, 30, 30],
+              ],
+              paint: ['48043'],
+            },
+          ],
+        },
+      ],
+      ['#212721', '#FF8D14', '#008000', '#0055ff', '#ffffff'],
+    );
+    const model = await loadModel(file(archive, 'naga.3mf'));
+
+    expect(model.slotCount).toBe(2);
+    expect(model.slotColors).toEqual(['#212721', '#ff8d14']);
+    expect(model.parts.map((p) => triangleCount(p.geometry))).toEqual([2, 13]);
+    expect(triangleCount(model.geometry)).toBe(15);
+    expect(model.volumeMm3).toBeCloseTo(27000, 3);
+    expect(model.sizeMm).toEqual([30, 30, 30]);
+  });
+
+  it('rejects painting that needs more than the four AMS slots', async () => {
+    const archive = bambu3mf(
+      [
+        {
+          extruder: 1,
+          parts: [
+            {
+              cube: [
+                [0, 0, 0],
+                [30, 30, 30],
+              ],
+              paint: ['8', '0C', '1C', '2C'],
+            },
+          ],
+        },
+      ],
+      ['#212721', '#FF8D14', '#008000', '#0055ff', '#ffffff'],
+    );
+    const error = await loadError(loadModel(file(archive, 'pelangi.3mf')));
+
+    expect(error.code).toBe('too-many-colors');
+  });
+
+  it('falls back to the majority colour per triangle when the split budget is exceeded', () => {
+    const archive = bambu3mf(
+      [
+        {
+          extruder: 2,
+          parts: [
+            {
+              cube: [
+                [0, 0, 0],
+                [30, 30, 30],
+              ],
+              paint: ['48043', '8'],
+            },
+          ],
+        },
+      ],
+      ['#212721', '#FF8D14', '#008000', '#0055ff', '#ffffff'],
+    );
+    const within = read3mf(archive.slice().buffer);
+    const over = read3mf(archive.slice().buffer, { maxPaintTriangles: 4 });
+    const trianglesOf = (contents: ReturnType<typeof read3mf>, extruder: number) =>
+      contents.volumes
+        .filter((v) => v.extruder === extruder)
+        .reduce((sum, v) => sum + v.positions.length / 9, 0);
+
+    expect(within.paintSimplified).toBe(false);
+    expect(trianglesOf(within, 1)).toBe(2);
+    // 5 painted leaves (4 + 1) exceed a budget of 4: the split triangle takes filament 1 (half its area).
+    expect(over.paintSimplified).toBe(true);
+    expect(trianglesOf(over, 1)).toBe(1);
+    expect(trianglesOf(over, 2)).toBe(11);
+  });
+
+  it('never inflates an archive entry that claims more than 512 MB', () => {
+    expect(wanted3mfEntry({ name: '3D/Objects/object_1.model', originalSize: 1024 })).toBe(true);
+    expect(wanted3mfEntry({ name: '3D/Objects/object_1.model', originalSize: 512 * 2 ** 20 + 1 })).toBe(
+      false,
+    );
+    expect(wanted3mfEntry({ name: 'Metadata/project_settings.config', originalSize: 600 * 2 ** 20 })).toBe(
+      false,
+    );
+    expect(wanted3mfEntry({ name: 'Metadata/plate_1.png', originalSize: 1024 })).toBe(false);
+  });
+
+  it('rejects a 3MF whose components fan out into too many mesh copies', async () => {
+    const triangle =
+      '<object id="1" type="model"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/><vertex x="0" y="1" z="1"/></vertices><triangles><triangle v1="0" v2="1" v3="2"/></triangles></mesh></object>';
+    const fan = (id: number, child: number) =>
+      `<object id="${id}" type="model"><components>${'<component objectid="CHILD"/>'.replaceAll('CHILD', String(child)).repeat(200)}</components></object>`;
+    const archive = rawThreeMf(`${triangle}${fan(2, 1)}${fan(3, 2)}`, '<item objectid="3"/>');
+    const error = await loadError(loadModel(file(archive, 'bom.3mf')));
+
+    expect(error.code).toBe('parse-failed');
+  });
+
+  it('stops walking a component tree that fans out without any mesh', async () => {
+    const fan = (id: number, child: number) =>
+      `<object id="${id}" type="model"><components>${`<component objectid="${child}"/>`.repeat(400)}</components></object>`;
+    const leaf = '<object id="1" type="model"><components><component objectid="99"/></components></object>';
+    const archive = rawThreeMf(`${leaf}${fan(2, 1)}${fan(3, 2)}`, '<item objectid="3"/>');
+    const error = await loadError(loadModel(file(archive, 'kosong.3mf')));
+
+    expect(error.code).toBe('parse-failed');
   });
 
   it('reads the multi-colour sample shipped with the homepage as two slots', async () => {
