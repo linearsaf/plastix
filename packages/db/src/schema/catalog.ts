@@ -27,6 +27,8 @@ export const categories = pgTable(
   {
     id: uuid('id').default(sql`uuidv7()`).primaryKey(),
     name: text('name').notNull(),
+    /** English label; falls back to `name` (Q29). */
+    nameEn: text('name_en'),
     slug: text('slug').notNull().unique(),
     parentId: uuid('parent_id').references((): AnyPgColumn => categories.id, {
       onDelete: 'restrict',

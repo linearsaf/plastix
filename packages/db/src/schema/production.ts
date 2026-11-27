@@ -81,10 +81,14 @@ export const filaments = pgTable(
     materialId: uuid('material_id')
       .notNull()
       .references(() => materials.id, { onDelete: 'restrict' }),
+    /** Stable id shared with the web configurator, e.g. `pla-hijau`. */
+    slug: text('slug').notNull().unique(),
     brand: text('brand').notNull(),
     colorName: text('color_name').notNull(),
     colorHex: text('color_hex').notNull(),
     finish: filamentFinishEnum('finish').default('matte').notNull(),
+    /** See-through plastic (PETG Bening): the viewer draws it translucent. */
+    translucent: boolean('translucent').default(false).notNull(),
     pricePerKgIdr: integer('price_per_kg_idr').notNull(),
     densityGCm3: doublePrecision('density_g_cm3').default(1.24).notNull(),
     stockGrams: integer('stock_grams').default(0).notNull(),

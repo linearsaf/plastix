@@ -1,5 +1,5 @@
 {
-  "id": "28b5fd4a-8b3b-40d7-8b1b-0525ace0a5ce",
+  "id": "8ca7b3e5-06c2-4a14-b6ad-67066c93a4b2",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -875,6 +875,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "name_en": {
+          "name": "name_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "slug": {
           "name": "slug",
@@ -3339,6 +3345,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "brand": {
           "name": "brand",
           "type": "text",
@@ -3364,6 +3376,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'matte'"
+        },
+        "translucent": {
+          "name": "translucent",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "price_per_kg_idr": {
           "name": "price_per_kg_idr",
@@ -3456,7 +3475,13 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "filaments_slug_unique": {
+          "name": "filaments_slug_unique",
+          "nullsNotDistinct": false,
+          "columns": ["slug"]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

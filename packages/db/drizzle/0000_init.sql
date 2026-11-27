@@ -129,6 +129,7 @@ CREATE TABLE "catalog_items" (
 CREATE TABLE "categories" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
 	"name" text NOT NULL,
+	"name_en" text,
 	"slug" text NOT NULL,
 	"parent_id" uuid,
 	"sort_order" integer DEFAULT 0 NOT NULL,
@@ -424,10 +425,12 @@ CREATE TABLE "slice_results" (
 CREATE TABLE "filaments" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
 	"material_id" uuid NOT NULL,
+	"slug" text NOT NULL,
 	"brand" text NOT NULL,
 	"color_name" text NOT NULL,
 	"color_hex" text NOT NULL,
 	"finish" "filament_finish" DEFAULT 'matte' NOT NULL,
+	"translucent" boolean DEFAULT false NOT NULL,
 	"price_per_kg_idr" integer NOT NULL,
 	"density_g_cm3" double precision DEFAULT 1.24 NOT NULL,
 	"stock_grams" integer DEFAULT 0 NOT NULL,
@@ -436,7 +439,8 @@ CREATE TABLE "filaments" (
 	"filament_profile_key" text,
 	"is_active" boolean DEFAULT true NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
-	"updated_at" timestamp DEFAULT now() NOT NULL
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "filaments_slug_unique" UNIQUE("slug")
 );
 --> statement-breakpoint
 CREATE TABLE "materials" (
