@@ -42,7 +42,12 @@
       "sampleStats": "slicing <num>34 dtk</num> · <num>6/6</num> lolos",
       "modelSize": "{x} × {y} × {z} mm",
       "pendingSlicing": "Berat, waktu, dan harga file kamu keluar dari slicing sungguhan, yang belum tersambung di pratinjau ini.",
-      "chooseFile": "Pilih file"
+      "chooseFile": "Pilih file",
+      "modelStatus": "{name} dimuat — {x} × {y} × {z} mm. Harga dihitung setelah slicing.",
+      "loadingStatus": "Membaca {name}…",
+      "readProgress": "Progres membaca file",
+      "reading": "Membaca file",
+      "parsing": "Mengurai mesh"
     },
     "stage": {
       "label": "Pelat cetak",
@@ -51,7 +56,7 @@
       "sample": "Contoh · stand-hp-meja.stl",
       "dropHint": "Tarik STL · 3MF · OBJ ke pelat",
       "dropHintShort": "Pilih file",
-      "plateAlt": "Pelat Bambu Lab P1S 256 × 256 mm dengan model contoh stand HP meja, 72 × 96 × 118 mm",
+      "plateAlt": "Pelat Bambu Lab P1S 256 × 256 mm dengan model contoh stand HP meja, 70 × 80 × 77,2 mm",
       "checksLabel": "Pemeriksaan otomatis",
       "checks": {
         "fileValid": "File valid",
@@ -60,6 +65,23 @@
         "detail": "Detail ≥ 2× nozzle",
         "material": "Material didukung",
         "sliced": "Slicing sukses"
+      },
+      "modelAlt": "Pelat Bambu Lab P1S 256 × 256 mm dengan {name}, {x} × {y} × {z} mm",
+      "local": "Pratinjau lokal · {name}",
+      "reading": "Membaca file",
+      "parsing": "Mengurai mesh",
+      "dropRelease": "Lepas untuk menaruh di pelat",
+      "checkState": {
+        "pass": "lolos",
+        "pending": "menunggu slicing",
+        "fail": "tidak lolos"
+      },
+      "errors": {
+        "unsupportedFormat": "{name} belum bisa dibuka di sini. Ekspor sebagai STL, 3MF, atau OBJ, lalu tarik lagi ke pelat.",
+        "tooLarge": "{name} berukuran {size} MB, di atas batas 100 MB. Ekspor ulang dengan mesh yang lebih ringan, lalu coba lagi.",
+        "parseFailed": "{name} tidak bisa dibaca; filenya mungkin rusak. Ekspor ulang dari aplikasi desainmu, lalu coba lagi.",
+        "emptyGeometry": "{name} tidak berisi permukaan yang bisa dicetak. Periksa hasil ekspornya, lalu coba lagi.",
+        "dismiss": "Tutup pesan"
       }
     },
     "band": {

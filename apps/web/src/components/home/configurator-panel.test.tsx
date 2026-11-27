@@ -1,9 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type DemoMaterial, type DemoPreset, demoQuote } from '@/lib/demo-quote.ts';
+import type { ModelLoading } from '@/lib/model-state.ts';
+import { MOMENT_MS } from '@/lib/stage-motion.ts';
 import en from '../../../messages/en.json';
 import id from '../../../messages/id.json';
 import { ConfiguratorPanel, type UserModel } from './configurator-panel.tsx';
@@ -13,10 +15,12 @@ const rupiah = (n: number) => `Rp ${new Intl.NumberFormat('id-ID').format(n)}`;
 function Harness({
   locale = 'id',
   userModel,
+  loading,
   onChooseFile = () => {},
 }: {
   locale?: 'id' | 'en';
   userModel?: UserModel;
+  loading?: ModelLoading;
   onChooseFile?: () => void;
 }) {
   const [material, setMaterial] = useState<DemoMaterial>('pla');
@@ -30,6 +34,7 @@ function Harness({
         onPresetChange={setPreset}
         onChooseFile={onChooseFile}
         {...(userModel ? { userModel } : {})}
+        {...(loading ? { loading } : {})}
       />
     </NextIntlClientProvider>
   );
@@ -110,6 +115,76 @@ describe('ConfiguratorPanel', () => {
     expect(screen.getByText(id.home.panel.pendingSlicing)).toBeTruthy();
     expect(screen.getByText('braket-rak.stl')).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Konfigurasi cetak' }).textContent).not.toContain('6/6 lolos');
+  });
+
+  it('announces the loaded model and why its price waits in the polite status line', () => {
+    render(<Harness userModel={{ name: 'stand-hp-meja.stl', sizeMm: [70, 80, 77.18] }} />);
+
+    expect(screen.getByRole('status').textContent).toBe(
+      'stand-hp-meja.stl dimuat — 70 × 80 × 77,2 mm. Harga dihitung setelah slicing.',
+    );
+  });
+
+  it('announces the loaded model in English too', () => {
+    render(<Harness locale="en" userModel={{ name: 'stand-hp-meja.stl', sizeMm: [70, 80, 77.18] }} />);
+
+    expect(screen.getByRole('status').textContent).toBe(
+      'stand-hp-meja.stl loaded — 70 × 80 × 77.2 mm. The price is calculated after slicing.',
+    );
+  });
+
+  it('shows reading progress on the cobalt bar while a file loads', () => {
+    render(<Harness loading={{ name: 'patung.stl', progress: 0.42, phase: 'read' }} />);
+
+    const bar = screen.getByRole('progressbar', { name: 'Progres membaca file' });
+    expect(bar.getAttribute('aria-valuenow')).toBe('42');
+    expect(screen.getByRole('status').textContent).toBe('Membaca patung.stl…');
+    expect(screen.getByText('patung.stl')).toBeTruthy();
+    // The sample quote loses its "Contoh" label while a file is read, so it steps aside too.
+    expect(priceCell().textContent).toContain('—');
+    expect(priceCell().textContent).not.toContain('Rp');
+  });
+
+  describe('when a model lands', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      Reflect.deleteProperty(window, 'matchMedia');
+    });
+
+    function sizeLine() {
+      return screen.getByText(/× .* mm$/, { selector: 'p' }).textContent;
+    }
+
+    it('counts the measurements up with the dimension lines', () => {
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+      render(<Harness userModel={{ name: 'stand-hp-meja.stl', sizeMm: [70, 80, 77.18] }} />);
+
+      expect(sizeLine()).toBe('0 × 0 × 0 mm');
+
+      act(() => {
+        vi.advanceTimersByTime(MOMENT_MS + 100);
+      });
+
+      expect(sizeLine()).toBe('70 × 80 × 77,2 mm');
+    });
+
+    it('shows the final measurements at once with reduced motion', () => {
+      window.matchMedia = vi.fn((query: string) => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(() => false),
+      }));
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+      render(<Harness userModel={{ name: 'stand-hp-meja.stl', sizeMm: [70, 80, 77.18] }} />);
+
+      expect(sizeLine()).toBe('70 × 80 × 77,2 mm');
+      expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0');
+    });
   });
 
   it('asks the workbench to open the file picker', async () => {

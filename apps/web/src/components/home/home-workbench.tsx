@@ -1,12 +1,28 @@
 'use client';
 
-import { type ChangeEvent, type ReactNode, useRef, useState } from 'react';
-import { PlateFallback } from '@/components/stage/plate-fallback.tsx';
-import { StageFrame } from '@/components/stage/stage-frame.tsx';
+import { type ChangeEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { PlateStage } from '@/components/stage/plate-stage.tsx';
 import type { DemoMaterial, DemoPreset } from '@/lib/demo-quote.ts';
+import type { LoadedModel, LoadPhase, ModelLoadErrorCode } from '@/lib/load-model.ts';
+import type { ModelErrorInfo, ModelLoading } from '@/lib/model-state.ts';
 import { ConfiguratorPanel, type UserModel } from './configurator-panel.tsx';
 
 export const MODEL_FILE_ACCEPT = '.stl,.3mf,.obj';
+
+/** Reading a small file takes a blink: only show the reading state if it lasts longer than this. */
+const LOADING_DELAY_MS = 150;
+
+const ERROR_CODES: readonly ModelLoadErrorCode[] = [
+  'unsupported-format',
+  'too-large',
+  'parse-failed',
+  'empty-geometry',
+];
+
+function errorCode(cause: unknown): ModelLoadErrorCode {
+  const code = (cause as { code?: unknown } | null)?.code;
+  return ERROR_CODES.includes(code as ModelLoadErrorCode) ? (code as ModelLoadErrorCode) : 'parse-failed';
+}
 
 export interface HomeWorkbenchProps {
   /** Server-rendered headline + lede; placed top-left on desktop, first on phones. */
@@ -15,42 +31,87 @@ export interface HomeWorkbenchProps {
 
 /**
  * The homepage workbench and the only owner of shared state: material, preset, the visitor's
- * model and the one hidden file input. Lays out the first viewport: hero over the configurator on
- * the left, the plate stage on the right; on phones hero → stage → configurator.
+ * model (loaded in the browser, never uploaded) and the one hidden file input. Lays out the first
+ * viewport: hero over the configurator on the left, the plate stage on the right; on phones
+ * hero → stage → configurator.
  */
 export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
   const [material, setMaterial] = useState<DemoMaterial>('pla');
   const [preset, setPreset] = useState<DemoPreset>('standar');
-  // Set once a dropped or chosen file is loaded and measured (Task 5: loadModel).
-  const [userModel] = useState<UserModel>();
+  const [model, setModel] = useState<LoadedModel>();
+  const [loading, setLoading] = useState<ModelLoading>();
+  const [error, setError] = useState<ModelErrorInfo>();
   const fileInput = useRef<HTMLInputElement>(null);
+  const request = useRef(0);
+
+  // One identity per loaded model, so the panel's landing moment plays once per file.
+  const userModel = useMemo<UserModel | undefined>(
+    () => (model ? { name: model.name, sizeMm: model.sizeMm } : undefined),
+    [model],
+  );
+
+  // Free the GPU-side copy of a model once another replaces it (or the page goes away).
+  useEffect(() => () => model?.geometry.dispose(), [model]);
 
   function chooseFile() {
     fileInput.current?.click();
   }
 
-  function acceptFile(_file: File) {
-    // Task 5 hands the file to loadModel and sets userModel from its name and size.
+  async function acceptFile(file: File) {
+    const id = ++request.current;
+    const current = () => id === request.current;
+    let shown = false;
+    let progress: ModelLoading = { name: file.name, progress: 0, phase: 'read' };
+    const reveal = setTimeout(() => {
+      shown = true;
+      if (current()) setLoading(progress);
+    }, LOADING_DELAY_MS);
+    setError(undefined);
+
+    try {
+      // three.js and its loaders are fetched with the first file, not with the page.
+      const { loadModel } = await import('@/lib/load-model.ts');
+      const loaded = await loadModel(file, {
+        onProgress: (fraction: number, phase: LoadPhase) => {
+          progress = { name: file.name, progress: fraction, phase };
+          if (shown && current()) setLoading(progress);
+        },
+      });
+      if (!current()) {
+        loaded.geometry.dispose();
+        return;
+      }
+      setModel(loaded);
+    } catch (cause) {
+      if (!current()) return;
+      setError({ code: errorCode(cause), name: file.name, bytes: file.size });
+    } finally {
+      clearTimeout(reveal);
+      if (current()) setLoading(undefined);
+    }
   }
 
   function handleInput(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     // Reset so choosing the same file again still fires a change.
     event.target.value = '';
-    if (file) acceptFile(file);
+    if (file) void acceptFile(file);
   }
 
   return (
     <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-6 px-4 pt-6 pb-10 sm:px-10 lg:grid-cols-[440px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-[26px] lg:pb-[30px] xl:grid-cols-[500px_minmax(0,1fr)] xl:gap-x-[60px]">
       <div className="lg:col-start-1 lg:row-start-1 lg:pt-4">{hero}</div>
 
-      <StageFrame
+      <PlateStage
+        material={material}
+        model={model}
+        loading={loading}
+        error={error}
+        onFile={(file) => void acceptFile(file)}
         onChooseFile={chooseFile}
-        onFile={acceptFile}
+        onDismissError={() => setError(undefined)}
         className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:min-h-[clamp(600px,calc(100svh-210px),720px)]"
-      >
-        <PlateFallback material={material} className="w-full max-w-[680px] lg:w-[min(100cqw,160cqh)]" />
-      </StageFrame>
+      />
 
       <ConfiguratorPanel
         material={material}
@@ -59,6 +120,7 @@ export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
         onPresetChange={setPreset}
         onChooseFile={chooseFile}
         userModel={userModel}
+        loading={loading}
         className="lg:col-start-1 lg:row-start-2 lg:self-start"
       />
 

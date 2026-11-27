@@ -42,7 +42,12 @@
       "sampleStats": "sliced in <num>34 s</num> · <num>6/6</num> checks passed",
       "modelSize": "{x} × {y} × {z} mm",
       "pendingSlicing": "Weight, time and price for your file come from a real slice, which isn't connected in this preview yet.",
-      "chooseFile": "Choose file"
+      "chooseFile": "Choose file",
+      "modelStatus": "{name} loaded — {x} × {y} × {z} mm. The price is calculated after slicing.",
+      "loadingStatus": "Reading {name}…",
+      "readProgress": "File reading progress",
+      "reading": "Reading file",
+      "parsing": "Parsing mesh"
     },
     "stage": {
       "label": "Print plate",
@@ -51,7 +56,7 @@
       "sample": "Sample · stand-hp-meja.stl",
       "dropHint": "Drag STL · 3MF · OBJ onto the plate",
       "dropHintShort": "Choose file",
-      "plateAlt": "Bambu Lab P1S 256 × 256 mm build plate with the sample desk phone stand, 72 × 96 × 118 mm",
+      "plateAlt": "Bambu Lab P1S 256 × 256 mm build plate with the sample desk phone stand, 70 × 80 × 77.2 mm",
       "checksLabel": "Automatic checks",
       "checks": {
         "fileValid": "Valid file",
@@ -60,6 +65,23 @@
         "detail": "Detail ≥ 2× nozzle",
         "material": "Supported material",
         "sliced": "Slice succeeded"
+      },
+      "modelAlt": "Bambu Lab P1S 256 × 256 mm build plate with {name}, {x} × {y} × {z} mm",
+      "local": "Local preview · {name}",
+      "reading": "Reading file",
+      "parsing": "Parsing mesh",
+      "dropRelease": "Release to place it on the plate",
+      "checkState": {
+        "pass": "passed",
+        "pending": "waiting for slicing",
+        "fail": "not passed"
+      },
+      "errors": {
+        "unsupportedFormat": "{name} can't be opened here. Export it as STL, 3MF or OBJ, then drop it on the plate again.",
+        "tooLarge": "{name} is {size} MB, over the 100 MB limit. Export it again with a lighter mesh, then try again.",
+        "parseFailed": "{name} couldn't be read; the file may be damaged. Export it again from your design app, then try again.",
+        "emptyGeometry": "{name} has no printable surfaces. Check the export, then try again.",
+        "dismiss": "Dismiss message"
       }
     },
     "band": {

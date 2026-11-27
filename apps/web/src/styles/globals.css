@@ -176,6 +176,19 @@
   transition-delay: var(--reveal-delay, 0ms);
 }
 
+/*
+ * The stage's "parsing" bar. A transform animation runs on the compositor, so it keeps moving
+ * while a large mesh is parsed on the main thread. Stopped by the reduced-motion block below.
+ */
+@keyframes stage-scan {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 300% 0;
+  }
+}
+
 @media print {
   .reveal-from {
     opacity: 1;
