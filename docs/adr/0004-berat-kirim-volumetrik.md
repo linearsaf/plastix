@@ -27,3 +27,7 @@ P, L, T adalah dimensi paket dalam cm (bounding box + `packagingPaddingMm`). Has
 - Ongkir mendekati tagihan kurir; padding dan berat kemasan menjadi parameter yang memengaruhi biaya.
 - Pembagi 6000 mengikuti konvensi kurir; bila J&T mengubahnya, cukup ubah satu konstanta.
 - Perlu verifikasi dengan paket nyata saat gerbang kalibrasi.
+
+## Pembaruan M2 (27 Nov 2026)
+
+Berat ditagih dibulatkan **ke atas** ke gram bulat sebelum dikirim ke RajaOngkir: `ceil(max(berat filamen + kemasan, P×L×T cm / 6000 × 1000))`, dimensi = bounding box + 2 × padding. Implementasi: `packages/core/src/shipping/billable-weight.ts`.
