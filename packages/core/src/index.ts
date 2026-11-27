@@ -6,6 +6,13 @@ export {
   calibrationReport,
   type Thresholds,
 } from './calibration/report.ts';
+export {
+  type Attribution,
+  checkLicense,
+  type LicenseCheck,
+  type LicenseKind,
+  type LicenseRecord,
+} from './catalog/license.ts';
 export { estimateShipDate, type ShipDateInput } from './eta/ship-date.ts';
 export {
   IllegalTransitionError,
