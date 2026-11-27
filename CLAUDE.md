@@ -7,7 +7,7 @@ Toko jasa cetak 3D (FDM) di `plastix.id`: upload file atau pilih dari library, h
 - `PRD-website-toko-3d-print.md`: spesifikasi yang mengikat (tetap di root).
 - `docs/plans/00-master-plan.md`: keputusan Q1–Q30, stack, peta port, milestone. Rencana tiap milestone ada di `docs/plans/M<n>-*.md`.
 - `docs/adr/`: alasan keputusan teknis. Baca sebelum mengubah transport slicer (0001), Duitku (0002), pre-slice (0003), berat kirim (0004), toolchain (0005).
-- `docs/DESIGN.md`: identitas visual, dibuat di M1. Tidak ada keputusan visual sebelum file ini ada.
+- `DESIGN.md` (root): identitas visual, dibuat di M1. Tidak ada keputusan visual sebelum file ini ada.
 
 ## Perintah
 

@@ -373,7 +373,7 @@ Risiko teknis terbesar ada di file kiriman pelanggan: file itu tidak tepercaya, 
 
 ### Identitas visual & stabilitas antarmuka
 
-Identitas visual **ditetapkan di milestone M1** dan dicatat di `docs/DESIGN.md` (arah comp, token `@theme`, tipografi, primitif UI dan motion). Arah diturunkan, bukan disalin, dari referensi Saf: **createwithaihub.com** untuk arah UI dan micro-motion, **makerworld.com** untuk listing library, dan **printables.com/slice** untuk workspace upload. Kepribadiannya: bengkel kurasi yang presisi. Palet draf lama dibatalkan dan bukan lagi persyaratan.
+Identitas visual **ditetapkan di milestone M1** dan dicatat di `DESIGN.md` (root) (arah comp, token `@theme`, tipografi, primitif UI dan motion). Arah diturunkan, bukan disalin, dari referensi Saf: **createwithaihub.com** untuk arah UI dan micro-motion, **makerworld.com** untuk listing library, dan **printables.com/slice** untuk workspace upload. Kepribadiannya: bengkel kurasi yang presisi. Palet draf lama dibatalkan dan bukan lagi persyaratan.
 
 Prinsip yang sudah diputuskan dan tidak bergantung pada comp:
 
@@ -566,7 +566,7 @@ Dua risiko terbesar tetap pada akurasi estimasi harga dan keabsahan hak atas mod
 | Storage file | `fs` lokal saat development; **Cloudflare R2** (`s3` + bucket CORS, zero egress) saat live (menggantikan Dalang T4) |
 | File digital | Mulai dijual di Fase 2 |
 | Nylon | Ditunda |
-| Identitas visual | Ditetapkan di M1 (`docs/DESIGN.md`) dari referensi createwithaihub.com, makerworld.com, printables.com/slice; mode terang saja. *Catatan riwayat: palet Solarpunk draf lama dibatalkan.* |
+| Identitas visual | Ditetapkan di M1 (`DESIGN.md` (root)) dari referensi createwithaihub.com, makerworld.com, printables.com/slice; mode terang saja. *Catatan riwayat: palet Solarpunk draf lama dibatalkan.* |
 | Akun & checkout | Upload/quote/keranjang anonim; checkout wajib akun dengan email terverifikasi |
 | Pembayaran | Duitku API langsung, HMAC-SHA256; biaya pembayaran lewat `paymentFeeReservePct` |
 | Pembulatan harga | Ke atas ke kelipatan `roundingStepIdr` |

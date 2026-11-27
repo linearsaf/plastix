@@ -7,16 +7,29 @@
       {
         "rule": "cramped-padding",
         "value": "*",
-        "files": ["docs/design/m1-beranda-pelat-cetak.html"],
+        "files": [
+          "docs/design/m1-beranda-pelat-cetak.html"
+        ],
         "createdAt": "2026-11-26T16:28:07.152Z",
         "reason": "Claude: frozen reference copy of the locked sketch, not shipping code; the build (M1 Tasks 3-4) must keep >=8px insets"
       },
       {
         "rule": "overused-font",
         "value": "*",
-        "files": ["docs/design/m1-beranda-pelat-cetak.html"],
+        "files": [
+          "docs/design/m1-beranda-pelat-cetak.html"
+        ],
         "createdAt": "2026-11-26T16:28:07.217Z",
         "reason": "Claude: frozen reference copy of the locked sketch; the build switches body text from Inter to Archivo"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "docs/design/m1-beranda-pelat-cetak.html"
+        ],
+        "createdAt": "2026-11-27T05:55:46.273Z",
+        "reason": "Claude: frozen reference copy of the locked sketch (uses Inter); the shipped build uses Archivo per DESIGN.md"
       }
     ]
   }
