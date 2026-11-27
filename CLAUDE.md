@@ -13,11 +13,15 @@ Toko jasa cetak 3D (FDM) di `plastix.id`: upload file atau pilih dari library, h
 
 - `pnpm check`: `biome ci .` + `turbo run typecheck` + `turbo run test`. Hijau sebelum commit.
 - `pnpm fix`: `biome check --write .` memperbaiki format dan lint/organizeImports otomatis (yang ditegakkan `pnpm lint`). `pnpm format` hanya memformat. Markdown tidak diformat Biome.
-- `pnpm infra:up` / `pnpm infra:down`: Docker Compose (project `plastix-v1`: postgres 18, valkey 9, meilisearch 1.58). Secret wajib ada di `.env`; tidak ada default. Port host bisa diganti lewat `PG_PORT`, `VALKEY_PORT`, `MEILI_PORT`, dan URL di `.env` harus mengikuti.
+- `pnpm infra:up` / `pnpm infra:down`: Docker Compose (project `plastix-v1`: postgres 18, valkey 9, meilisearch 1.58). Secret wajib ada di `.env`; tidak ada default. Port host bisa diganti lewat `PG_PORT`, `VALKEY_PORT`, `MEILI_PORT`, dan URL di `.env` harus mengikuti. `POSTGRES_PASSWORD` hanya berlaku saat volume pertama kali dibuat; menggantinya butuh `docker compose down -v`.
+- `pnpm --filter @plastix/db db:generate | db:migrate | db:seed`: migrasi Drizzle dibuat dengan `generate` (tidak pernah `push`); script dijalankan Node langsung dengan `--env-file-if-exists=../../.env`. Seed idempoten dan tidak menimpa data yang sudah ada.
+- Test integrasi (Testcontainers, `*.integration.test.ts`) butuh Docker: dilewati dengan peringatan bila daemon mati, gagal bila `REQUIRE_DOCKER=1` (CI).
 
 ## Struktur
 
-- `packages/env` (`@plastix/env`): `loadEnv`, `EnvError`, `secret()`, skema `baseEnv`, `databaseEnv`, `valkeyEnv`, `meilisearchEnv`, `authEnv`.
+- `packages/env` (`@plastix/env`): `loadEnv`, `EnvError`, `secret()`, `isPlaceholder`, skema `baseEnv`, `databaseEnv` (menolak password placeholder), `valkeyEnv`, `meilisearchEnv`, `authEnv`, `storageEnv` (`fs` | `s3`).
+- `packages/db` (`@plastix/db`): skema Drizzle, migrasi di `drizzle/`, `createDb`, `runMigrations`, `seed`.
+- `packages/storage` (`@plastix/storage`): driver `fs` / R2, `createStorage(env)`, `verifyUploadSize` (wajib sebelum file upload dipakai; presigned PUT tidak membatasi ukuran).
 - Package internal dikonsumsi sebagai source TS (`exports` → `./src/index.ts`). Import relatif memakai ekstensi `.ts` (`./x.ts`; `allowImportingTsExtensions`). Tanpa enum, namespace, atau parameter property (`erasableSyntaxOnly`), supaya Node dapat menjalankan source TS langsung.
 - Peta lengkap `apps/`, `packages/`, `services/` ada di master plan.
 
@@ -30,4 +34,5 @@ Toko jasa cetak 3D (FDM) di `plastix.id`: upload file atau pilih dari library, h
 - Secret datang dari env saja, tanpa nilai default. Akhir baris LF.
 - Satu branch per milestone (`m0/fondasi`, ...), satu commit per task. Saf yang merge PR.
 - Toolchain: Node 26 LTS, pnpm 12.23, TypeScript 7.0, Vitest 5, zod 4, Biome 2.6.9. Bila `pnpm` mengembalikan `error: CommandNotFound` di Windows (proxy nvm-windows usang), taruh `%AppData%\npm` di depan PATH untuk sesi itu.
+- `exactOptionalPropertyTypes` aktif: tangani gesekan dengan library secara lokal (`?: T | undefined`), jangan dimatikan global tanpa ADR.
 - YAML memakai kutip tunggal (pnpm menulis ulang `pnpm-workspace.yaml` dengan gaya itu).

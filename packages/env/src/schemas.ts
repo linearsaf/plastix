@@ -1,6 +1,13 @@
 import { isAbsolute } from 'node:path';
 import { z } from 'zod';
-import { secret } from './secret.ts';
+import { isPlaceholder, secret } from './secret.ts';
+
+const MIN_DB_PASSWORD = 12;
+
+function dbPasswordOk(url: string): boolean {
+  const password = decodeURIComponent(new URL(url).password);
+  return password.length >= MIN_DB_PASSWORD && !isPlaceholder(password);
+}
 
 export const baseEnv = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -8,7 +15,10 @@ export const baseEnv = z.object({
 });
 
 export const databaseEnv = z.object({
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  /** Must carry the real POSTGRES_PASSWORD; the example placeholder is rejected (without echoing it). */
+  DATABASE_URL: z
+    .url({ protocol: /^postgres(ql)?$/ })
+    .refine(dbPasswordOk, `password must be at least ${MIN_DB_PASSWORD} characters and not a placeholder`),
 });
 
 export const valkeyEnv = z.object({

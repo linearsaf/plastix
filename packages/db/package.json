@@ -9,8 +9,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx src/scripts/migrate.ts",
-    "db:seed": "tsx src/scripts/seed.ts"
+    "db:migrate": "node --env-file-if-exists=../../.env src/scripts/migrate.ts",
+    "db:seed": "node --env-file-if-exists=../../.env src/scripts/seed.ts"
   },
   "dependencies": {
     "@plastix/core": "workspace:*",
@@ -24,7 +24,6 @@
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
     "testcontainers": "^12.2.2",
-    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }

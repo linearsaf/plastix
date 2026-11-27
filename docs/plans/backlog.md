@@ -10,27 +10,23 @@ Sumber: review per task + review akhir M0 (PR #1).
 - Buktikan `next build` lolos typecheck dengan TypeScript 7 (CLI `tsc`), lalu tambahkan sumber + versi di ADR 0005 (Context7: Next.js v16.4.5, `experimental.useTypeScriptCli`).
 - `docs/plans/00-master-plan.md`: pohon folder masih menaruh PRD di `docs/` — PRD ada di root.
 
-## M2 — domain core (sisa)
-
-- Hapus `minimumReleaseAgeExclude: ['@types/node@26.6.11']` di `pnpm-workspace.yaml` setelah versi itu lolos gerbang umur rilis; pastikan `--frozen-lockfile` tetap lolos di CI.
-
-## M3 — data & storage
-
-- Validasi password DB: `POSTGRES_PASSWORD` dan password di `DATABASE_URL` belum dicek placeholder (`.env.example` yang disalin apa adanya akan menjalankan Postgres dengan `replace_with_postgres_password`).
-- `.env.example`: tambahkan contoh override `PG_PORT` / `VALKEY_PORT` / `MEILI_PORT` (dikomentari) + catatan bahwa URL harus ikut berubah.
-- Tetapkan di mana `.env` dimuat untuk aplikasi (Next.js memuat dari `apps/web`, tsx tidak memuat apa pun): `--env-file=../../.env`, `@next/env` `loadEnvConfig(repoRoot)`, atau `.env` per app.
-- `turbo.json`: deklarasikan `env` / `passThroughEnv` (strict env mode default di Turbo 2.x — `DATABASE_URL`, `DOCKER_HOST` untuk Testcontainers bisa terbuang) dan task `build` dengan output `.next/**`.
-- CI: `timeout-minutes` saat job Testcontainers ditambahkan.
-- `@plastix/env` kosmetik: baris ganda di `EnvError` saat `min` dan placeholder sama-sama gagal; belum ada assertion format pesan persis / fallback `(root)`; belum ada kasus negatif `valkeyEnv` / `meilisearchEnv`.
-- Catatan dokumen: `POSTGRES_PASSWORD` hanya diterapkan saat volume pertama kali diinisialisasi; mengganti di `.env` belakangan butuh `docker compose down -v`.
-- `exactOptionalPropertyTypes` bisa bergesekan dengan Drizzle / Better Auth / R3F — tangani lokal, jangan dimatikan global tanpa catatan ADR.
-
 ## M4 — pipeline slicing
 
 - CI guard compose (bersama penambahan `slicer-sandbox`): `docker compose config` harus gagal tanpa env dengan pesan `isi … di .env`, dan dengan env dummy setiap port ter-publish ber-`host_ip: 127.0.0.1`.
 - Healthcheck Meilisearch belum punya `start_period` (bisa juga di M10).
 
+## M5 — kerangka app
+
+- Muat `.env` root untuk Next.js (dari `apps/web` Next hanya membaca `.env` di folder app): `loadEnvConfig(repoRoot)` dari `@next/env` di `next.config.ts`. Script Node memakai `--env-file-if-exists=../../.env` (sudah di `@plastix/db`).
+- Route `/api/storage/upload` dan `/download` untuk driver `fs`: `verifyFsToken`, tegakkan `maxBytes` saat streaming dan `Content-Type` dari token.
+
+## M7 — library
+
+- `apps/web/src/lib/demo-filaments.ts` dan `packages/db/src/seed-data.ts` memegang daftar filamen yang sama; ganti demo dengan data DB begitu konfigurator membaca stok nyata, lalu hapus salinannya.
+
 ## M10 — hardening
+
+- Skrip migrasi storage `fs` → R2 dengan verifikasi SHA-256 (port `../plastix/packages/storage/src/migrate-to-s3.ts`).
 
 - `cancel-in-progress` CI juga membatalkan run `push` ke `main`; batasi ke PR (`${{ github.event_name == 'pull_request' }}`) saat deploy jalan dari `main`.
 - Pin action ke commit SHA + `persist-credentials: false` di checkout.

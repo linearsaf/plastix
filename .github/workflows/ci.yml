@@ -15,6 +15,10 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Testcontainers suites fail instead of skipping when Docker is missing.
+      REQUIRE_DOCKER: '1'
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

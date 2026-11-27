@@ -3,7 +3,6 @@ packages:
   - packages/*
 engineStrict: true
 minimumReleaseAgeExclude:
-  - '@types/node@26.6.11'
   - lucide-react@1.81.0
 allowBuilds:
   '@parcel/watcher': false
