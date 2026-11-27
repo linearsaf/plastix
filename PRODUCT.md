@@ -38,7 +38,7 @@ Plastix (`plastix.id`) adalah toko jasa cetak 3D FDM milik Saf (LinearSAF), usah
 ## Capabilities and Constraints
 
 - MVP: workspace upload ala slicer (build plate P1S, auto-orient, letakkan di sisi/putar 90°/skala, 6 pemeriksaan otomatis, progres slicing real-time) **tanpa** preview toolpath (Fase 2); library dengan kategori 2 level, filter, sort, pencarian toleran salah ketik; keranjang campuran; checkout wajib akun; ongkir J&T otomatis; estimasi tanggal kirim; invoice PDF; panel admin produksi.
-- Preset kualitas: Detail 0,12 mm · Standar 0,20 mm (default) · Cepat 0,24 mm · Kuat 0,20 mm + 35 % infill, semua nozzle 0,4 mm. Material: PLA, PETG, ABS, ASA, TPU (Nylon ditunda).
+- Preset kualitas: Detail 0,12 mm · Standar 0,20 mm (default) · Cepat 0,24 mm · Kuat 0,20 mm + 35 % infill, semua nozzle 0,4 mm. Material: PLA, PETG, ABS, ASA, TPU (Nylon ditunda); material dan warna dipilih terpisah. Multi-warna lewat AMS maksimal 4 slot, hanya PLA dan PETG.
 - Upload: STL, 3MF, OBJ; maks. 100 MB per file, 10 file per unggahan; satuan dianggap mm.
 - Bahasa: Indonesia + Inggris (UI, kebijakan, email); konten katalog EN opsional dengan fallback ID.
 - Hanya FDM. Tidak ada klaim food-safe. Tidak menerima senjata/komponennya atau barang ilegal. Library hanya desain Saf + CC0/CC BY dengan atribusi; tanpa fan art, karakter, atau merek pihak lain.

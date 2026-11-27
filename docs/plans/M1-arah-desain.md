@@ -121,7 +121,7 @@
 **Interfaces:**
 - `loadModel(file: File): Promise<LoadedModel>` dengan `LoadedModel = { name: string; geometry: BufferGeometry; sizeMm: [number, number, number]; volumeMm3: number }`; melempar `ModelLoadError` ber-`code: 'unsupported-format'|'too-large'|'parse-failed'|'empty-geometry'`. Format: `.stl` (STLLoader), `.3mf` (3MFLoader, gabungkan mesh), `.obj` (OBJLoader); batas 100 MB (`104857600` byte).
 - `PlateStage({ material: DemoMaterial, onModel: (m: {name, sizeMm}) => void })` (client) — muat `PlateScene` via `next/dynamic` `ssr:false`; render `PlateFallback` bila WebGL tidak tersedia (cek `getContext('webgl2')`) atau canvas error; seluruh panggung = drop target (dragenter → outline chartreuse putus-putus) yang memanggil handler file milik `HomeWorkbench`.
-- `PlateScene` — pelat 256×256 mm (grid tiap 32 mm, garis margin 6 mm putus-putus chartreuse), model berwarna filamen terpilih, kamera isometrik dengan `Bounds` drei, putaran idle pelan (mati pada reduced-motion).
+- `PlateScene` — pelat 256×256 mm (grid tiap 32 mm, garis margin 6 mm putus-putus chartreuse), model berwarna filamen terpilih, kamera isometrik dengan `Bounds` drei, putaran idle pelan (mati pada reduced-motion). **Revisi Saf (27 Nov):** pelat berbentuk siluet Bambu Smooth PEI Plate (referensi lokal `.tmp/FAP010Smooth_Build_Plate_*.webp` dan screenshot Bambu Studio di `.tmp/`): sudut membulat, tab pegangan dengan slot di tepi belakang, takik/strip label di tepi depan-kanan — tetapi **semua warna dari token Plastix** (pelat, latar, teks), bukan warna gambar contoh. Anotasi dimensi (garis ukur chartreuse + angka mm) dipertahankan seperti konsep.
 - Momen khas (contract): saat model baru dimuat → model turun & mendarat (≤ 400 ms), garis ukur menggambar diri, angka menghitung naik selama progres cobalt; semua instan pada reduced-motion.
 
 - [ ] **Step 1: Test gagal** — `load-model.test.ts`: STL ASCII kubus 10 mm (string di test) → `sizeMm` `[10,10,10]`, `volumeMm3 ≈ 1000`; `cube.step` → `code 'unsupported-format'`; `File` palsu 150 MB (ganti `size` lewat `Object.defineProperty`) → `'too-large'`; STL berisi teks acak → `'parse-failed'` atau `'empty-geometry'`. `plate-stage.test.tsx`: dengan `HTMLCanvasElement.prototype.getContext` mengembalikan `null` → fallback SVG (`getByRole('img', { name: /pelat/i })`) terender.
@@ -129,6 +129,30 @@
 - [ ] **Step 3: Implementasi** — Context7 untuk R3F `Canvas`, drei `Bounds`/`Grid`/`Html`, three `STLLoader`/`3MFLoader`/`OBJLoader`. Pesan error di messages (ID+EN).
 - [ ] **Step 4:** test PASS; `pnpm check` + `pnpm --filter @plastix/web build` hijau; dev server: drop `stand-hp-meja.stl` dan `kotak-tutup-2-bagian.3mf` (dari `../plastix/samples/`) → ukuran tampil; `shot` 1440×900 dan 390×844 ke `.impeccable/review/m1-home-t5`.
 - [ ] **Step 5: Commit** `feat(web): interactive P1S plate stage with local model preview`.
+
+### Task 5b: Material terpisah dari warna + slot warna di pelat (multi-warna AMS)
+
+Keputusan Saf (27 Nov): material dan warna dipilih terpisah (satu material punya banyak warna); tombol warna ada **di pelat** seperti Bambu Studio (label material + chip slot di tepi pelat, mengikuti perspektif pelat); multi-warna didukung lewat **AMS 4 slot**, hanya untuk **PLA dan PETG** (ABS, ASA, TPU satu warna).
+
+**Files:**
+- Create: `apps/web/src/lib/demo-filaments.ts` (data stok contoh — warna filamen adalah **data**, bukan token UI; kelak dari `Filament.colorHex` di DB M3), `apps/web/src/lib/model-colors.ts`, `apps/web/src/components/stage/slot-chips.tsx`
+- Modify: `configurator-panel.tsx` (pilih material dengan `Segmented`: PLA, PETG, ABS, ASA, TPU — tanpa warna), `home-workbench.tsx` (state `slots: string[]` = id warna per slot), `plate-scene.tsx`/`model-mesh.tsx` (warna per bagian), `load-model.ts` (bagian & slot dari 3MF), `demo-quote.ts` (tambah `asa`), `apps/web/src/styles/tokens.test.ts` (izinkan hex hanya di `src/lib/demo-filaments.ts`), messages
+- Test: `demo-filaments.test.ts`, `model-colors.test.ts`, `slot-chips.test.tsx`, `load-model.test.ts` (kasus 3MF multi-bagian)
+
+**Interfaces:**
+- `DEMO_FILAMENTS: Record<DemoMaterial, { id: string; label: string; hex: string }[]>` dengan `DemoMaterial = 'pla'|'petg'|'abs'|'asa'|'tpu'`; minimal PLA 8 warna (Hitam, Putih, Abu, Merah, Oranye, Kuning, Hijau, Biru), PETG 4 (Hitam, Putih, Bening, Biru), ABS 3, ASA 2, TPU 3; semua berlabel contoh di UI. `MULTICOLOR_MATERIALS = ['pla','petg']`, `MAX_SLOTS = 4`.
+- `LoadedModel` bertambah `parts: { geometry: BufferGeometry; slot: number }[]` dan `slotCount: number` (1 untuk STL/OBJ). 3MF: baca bagian/objek dan penugasan ekstruder Bambu (`Metadata/model_settings.config`, atribut `extruder`) bila ada, serta `filament_colour` dari `Metadata/project_settings.config` sebagai warna awal slot; tanpa metadata → satu slot. Segmentasi cat per-segitiga (`paint_color`) di luar lingkup M1 → model tampil satu warna + catatan.
+- `slotCount > 4` → `ModelLoadError` `code 'too-many-colors'`.
+- `SlotChips({ material, slots, onChange })` — label material + chip per slot di tepi kanan-depan pelat (overlay HTML yang ditransformasi mengikuti perspektif pelat, atau drei `Html` di posisi tepi); klik chip → popover daftar warna `DEMO_FILAMENTS[material]` (radiogroup, keyboard); di HP chip tetap ≥ 44 px target sentuh.
+- Material non-multi-warna (ABS/ASA/TPU) dengan model > 1 slot → semua bagian satu warna (slot 1) + catatan `home.stage.singleColorOnly`; kembali ke PLA/PETG memulihkan pilihan slot.
+- Default demo (`stand-hp-meja.stl`) 1 slot; tombol "Coba file contoh multi-warna" memuat `public/samples/kotak-tutup-2-bagian.3mf` (2 bagian → 2 slot; salin dari `../plastix/samples/`). Model pihak ketiga di `.tmp/` hanya untuk uji lokal, tidak pernah disalin ke `public/`.
+- Harga untuk model buatan pengguna tetap "—" (menunggu slicing; biaya purge multi-warna dihitung slicer di M4/M6).
+
+- [ ] **Step 1: Test gagal** — data filamen (PLA ≥ 8, multi-warna hanya PLA/PETG), `model-colors` (pemetaan slot→warna, kolaps ke 1 slot untuk ABS), `slot-chips` (radiogroup, panah memilih warna, Esc menutup), `load-model` 3MF 2 bagian → `slotCount 2`, 3MF dengan 5 ekstruder → `'too-many-colors'`.
+- [ ] **Step 2:** jalankan → FAIL.
+- [ ] **Step 3: Implementasi** — Context7 untuk `3MFLoader` dan pembacaan zip (fflate/three `unzipSync`).
+- [ ] **Step 4:** test PASS; `pnpm check` + build hijau; dev: muat `stand-hp-meja.stl`, `kotak-tutup-2-bagian.3mf`, dan dari `.tmp/` (`MiniDragon_2Colors_90cm.3mf`, `b-flexilizardcolored3mf.3mf`, `Cat - Fluffy Tails.stl`) → bagian & slot benar; `shot` 1440×900 dan 390×844 ke `.impeccable/review/m1-home-t5b`.
+- [ ] **Step 5: Commit** `feat(web): separate material and colour, AMS colour slots on the plate`.
 
 ### Task 6: Interaksi & polish — Ctrl K, hover/focus, reveal, metadata, EN
 

@@ -63,7 +63,7 @@ MVP mencakup dua jalur pemesanan (upload dan library), pembayaran online, ongkir
 | --- | --- | --- |
 | Upload & asesmen | STL, 3MF, OBJ; cek mesh, dimensi, dan kecocokan dengan P1s; workspace ala slicer (build plate P1s, auto-orient, letakkan di sisi, putar 90°, skala) tanpa preview toolpath | Preview toolpath/G-code (Fase 2), STEP (konversi otomatis), auto-repair mesh lanjutan, analisis ketebalan dinding per area |
 | Harga | Slicing nyata per kombinasi material × preset kualitas (*layer height* & *infill*); harga per kuantitas; pembulatan ke atas; estimasi tanggal dikirim (ETA) | Diskon bertingkat, harga kontrak B2B |
-| Material | PLA, PETG, ABS, ASA, TPU; warna dari stok | Nylon (ditunda, keputusan Saf); material khusus seperti PC dan filamen carbon fiber |
+| Material | PLA, PETG, ABS, ASA, TPU; material dan warna dipilih terpisah, warna dari stok; **multi-warna lewat AMS maks. 4 slot, hanya PLA & PETG** (keputusan Saf 27 Nov 2026) | Nylon (ditunda, keputusan Saf); material khusus seperti PC dan filamen carbon fiber |
 | Library | Kategori 2 level, tag, filter, pencarian, harga hasil pre-slice untuk kombinasi dikurasi (PLA semua preset + PETG Standar) | Koleksi kurasi, rekomendasi, ulasan pembeli |
 | Checkout | Keranjang campuran (upload + library); checkout wajib akun; Duitku via API langsung (QRIS, VA, e-wallet); ongkir J&T via RajaOngkir (Komerce); refund manual; invoice/kwitansi PDF; tombol "Pesan lagi" | Refund otomatis, termin/invoice B2B, voucher |
 | Storage | Driver `fs` saat development, Cloudflare R2 (`s3`) saat live | — |
