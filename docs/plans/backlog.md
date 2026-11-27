@@ -10,10 +10,8 @@ Sumber: review per task + review akhir M0 (PR #1).
 - Buktikan `next build` lolos typecheck dengan TypeScript 7 (CLI `tsc`), lalu tambahkan sumber + versi di ADR 0005 (Context7: Next.js v16.4.5, `experimental.useTypeScriptCli`).
 - `docs/plans/00-master-plan.md`: pohon folder masih menaruh PRD di `docs/` — PRD ada di root.
 
-## M2 — domain core
+## M2 — domain core (sisa)
 
-- ADR 0004: tetapkan pembulatan berat volumetrik ke gram bulat sebelum dikirim ke RajaOngkir (usulan: `ceil`).
-- PRD §6: `ceil_step` dijalankan sebelum `max(P_min, …)`; tetapkan `P_min` wajib kelipatan `roundingStepIdr`, atau bulatkan seluruh ekspresi.
 - Hapus `minimumReleaseAgeExclude: ['@types/node@26.6.11']` di `pnpm-workspace.yaml` setelah versi itu lolos gerbang umur rilis; pastikan `--frozen-lockfile` tetap lolos di CI.
 
 ## M3 — data & storage
