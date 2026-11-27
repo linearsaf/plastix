@@ -129,6 +129,71 @@ describe('HomeWorkbench', () => {
     expect(first).toHaveBeenCalled();
   });
 
+  describe('a second file chosen while the first is still parsing', () => {
+    function deferred<T>() {
+      let resolve!: (value: T) => void;
+      let reject!: (reason: unknown) => void;
+      const promise = new Promise<T>((res, rej) => {
+        resolve = res;
+        reject = rej;
+      });
+      return { promise, resolve, reject };
+    }
+
+    function pickTwo(input: HTMLInputElement) {
+      fireEvent.change(input, { target: { files: [new File(['a'], 'slow.stl')] } });
+      fireEvent.change(input, { target: { files: [new File(['b'], 'fast.stl')] } });
+    }
+
+    const fastModel = (dispose: () => void) => ({
+      name: 'fast.stl',
+      geometry: { dispose },
+      sizeMm: [20, 30, 40],
+      volumeMm3: 24_000,
+    });
+
+    it('keeps the latest file when the slow first load resolves last, and frees the stale geometry', async () => {
+      const slow = deferred<unknown>();
+      const slowDispose = vi.fn();
+      const fastDispose = vi.fn();
+      loader.loadModel.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(fastModel(fastDispose));
+      const { input } = renderWorkbench();
+      const stage = screen.getByRole('region', { name: 'Pelat cetak' });
+
+      pickTwo(input);
+      await waitFor(() => expect(within(stage).getByText('Pratinjau lokal · fast.stl')).toBeTruthy());
+      expect(loader.loadModel).toHaveBeenCalledTimes(2);
+
+      slow.resolve({ name: 'slow.stl', geometry: { dispose: slowDispose }, sizeMm: [1, 2, 3], volumeMm3: 6 });
+      await waitFor(() => expect(slowDispose).toHaveBeenCalledTimes(1));
+
+      expect(within(stage).getByText('Pratinjau lokal · fast.stl')).toBeTruthy();
+      expect(within(stage).queryByText('Pratinjau lokal · slow.stl')).toBeNull();
+      expect(screen.getByRole('status').textContent).toBe(
+        'fast.stl dimuat — 20 × 30 × 40 mm. Harga dihitung setelah slicing.',
+      );
+      expect(fastDispose).not.toHaveBeenCalled();
+    });
+
+    it('ignores a stale error from the slow first load', async () => {
+      const slow = deferred<unknown>();
+      loader.loadModel.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(fastModel(vi.fn()));
+      const { input } = renderWorkbench();
+      const stage = screen.getByRole('region', { name: 'Pelat cetak' });
+
+      pickTwo(input);
+      await waitFor(() => expect(within(stage).getByText('Pratinjau lokal · fast.stl')).toBeTruthy());
+
+      slow.reject(new loader.ModelLoadError('parse-failed'));
+      // Let the rejection settle through acceptFile's catch/finally.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(within(stage).getByText('Pratinjau lokal · fast.stl')).toBeTruthy();
+      expect(screen.getByRole('status').textContent).toContain('fast.stl dimuat');
+    });
+  });
+
   it('shows why a file could not be loaded, next to the plate', async () => {
     loader.loadModel.mockRejectedValue(new loader.ModelLoadError('unsupported-format'));
     const { input } = renderWorkbench();
