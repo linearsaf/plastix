@@ -1,3 +1,4 @@
+import { isAbsolute } from 'node:path';
 import { z } from 'zod';
 import { secret } from './secret.ts';
 
@@ -23,3 +24,23 @@ export const authEnv = z.object({
   BETTER_AUTH_SECRET: secret(),
   BETTER_AUTH_URL: z.url({ protocol: /^https?$/ }),
 });
+
+/** Object storage: local disk with HMAC-signed URLs (dev) or an S3-compatible bucket (Cloudflare R2). */
+export const storageEnv = z.discriminatedUnion('STORAGE_DRIVER', [
+  z.object({
+    STORAGE_DRIVER: z.literal('fs'),
+    /** Absolute, so web and worker resolve the same folder whatever their working directory. */
+    STORAGE_FS_ROOT: z.string().refine(isAbsolute, 'must be an absolute path'),
+    STORAGE_HMAC_SECRET: secret(),
+  }),
+  z.object({
+    STORAGE_DRIVER: z.literal('s3'),
+    S3_ENDPOINT: z.url({ protocol: /^https$/ }),
+    S3_REGION: z.string().min(1).default('auto'),
+    S3_BUCKET: z.string().min(3),
+    S3_ACCESS_KEY_ID: z.string().min(16),
+    S3_SECRET_ACCESS_KEY: secret(),
+  }),
+]);
+
+export type StorageEnv = z.output<typeof storageEnv>;

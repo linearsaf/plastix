@@ -25,7 +25,7 @@ __pycache__/
 .pytest_cache/
 
 # Local storage & scratch
-storage/
+/storage/
 tmp/
 next-env.d.ts
 

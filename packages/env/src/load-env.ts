@@ -12,7 +12,7 @@ export class EnvError extends Error {
   }
 }
 
-export function loadEnv<S extends z.ZodObject>(
+export function loadEnv<S extends z.ZodType>(
   schema: S,
   source: Record<string, string | undefined> = process.env,
 ): z.output<S> {
