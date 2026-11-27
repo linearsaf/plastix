@@ -30,9 +30,13 @@ export function CategoryBand() {
           >
             {t('title')}
           </h2>
-          <ul aria-label={t('categoriesLabel')} className="col-span-2 row-start-2 flex flex-wrap gap-2.5">
+          {/* On a phone the tiles are one swipeable rail that bleeds to the screen edge: the cut-off tile says there is more. */}
+          <ul
+            aria-label={t('categoriesLabel')}
+            className="col-span-2 row-start-2 flex min-w-0 gap-2.5 max-sm:-mx-4 max-sm:snap-x max-sm:snap-proximity max-sm:scroll-px-4 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:px-4 max-sm:pb-2 max-sm:[scrollbar-width:thin] sm:flex-wrap"
+          >
             {BAND.map(({ key, color }) => (
-              <li key={key}>
+              <li key={key} className="shrink-0 max-sm:snap-start">
                 <Chip tileColor={color} href={categoryHref(key)}>
                   {t(`tiles.${key}`)}
                 </Chip>

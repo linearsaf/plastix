@@ -1,6 +1,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import { cx } from '@/lib/cx.ts';
 import { DEMO_FILAMENTS, type DemoFilament } from '@/lib/demo-filaments.ts';
+import { edgeColorFor } from '@/lib/edge-color.ts';
 import { shade } from '@/lib/model-colors.ts';
 import { MM_FORMAT } from '@/lib/model-state.ts';
 import {
@@ -130,12 +131,12 @@ const PLATE_TONE = {
  * Face shading for a filament (its stock colour is data): top lit, front (-y) and left (-x) stepped
  * down as the 3D scene's light does. A clear filament lets the plate show through.
  */
-function filamentFaces({ hex, clear }: DemoFilament) {
+function filamentFaces({ hex, clear, finish }: DemoFilament) {
   if (clear) {
     const see = (pct: number) => `color-mix(in srgb, ${hex} ${pct}%, transparent)`;
     return { top: see(32), front: see(20), left: see(12), edge: alpha('paper', 85) };
   }
-  return { top: hex, front: shade(hex, 0.86), left: shade(hex, 0.72), edge: 'var(--color-chartreuse)' };
+  return { top: hex, front: shade(hex, 0.86), left: shade(hex, 0.72), edge: edgeColorFor(hex, finish) };
 }
 
 /** The sheet's side walls the camera sees, each toned by which way it faces. */

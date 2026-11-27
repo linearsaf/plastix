@@ -196,7 +196,7 @@ export function PlateStage({
   }, [sceneVisible, rx, ry, rz]);
 
   const code = material.toUpperCase();
-  // A single-colour print, and the one-box drawing, take the colour of the slot with most surface.
+  // A single-colour print, and the one-box drawing, take the colour of the slot with the most detail.
   const primary = useMemo(() => (model ? dominantSlot(model.parts) : 0), [model]);
   const notes = [
     (model?.slotCount ?? 1) > 1 &&
@@ -271,7 +271,7 @@ export function PlateStage({
       className={className}
     >
       {/* Above later page content, so a colour list reaching past the plate stays on top. */}
-      <div className="relative isolate z-10 w-full max-w-[680px] lg:w-[min(100cqw,160cqh)]">
+      <div className="relative isolate z-10 w-full max-w-[680px] lg:max-w-[760px] lg:-translate-y-5 lg:w-[min(100cqw,160cqh)]">
         <div
           aria-hidden={sceneVisible ? true : undefined}
           className={cx(

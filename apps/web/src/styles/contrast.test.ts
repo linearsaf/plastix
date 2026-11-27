@@ -64,3 +64,12 @@ describe('palette contrast (WCAG)', () => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(min);
   });
 });
+
+describe('composite text colours', () => {
+  it('paper at 85 % over plum (the dimension labels\' "mm") >= 4.5', () => {
+    const plum = resolve(rawTokens.get('plum') as string, [0, 0, 0]);
+    const mixed = resolve('color-mix(in srgb, var(--color-paper) 85%, transparent)', plum);
+    const [l1, l2] = [luminance(mixed), luminance(plum)];
+    expect((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+});

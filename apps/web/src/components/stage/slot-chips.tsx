@@ -131,7 +131,7 @@ function ColorList({ id, slot, material, value, style, columns, onPick, onClose,
                 className="size-4 shrink-0 rounded-[3px] border border-paper/30"
                 style={swatchStyle(colour)}
               />
-              <span className="truncate">{colour.label}</span>
+              <span className="line-clamp-2 min-w-0 leading-[1.15]">{colour.label}</span>
             </button>
           );
         })}
@@ -261,9 +261,9 @@ export function SlotChips({ material, slots, primary = 0, onChange, rowRef, onOp
         >
           <span
             aria-hidden="true"
-            className="pr-1.5 font-mono text-[13px] leading-none tracking-[0.06em] text-paper/80"
+            className="pr-1.5 font-mono text-[13px] leading-none tracking-[0.06em] whitespace-nowrap text-paper/80"
           >
-            {code}
+            {t('caption', { material: code })}
           </span>
           {shown.map((_, slot) => {
             const colour = slotColor(material, slots, realSlot(slot), primary);

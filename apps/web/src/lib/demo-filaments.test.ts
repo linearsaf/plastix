@@ -11,9 +11,20 @@ describe('DEMO_FILAMENTS', () => {
   });
 
   it('carries the agreed sample colours per material', () => {
-    expect(labels('pla')).toHaveLength(8);
+    expect(labels('pla')).toHaveLength(10);
     expect([...labels('pla')].sort()).toEqual(
-      ['Abu', 'Biru', 'Hijau', 'Hitam', 'Kuning', 'Merah', 'Oranye', 'Putih'].sort(),
+      [
+        'Abu',
+        'Biru',
+        'Hijau',
+        'Hitam',
+        'Kuning',
+        'Merah',
+        'Oranye',
+        'Putih',
+        'Silk Emas',
+        'Metalik Perak',
+      ].sort(),
     );
     expect([...labels('petg')].sort()).toEqual(['Bening', 'Biru', 'Hitam', 'Putih'].sort());
     expect(labels('abs')).toHaveLength(3);

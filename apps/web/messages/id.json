@@ -3,6 +3,8 @@
     "header": {
       "homeLink": "Plastix, ke beranda",
       "nav": "Navigasi utama",
+      "menu": "Menu",
+      "menuNav": "Menu navigasi",
       "search": "Cari model siap cetak…",
       "library": "Library",
       "track": "Lacak pesanan",
@@ -28,6 +30,7 @@
         "asa": "ASA",
         "tpu": "TPU"
       },
+      "colors": "Warna · {names} (ubah di pelat)",
       "quality": "Kualitas cetak",
       "presets": {
         "detail": {
@@ -103,13 +106,14 @@
       },
       "slots": {
         "label": "Warna filamen {material}",
+        "caption": "Warna · {material}",
         "chip": "Slot {slot}: {color}",
         "dialog": "Slot {slot} · {material}",
         "sample": "Warna contoh · stok nyata menyusul",
         "close": "Tutup daftar warna",
         "announce": "Slot {slot}: {color}"
       },
-      "singleColorOnly": "{material} dicetak satu warna, jadi semua bagian memakai warna slot {slot}, slot dengan permukaan terbanyak. Multi-warna (AMS) hanya untuk PLA dan PETG.",
+      "singleColorOnly": "{material} dicetak satu warna, jadi semua bagian memakai warna slot {slot}, slot dengan paling banyak detail. Multi-warna (AMS) hanya untuk PLA dan PETG.",
       "paintSimplified": "Warna painting model ini terlalu rinci untuk pratinjau, jadi disederhanakan: tiap segitiga asli memakai warna terbanyaknya."
     },
     "band": {

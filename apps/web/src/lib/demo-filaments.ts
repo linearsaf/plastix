@@ -17,6 +17,8 @@ export interface DemoFilament {
   hex: string;
   /** See-through filament (PETG Bening): drawn translucent. */
   clear?: boolean;
+  /** Surface finish (default matte): silk and metallic catch more light and shift their edge colour less. */
+  finish?: 'matte' | 'silk' | 'metallic';
 }
 
 /** Materials the AMS may feed in several colours; ABS, ASA and TPU print in one. */
@@ -41,6 +43,8 @@ export const DEMO_FILAMENTS: Record<DemoMaterial, readonly DemoFilament[]> = {
     { id: 'pla-oranye', label: 'Oranye', hex: '#f2731f' },
     { id: 'pla-kuning', label: 'Kuning', hex: '#f2c414' },
     { id: 'pla-biru', label: 'Biru', hex: '#1f5fbf' },
+    { id: 'pla-silk-emas', label: 'Silk Emas', hex: '#d9ab2e', finish: 'silk' },
+    { id: 'pla-metalik-perak', label: 'Metalik Perak', hex: '#b9bcc2', finish: 'metallic' },
   ],
   petg: [
     { id: 'petg-bening', label: 'Bening', hex: '#e3ebe7', clear: true },

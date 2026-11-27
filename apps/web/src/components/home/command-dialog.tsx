@@ -2,7 +2,16 @@
 
 import { CornerDownLeft, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type KeyboardEvent, type MouseEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  Fragment,
+  type KeyboardEvent,
+  type MouseEvent,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Kbd } from '@/components/ui/kbd.tsx';
 import { cellHover } from '@/components/ui/tone.ts';
 import { Link } from '@/i18n/navigation.ts';
@@ -187,7 +196,16 @@ export function CommandDialog({ open, onOpenChange }: CommandDialogProps) {
       </div>
 
       <p className="shrink-0 border-line border-t px-4 py-2.5 font-mono text-[12px] text-ink-soft">
-        {t('hint')}
+        {/* Each key and its label stay together; the line breaks only between groups. */}
+        {t('hint')
+          .split(' · ')
+          .map((group, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed three-part hint
+            <Fragment key={index}>
+              {index > 0 && ' · '}
+              <span className="whitespace-nowrap">{group}</span>
+            </Fragment>
+          ))}
       </p>
     </dialog>
   );

@@ -5,7 +5,7 @@ import { PlateStage } from '@/components/stage/plate-stage.tsx';
 import type { DemoMaterial, DemoPreset } from '@/lib/demo-quote.ts';
 import { disposeModel } from '@/lib/dispose-model.ts';
 import type { LoadedModel, LoadPhase, ModelLoadErrorCode } from '@/lib/load-model.ts';
-import { createSlotChoices, pickColor, slotsFor, switchMaterial } from '@/lib/model-colors.ts';
+import { createSlotChoices, dominantSlot, pickColor, slotsFor, switchMaterial } from '@/lib/model-colors.ts';
 import type { ModelErrorInfo, ModelLoading } from '@/lib/model-state.ts';
 import { ConfiguratorPanel, type UserModel } from './configurator-panel.tsx';
 
@@ -50,6 +50,7 @@ export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
   // The sample stand has one slot; each loaded model starts from its own file's colours.
   const [choices, setChoices] = useState(() => createSlotChoices(1));
   const slots = slotsFor(choices, material);
+  const primary = useMemo(() => (model ? dominantSlot(model.parts) : 0), [model]);
   const fileInput = useRef<HTMLInputElement>(null);
   const request = useRef(0);
 
@@ -151,6 +152,8 @@ export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
         onMaterialChange={changeMaterial}
         onPresetChange={setPreset}
         onChooseFile={chooseFile}
+        slots={slots}
+        primary={primary}
         userModel={userModel}
         loading={loading}
         className="lg:col-start-1 lg:row-start-2 lg:self-start"

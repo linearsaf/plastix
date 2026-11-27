@@ -1,6 +1,7 @@
 import { Color, SRGBColorSpace } from 'three';
 import type { DemoFilament } from '@/lib/demo-filaments.ts';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
+import { edgeColorFor } from '@/lib/edge-color.ts';
 
 /*
  * The scene's colours, read at runtime from the design tokens in globals.css: no colour literal
@@ -33,6 +34,7 @@ export function mixSrgb(a: Color, pct: number, b: Color): Color {
 export interface FilamentLook {
   color: Color;
   roughness: number;
+  metalness: number;
   opacity: number;
   edge: Color;
   edgeOpacity: number;
@@ -82,18 +84,23 @@ const ROUGHNESS: Record<DemoMaterial, number> = { pla: 0.6, petg: 0.2, abs: 0.5,
 
 /**
  * A filament on the plate: its stock colour (data, not a token), the material's sheen, and the
- * chartreuse feature edges of the sketch (paper on a clear filament, which shows the plate through it).
+ * adaptive feature edges (same hue, shifted for contrast; paper on a clear filament, which shows the plate through it).
  */
 export function filamentLook(
   palette: ScenePalette,
   material: DemoMaterial,
   filament: DemoFilament,
 ): FilamentLook {
+  const finish = filament.finish ?? 'matte';
   return {
     color: new Color(filament.hex),
-    roughness: ROUGHNESS[material],
+    roughness:
+      finish === 'matte'
+        ? ROUGHNESS[material]
+        : Math.min(ROUGHNESS[material], finish === 'silk' ? 0.35 : 0.3),
+    metalness: finish === 'silk' ? 0.3 : finish === 'metallic' ? 0.6 : 0,
     opacity: filament.clear ? 0.42 : 1,
-    edge: filament.clear ? palette.clearEdge : palette.edge,
+    edge: filament.clear ? palette.clearEdge : new Color(edgeColorFor(filament.hex, finish)),
     edgeOpacity: filament.clear ? 0.8 : 0.9,
   };
 }

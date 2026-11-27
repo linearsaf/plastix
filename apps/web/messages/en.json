@@ -3,6 +3,8 @@
     "header": {
       "homeLink": "Plastix, home",
       "nav": "Main navigation",
+      "menu": "Menu",
+      "menuNav": "Navigation menu",
       "search": "Search print-ready models…",
       "library": "Library",
       "track": "Track order",
@@ -28,6 +30,7 @@
         "asa": "ASA",
         "tpu": "TPU"
       },
+      "colors": "Colour · {names} (change on the plate)",
       "quality": "Print quality",
       "presets": {
         "detail": {
@@ -103,13 +106,14 @@
       },
       "slots": {
         "label": "{material} filament colours",
+        "caption": "Colour · {material}",
         "chip": "Slot {slot}: {color}",
         "dialog": "Slot {slot} · {material}",
         "sample": "Sample colours · live stock comes later",
         "close": "Close colour list",
         "announce": "Slot {slot}: {color}"
       },
-      "singleColorOnly": "{material} prints in one colour, so every part takes the colour of slot {slot}, the slot with the most surface. Multi-colour (AMS) is for PLA and PETG only.",
+      "singleColorOnly": "{material} prints in one colour, so every part takes the colour of slot {slot}, the slot with the most detail. Multi-colour (AMS) is for PLA and PETG only.",
       "paintSimplified": "This model’s painted colours are too detailed for the preview, so they’re simplified: each original triangle shows its main colour."
     },
     "band": {

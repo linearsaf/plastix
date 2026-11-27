@@ -154,7 +154,7 @@ export interface SizedPart {
   geometry: { getAttribute(name: 'position'): { count: number } | undefined };
 }
 
-/** The slot with the most triangles (the lowest on a tie): the colour a single-colour print shows. */
+/** The slot with the most triangles (the most detail) (the lowest on a tie): the colour a single-colour print shows. */
 export function dominantSlot(parts: readonly SizedPart[]): number {
   const triangles = new Map<number, number>();
   for (const part of parts) {

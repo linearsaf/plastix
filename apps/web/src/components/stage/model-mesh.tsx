@@ -11,7 +11,7 @@ import type { FilamentLook } from './scene-palette.ts';
 
 /** Above this, feature edges cost more to find than they add: the mesh reads through its shading. */
 const EDGE_TRIANGLE_LIMIT = 150_000;
-/** Faces meeting at a sharper angle than this get a chartreuse edge, as in the sketch. */
+/** Faces meeting at a sharper angle than this get an edge in a contrasting shade of the filament. */
 const EDGE_ANGLE = 32;
 
 /** The triangles printed from one AMS slot, in that slot's filament. */
@@ -63,6 +63,7 @@ function Part({ geometry, look, appear, instantColor }: PartProps) {
       state.invalidate();
     }
     m.roughness = look.roughness;
+    m.metalness = look.metalness;
     const opacity = look.opacity * appear.current;
     const transparent = opacity < 1;
     if (m.transparent !== transparent) {
