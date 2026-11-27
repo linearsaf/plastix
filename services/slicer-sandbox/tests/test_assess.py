@@ -179,3 +179,30 @@ def test_paths_outside_jobs_dir_rejected(jobs_dir: Path) -> None:
     )
     assert reply["ok"] is False
     assert "di luar" in reply["error"]
+
+
+def test_timeout_budget_is_shared_across_parts(jobs_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import assess
+
+    clock = [1000.0]
+    given: list[int] = []
+
+    def fake_slice(path: Path, out: Path, **kw: Any) -> dict[str, Any]:
+        given.append(kw["timeout_seconds"])
+        clock[0] += 10  # every part costs 10 s
+        return {"status": "PASS", "profile_version": "v", "weight_grams": 1.0, "print_time_seconds": 60}
+
+    monkeypatch.setattr(assess, "run_bambu_slice", fake_slice)
+    monkeypatch.setattr(assess.time, "monotonic", lambda: clock[0])
+    scene = trimesh.Scene()
+    for i in range(4):
+        part = trimesh.creation.box(extents=(20, 20, 20))
+        part.apply_translation((i * 40, 0, 0))
+        scene.add_geometry(part, node_name=f"p{i}")
+    path = jobs_dir / "budget" / "budget.3mf"
+    path.parent.mkdir()
+    scene.export(path)
+    res = run(path, timeout_seconds=25)
+    assert given == [25, 15, 5]
+    assert [s["status"] for s in res["slices"]] == ["PASS", "PASS", "PASS", "MANUAL_REVIEW"]
+    assert "batas waktu" in res["slices"][3]["error"]

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import math
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from bambu_runner import run_bambu_slice
+from bambu_runner import profile_version, run_bambu_slice
 from mesh_analyzer import (
     check_detail,
     check_dimensions,
@@ -77,14 +79,26 @@ def assess_and_slice(req: dict[str, Any], resolve_path: Callable[[str], Path]) -
     if analysis_status == "REJECT":
         return {"overall_status": "REJECT", "analysis": {"status": "REJECT", "checks": checks, "parts": parts}, "slices": []}
 
+    # timeout_seconds is the budget for the whole request, so the worker can bound it end to end.
+    budget = float(req.get("timeout_seconds", 300))
+    deadline = time.monotonic() + budget
     for index, path in ready:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            slices.append({
+                "part_index": index,
+                "status": "MANUAL_REVIEW",
+                "error": f"Slicing melebihi batas waktu {int(budget)} detik.",
+                "profile_version": profile_version(),
+            })  # fmt: skip
+            continue
         result = run_bambu_slice(
             path,
             out_dir / "slices" / path.stem,
             nozzle_mm=nozzle,
             material=material,
             preset=str(req.get("preset", "standar")),
-            timeout_seconds=int(req.get("timeout_seconds", 300)),
+            timeout_seconds=max(1, math.ceil(remaining)),
         )
         slices.append({"part_index": index, **result})
     slices.sort(key=lambda s: s["part_index"])

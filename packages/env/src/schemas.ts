@@ -54,3 +54,19 @@ export const storageEnv = z.discriminatedUnion('STORAGE_DRIVER', [
 ]);
 
 export type StorageEnv = z.output<typeof storageEnv>;
+
+const absolutePath = z.string().refine(isAbsolute, 'must be an absolute path');
+const jobsDirs = {
+  /** Jobs dir as the worker sees it. */
+  SLICER_JOBS_HOST_DIR: absolutePath,
+  /** The same dir as the sandbox sees it. */
+  SLICER_JOBS_SANDBOX_DIR: z.string().startsWith('/').default('/var/slicer-jobs'),
+};
+
+/** How the worker reaches slicer-sandbox (ADR 0001); no default transport. */
+export const slicerEnv = z.discriminatedUnion('SLICER_TRANSPORT', [
+  z.object({ SLICER_TRANSPORT: z.literal('socket'), SLICER_SOCKET_PATH: absolutePath, ...jobsDirs }),
+  z.object({ SLICER_TRANSPORT: z.literal('docker-exec'), SLICER_CONTAINER: z.string().min(1), ...jobsDirs }),
+]);
+
+export type SlicerEnv = z.output<typeof slicerEnv>;
