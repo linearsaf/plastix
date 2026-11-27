@@ -1,3 +1,11 @@
+export {
+  ACCURACY_GATE,
+  type CalibrationReport,
+  type CalibrationRun,
+  type ComboReport,
+  calibrationReport,
+  type Thresholds,
+} from './calibration/report.ts';
 export { estimateShipDate, type ShipDateInput } from './eta/ship-date.ts';
 export {
   IllegalTransitionError,
