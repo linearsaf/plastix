@@ -94,3 +94,21 @@ export const mailEnv = z
   });
 
 export type MailEnv = z.output<typeof mailEnv>;
+
+/** Google sign-in is optional: both values or neither (PRD §8). */
+export const googleEnv = z
+  .object({
+    GOOGLE_CLIENT_ID: z
+      .string()
+      .regex(/^[\w-]+\.apps\.googleusercontent\.com$/, 'must be a Google OAuth client id')
+      .optional(),
+    GOOGLE_CLIENT_SECRET: z
+      .string()
+      .min(20)
+      .refine((v) => !isPlaceholder(v), 'must not be a placeholder value')
+      .optional(),
+  })
+  .refine((e) => (e.GOOGLE_CLIENT_ID === undefined) === (e.GOOGLE_CLIENT_SECRET === undefined), {
+    path: ['GOOGLE_CLIENT_SECRET'],
+    message: 'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET go together',
+  });

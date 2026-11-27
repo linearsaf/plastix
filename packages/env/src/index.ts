@@ -4,6 +4,8 @@ export {
   authEnv,
   baseEnv,
   databaseEnv,
+  googleEnv,
+  mailEnv,
   meilisearchEnv,
   slicerEnv,
   storageEnv,
