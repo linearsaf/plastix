@@ -70,3 +70,27 @@ export const slicerEnv = z.discriminatedUnion('SLICER_TRANSPORT', [
 ]);
 
 export type SlicerEnv = z.output<typeof slicerEnv>;
+
+/** SMTP for transactional email: Mailpit in development, Zoho in production. No default host. */
+export const mailEnv = z
+  .object({
+    SMTP_HOST: z.string().min(1),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65_535),
+    SMTP_SECURE: z.enum(['true', 'false']).transform((v) => v === 'true'),
+    SMTP_USER: z.string().min(1).optional(),
+    SMTP_PASSWORD: z
+      .string()
+      .min(8)
+      .refine((v) => !isPlaceholder(v), 'must not be a placeholder value')
+      .optional(),
+    /** `Plastix <halo@plastix.id>` or a bare address. */
+    MAIL_FROM: z
+      .string()
+      .regex(/^([^<>]+<[^<>\s]+@[^<>\s]+>|[^<>\s]+@[^<>\s]+)$/, 'must be "Name <address>" or an address'),
+  })
+  .refine((e) => (e.SMTP_USER === undefined) === (e.SMTP_PASSWORD === undefined), {
+    path: ['SMTP_PASSWORD'],
+    message: 'SMTP_USER and SMTP_PASSWORD go together',
+  });
+
+export type MailEnv = z.output<typeof mailEnv>;
