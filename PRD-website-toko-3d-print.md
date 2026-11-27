@@ -1,6 +1,6 @@
 # PRD — Website Toko Jasa 3D Print Filamen (Plastix)
 
-Versi: 26 November 2026 · Merek: Plastix (`plastix.id`) · Pemilik: Saf (LinearSAF)
+Versi: 26 November 2026 (rebuild di repo `Plastix-v1`) · Merek: Plastix (`plastix.id`) · Pemilik: Saf (LinearSAF)
 
 ---
 
@@ -15,7 +15,9 @@ Website **Plastix** (`plastix.id`) adalah toko utama jasa cetak 3D filamen (FDM)
 - Usaha berbentuk UMKM, kategori **usaha mikro**.
 - Pengiriman dari Tuban, Jawa Timur, lewat **J&T Express** (tanpa pickup lokal).
 - Server memakai VPS Jakarta milik Saf (juga menjalankan TQ-CMMS). **Website toko mendapat prioritas resource lebih tinggi daripada TQ-CMMS.**
-- Jalur upload dan jalur library diprioritaskan setara.
+- Jalur upload dan jalur library diprioritaskan setara. Di antrean slicing, upload mendahului pre-slice library.
+- **Rebuild di `Plastix-v1`:** dua percobaan sebelumnya ditinggalkan karena UI/UX tidak memuaskan. Backend yang sudah terbukti di-port test-first, sedangkan UI, webhook pembayaran, dan fungsi harga ditulis ulang. Dokumen ini adalah spesifikasi yang mengikat; urutan kerja ada di `docs/plans/00-master-plan.md`, alasan keputusan teknis di `docs/adr/`.
+- Antarmuka tersedia dalam **Bahasa Indonesia dan Inggris**.
 
 **Masalah yang diselesaikan (asumsi, belum divalidasi pascarilis):** jasa cetak 3D umumnya melayani lewat chat. Penjual harus slicing manual untuk setiap permintaan harga, jadi respons lambat dan harga tidak konsisten. Pembeli yang belum punya desain juga kesulitan mencari model yang bisa dicetak.
 
@@ -23,7 +25,7 @@ Website **Plastix** (`plastix.id`) adalah toko utama jasa cetak 3D filamen (FDM)
 
 - Harga instan dan akurat untuk file upload, dihitung dari berat filamen dan waktu mesin hasil slicing.
 - Library berisi ribuan model siap cetak yang mudah ditemukan lewat kategori, filter, dan pencarian.
-- Alur pesanan end-to-end di website: konfigurasi, bayar, produksi, kirim, lacak.
+- Alur pesanan end-to-end di website: konfigurasi, bayar, produksi, kirim, lacak, dan pesan ulang.
 - Operasional rapi: pesanan yang sudah dibayar langsung masuk antrean produksi beserta file hasil slicing.
 - Penjualan file digital (STL/3MF) desain Saf sendiri pada Fase 2, sebagai sumber pendapatan yang tidak dibatasi kapasitas printer.
 
@@ -59,22 +61,24 @@ MVP mencakup dua jalur pemesanan (upload dan library), pembayaran online, ongkir
 
 | Area | MVP | Nanti |
 | --- | --- | --- |
-| Upload & asesmen | STL, 3MF, OBJ; cek mesh, dimensi, dan kecocokan dengan P1s; preview 3D | STEP (konversi otomatis), auto-repair mesh lanjutan, analisis ketebalan dinding per area |
-| Harga | Slicing nyata per kombinasi material × preset kualitas (*layer height* & *infill*); harga per kuantitas | Diskon bertingkat, harga kontrak B2B |
+| Upload & asesmen | STL, 3MF, OBJ; cek mesh, dimensi, dan kecocokan dengan P1s; workspace ala slicer (build plate P1s, auto-orient, letakkan di sisi, putar 90°, skala) tanpa preview toolpath | Preview toolpath/G-code (Fase 2), STEP (konversi otomatis), auto-repair mesh lanjutan, analisis ketebalan dinding per area |
+| Harga | Slicing nyata per kombinasi material × preset kualitas (*layer height* & *infill*); harga per kuantitas; pembulatan ke atas; estimasi tanggal dikirim (ETA) | Diskon bertingkat, harga kontrak B2B |
 | Material | PLA, PETG, ABS, ASA, TPU; warna dari stok | Nylon (ditunda, keputusan Saf); material khusus seperti PC dan filamen carbon fiber |
-| Library | Kategori 2 level, tag, filter, pencarian, harga hasil pre-slice | Koleksi kurasi, rekomendasi, ulasan pembeli |
-| Checkout | Keranjang campuran (upload + library), payment gateway Duitku (QRIS, VA, e-wallet), ongkir J&T via RajaOngkir (Komerce) | Termin/invoice B2B, voucher |
+| Library | Kategori 2 level, tag, filter, pencarian, harga hasil pre-slice untuk kombinasi dikurasi (PLA semua preset + PETG Standar) | Koleksi kurasi, rekomendasi, ulasan pembeli |
+| Checkout | Keranjang campuran (upload + library); checkout wajib akun; Duitku via API langsung (QRIS, VA, e-wallet); ongkir J&T via RajaOngkir (Komerce); refund manual; invoice/kwitansi PDF; tombol "Pesan lagi" | Refund otomatis, termin/invoice B2B, voucher |
 | Storage | Driver `fs` saat development, Cloudflare R2 (`s3`) saat live | — |
 | File digital | — | Jual file STL/3MF desain Saf (Fase 2, keputusan Saf) |
-| Notifikasi | Email (Zoho Mail SMTP) + halaman status pesanan | Notifikasi WhatsApp |
-| Admin | Antrean produksi, printer & nozzle, material & stok, parameter harga, review manual, katalog + bulk import, laporan kalibrasi | Kirim job langsung ke printer, laporan lanjutan |
+| Bahasa | Indonesia + Inggris (UI, kebijakan, email); konten katalog EN opsional dengan fallback ke ID | Bahasa lain |
+| Data pelanggan | Hapus data mandiri (file model pesanan disimpan sampai pelanggan minta hapus) | — |
+| Notifikasi | Email (Zoho Mail SMTP, dua bahasa) + halaman status pesanan | Notifikasi WhatsApp |
+| Admin | Antrean produksi, printer & nozzle, material & stok, parameter harga, review manual, katalog + bulk import, refund manual, laporan kalibrasi dan funnel | Kirim job langsung ke printer, laporan lanjutan |
 | Layanan lain | — | Request desain custom |
 
 ---
 
 ## 4. Alur pengguna utama
 
-Jalur upload dan jalur library bertemu di satu keranjang. Hanya file upload yang melewati asesmen dan bisa tertahan di review manual.
+Jalur upload dan jalur library bertemu di satu keranjang. Hanya file upload yang melewati asesmen dan bisa tertahan di review manual. Upload, quote, dan keranjang bisa dipakai secara anonim; **checkout mewajibkan akun**. Dari pesanan yang selesai, pelanggan bisa memakai "Pesan lagi" (re-quote dan re-slice dengan profil terbaru).
 
 ```mermaid
 flowchart TD
@@ -85,7 +89,7 @@ flowchart TD
     R -- disetujui --> U3
     R -- tidak --> X[Ditolak<br/>dengan alasan jelas]
     L1[Cari di library<br/>kategori, filter, cari] --> L2[Pilih material, warna<br/>harga pre-slice instan]
-    U3 --> K[Keranjang & checkout<br/>alamat, ongkir J&T]
+    U3 --> K[Keranjang & checkout<br/>akun wajib, alamat, ongkir J&T, ETA]
     L2 --> K
     K --> P[Bayar via Duitku<br/>QRIS, VA, e-wallet]
     P --> PR[Produksi & QC<br/>antrean P1s]
@@ -106,6 +110,16 @@ Setiap file melewati enam pemeriksaan otomatis sebelum harga keluar. File yang p
 - Ukuran maksimum 100 MB per file, maksimal 10 file per unggahan.
 - Satuan dianggap milimeter. Jika model sangat kecil atau sangat besar, pelanggan ditanya apakah satuannya cm atau inci, lalu bisa menskalakan.
 - File 3MF yang berisi beberapa objek dipecah menjadi item terpisah di keranjang.
+- File yang diunggah tetapi tidak dipesan dihapus otomatis setelah 30 hari (retensi lengkap di §10).
+
+### Workspace upload (ala slicer)
+
+Setelah upload, pelanggan masuk ke workspace yang terinspirasi printables.com/slice: preview klien (STL/3MF/OBJ) di atas build plate P1s, panel pengaturan di samping, dan panel hasil yang tinggi tetap.
+
+- **Alat orientasi dan skala:** auto-orient, letakkan di sisi tertentu, putar 90°, dan skala (termasuk prompt satuan mm/cm/inci).
+- **Tanpa preview toolpath/G-code** di MVP; itu masuk Fase 2.
+- Orientasi yang dipilih ikut menentukan hasil slicing, sehingga masuk ke cache key (§6).
+- Mode lanjut (*Detail teknis*) menampilkan parameter slicing; pelanggan awam cukup memilih preset.
 
 ### Pemeriksaan otomatis
 
@@ -156,7 +170,7 @@ Harga dihitung dari hasil slicing nyata (berat filamen dan waktu cetak), bukan d
 
 ### Slicer & sandbox terisolasi
 
-Worker memakai **Bambu Studio CLI**, karena printernya Bambu Lab dan Saf memakai Bambu Studio sebagai slicer harian (keputusan Saf). Implementasi sandbox berjalan di container Docker terpisah berbasis **Ubuntu 24.04** berisi **Bambu Studio Linux AppImage (`v02.09.02.62`) + Xvfb + Python (`trimesh`, `manifold3d`, `pymeshlab`)**, berkomunikasi dengan `app-worker` lewat Unix domain socket IPC (`/run/slicer-ipc/slicer.sock`):
+Worker memakai **Bambu Studio CLI**, karena printernya Bambu Lab dan Saf memakai Bambu Studio sebagai slicer harian (keputusan Saf). Implementasi sandbox berjalan di container Docker terpisah berbasis **Ubuntu 24.04** berisi **Bambu Studio Linux AppImage (`v02.09.02.62`) + Xvfb + Python (`trimesh`, `manifold3d`, `pymeshlab`)**, berkomunikasi dengan `app-worker` lewat abstraksi **`SlicerTransport`** dengan dua implementasi (ADR 0001): Unix domain socket (`/run/slicer-ipc/slicer.sock`) di produksi, Linux, dan CI; serta `docker exec` ke container sandbox yang berjalan terus di dev Windows (socket Windows-host ↔ container Linux tidak jalan):
 
 - Container `slicer-sandbox` berjalan tanpa akses jaringan (`network_mode: none`), sebagai user non-root (`10001:10001`), `cap_drop: ALL`, `no-new-privileges`, `pids_limit: 128`, batas CPU `2.0`, RAM `3 GB`, dan timeout eksekusi `300 detik`.
 - Profil JSON Bambu Studio dan OrcaSlicer tidak bisa saling ditukar. Sandbox mendukung profil stok P1s bawaan Bambu Studio maupun profil ekspor kustom milik Saf di `/profiles`.
@@ -166,18 +180,18 @@ Worker memakai **Bambu Studio CLI**, karena printernya Bambu Lab dan Saf memakai
 ### Alur job slicing & stabilitas harga di UI
 
 1. File diunggah ke storage (`fs` lokal saat development, **Cloudflare R2** `s3` via presigned URL saat live), lalu hash-nya (SHA-256) dihitung.
-2. Job masuk antrean BullMQ di atas Valkey. Kombinasi default (PLA, preset Standar `0,20 mm`) langsung di-slice.
-3. `app-worker` mengirim job ke `slicer-sandbox` lewat Unix socket IPC untuk pemeriksaan mesh dan pemanggilan Bambu Studio CLI sesuai profil kualitas (`layer height` & `infill`).
+2. Job masuk antrean BullMQ di atas Valkey dengan prioritas: **upload pelanggan di atas pre-slice library**. Kombinasi default (PLA, preset Standar `0,20 mm`) langsung di-slice.
+3. `app-worker` mengirim job ke `slicer-sandbox` lewat `SlicerTransport` untuk pemeriksaan mesh dan pemanggilan Bambu Studio CLI sesuai profil kualitas (`layer height` & `infill`).
 4. Sandbox mengembalikan hasil pemeriksaan mesh, berat (g), waktu cetak (detik), dan arsip `.gcode.3mf` untuk produksi.
 5. Website menerima progres slicing real-time lewat **SSE (Server-Sent Events)** lalu menampilkan harga. Permintaan harga lama otomatis dibatalkan via `AbortController` saat pelanggan mengganti preset kualitas, material, atau skala agar harga sebelumnya tidak tertinggal/menimpa hasil baru, sementara panel hasil slicing dan status rail menjaga tinggi tetap (*zero layout shift*) saat loading.
-6. Hasil di-cache per hash file + parameter (material, preset kualitas, nozzle, skala), jadi kombinasi yang sama tidak di-slice dua kali.
+6. Hasil di-cache dengan kunci `sha256 + material + preset + nozzle + skala + orientasi + versi profil`, jadi kombinasi yang sama tidak di-slice dua kali, dan perubahan orientasi atau profil printer otomatis menghasilkan slicing baru. `SliceResult` menyimpan orientasi dan versi profil yang dipakai.
 
 ### Rumus harga per baris pesanan
 
 Semua parameter diisi Saf di admin (`/admin/pricing`); halaman publik baru menggunakan rumus penuh setelah owner meninjau dan mengaktifkan konfigurasi (`isConfigured = true`).
 
 ```
-P_baris = max( P_min , q × ( m × h_mat × (1 + w) + t_cal × r_mesin + F ) + S )
+P_baris = max( P_min , ceil_step( ( q × ( m × h_mat × (1 + w) + t_cal × r_mesin + F ) + S ) × (1 + f_bayar) ) )
 ```
 
 - `q` = kuantitas
@@ -187,7 +201,9 @@ P_baris = max( P_min , q × ( m × h_mat × (1 + w) + t_cal × r_mesin + F ) + S
 - `r_mesin` = tarif mesin per jam per printer (listrik, penyusutan, perawatan, margin)
 - `F` = biaya post-processing per unit (lepas support, finishing opsional)
 - `S` = biaya setup per baris
-- `P_min` = harga minimum per baris (total baris dibulatkan sesuai langkah pembulatan `roundingStepIdr`)
+- `f_bayar` = `paymentFeeReservePct`, cadangan biaya payment gateway yang berlaku seragam dan tidak tampil sebagai biaya terpisah di checkout
+- `ceil_step` = pembulatan **ke atas** ke kelipatan `roundingStepIdr`
+- `P_min` = harga minimum per baris
 
 Total pesanan = jumlah semua baris + ongkir.
 
@@ -195,7 +211,7 @@ Total pesanan = jumlah semua baris + ongkir.
 
 **Masa berlaku quote:** 7 hari (awal), karena harga filamen bisa berubah. Harga dikunci saat checkout. Admin bisa override harga untuk item yang direview manual.
 
-**Library.** Setiap model di-pre-slice untuk semua kombinasi yang ditawarkan saat dipublikasikan, jadi harganya tampil instan. Perubahan profil printer memicu slicing ulang. Perubahan parameter harga cukup menghitung ulang harga tanpa slicing ulang. Untuk menghemat penyimpanan, pre-slice library hanya menyimpan angka berat dan waktu; G-code dibuat ulang saat item benar-benar dipesan.
+**Library.** Setiap model di-pre-slice hanya untuk **kombinasi yang dikurasi** (default: PLA di semua preset kualitas, ditambah PETG pada preset Standar) saat dipublikasikan, jadi harganya tampil instan. Kombinasi di luar daftar itu tidak ditawarkan di halaman produk. Pre-slice berprioritas di bawah job upload (ADR 0003). Perubahan profil printer memicu slicing ulang. Perubahan parameter harga cukup menghitung ulang harga tanpa slicing ulang. Untuk menghemat penyimpanan, pre-slice library hanya menyimpan angka berat dan waktu; G-code dibuat ulang saat item benar-benar dipesan.
 
 ---
 
@@ -222,6 +238,15 @@ Setiap model punya satu kategori utama dan boleh punya satu kategori sekunder.
 | Hadiah & Musiman | Lebaran, Natal, Imlek, 17 Agustus, ulang tahun |
 | Hewan Peliharaan | Mainan hewan, tag nama hewan, aksesori kandang |
 
+### Pola listing
+
+Terinspirasi makerworld.com untuk listing:
+
+- Filter di panel kiri (desktop) atau bottom sheet (HP).
+- Urutan lewat kontrol segmented (relevansi, populer, terbaru, harga) dan chip kategori.
+- Kartu memakai foto hasil cetak nyata.
+- Paginasi lewat tombol **"Muat lebih banyak"** yang tersinkron dengan URL (bisa dibagikan, tombol kembali berfungsi).
+
 ### Filter dan tag
 
 - Material yang direkomendasikan, rentang harga, perkiraan waktu cetak maksimal.
@@ -232,19 +257,19 @@ Setiap model punya satu kategori utama dan boleh punya satu kategori sekunder.
 
 ### Data per model
 
-- Judul, slug, deskripsi, foto hasil cetak, dan viewer 3D interaktif.
+- Judul, slug, deskripsi (ID wajib; EN opsional, jatuh ke ID bila kosong), foto hasil cetak, dan viewer 3D interaktif (GLB ringan).
 - File beserta versinya, orientasi cetak yang sudah diatur, preset dan material yang diizinkan, batas skala.
-- Harga hasil pre-slice per kombinasi.
+- Harga hasil pre-slice per kombinasi dikurasi.
 - Lisensi: jenis (milik Saf / CC0 / CC BY), nama kreator, judul asli, URL sumber, versi lisensi, tanggal diambil, dan bukti halaman sumber.
 - Status: draf → review → terbit → diarsipkan.
 
 ### Pencarian
 
-Mesin pencari full-text (**Meilisearch 1.58**) yang toleran salah ketik dan mendukung sinonim Indonesia–Inggris, misalnya `"gantungan kunci"` = `"keychain"`, `"pot"` = `"planter"`. Urutan hasil: relevansi, populer, terbaru, harga. Pencarian tanpa hasil dicatat di log admin untuk memandu penambahan model.
+Mesin pencari full-text (**Meilisearch 1.58**) yang toleran salah ketik dan mendukung sinonim Indonesia–Inggris, misalnya `"gantungan kunci"` = `"keychain"`, `"pot"` = `"planter"`. Urutan hasil: relevansi, populer, terbaru, harga. Pintasan Ctrl+K membuka pencarian dari halaman mana pun. Pencarian tanpa hasil dicatat di log admin untuk memandu penambahan model.
 
 ### Bulk import
 
-Admin mengunggah ZIP berisi file model + CSV metadata. Pipeline memvalidasi file, membuat mesh pratinjau, melakukan pre-slice, lalu menyimpan semuanya sebagai draf untuk dicek sebelum terbit.
+Admin mengunggah ZIP berisi file model + CSV metadata. Pipeline memvalidasi file, membuat mesh pratinjau, melakukan pre-slice kombinasi dikurasi, lalu menyimpan semuanya sebagai draf untuk dicek sebelum terbit.
 
 ### Aturan isi library
 
@@ -270,23 +295,31 @@ Satu keranjang bisa berisi item upload dan item library sekaligus. Harga dikunci
 ### Keranjang & checkout
 
 - Item upload yang masih `"perlu review"` atau memiliki quote kedaluwarsa tampil di keranjang, tetapi checkout ditahan sampai disetujui admin atau quote dihitung ulang.
-- Pelanggan mengisi alamat tujuan, lalu ongkir J&T Express dihitung otomatis. Tidak ada pickup lokal.
-- Autentikasi memakai **Better Auth** (email/kata sandi dan dukungan login Google) sehingga riwayat file, pesanan, serta isi keranjang tamu otomatis digabung saat pelanggan masuk akun.
+- Pelanggan mengisi alamat tujuan, lalu ongkir J&T Express dihitung otomatis; semua layanan J&T yang dikembalikan RajaOngkir ditampilkan. Tidak ada pickup lokal.
+- Upload, quote, dan keranjang berjalan **anonim** (sesi anonim Better Auth). **Checkout wajib akun**, dan email harus terverifikasi sebelum checkout.
+- Autentikasi memakai **Better Auth** (email/kata sandi dan login Google). Saat pelanggan masuk atau mendaftar, riwayat file dan isi keranjang anonim otomatis digabung ke akun (`onLinkAccount`).
+- **Estimasi dikirim (ETA)** tampil di halaman produk dan checkout: dihitung dari antrean produksi ÷ jam operasional per hari, dengan batas `dailyOrderCap`.
+- Saat flag `softLaunch` aktif, checkout hanya bisa dilakukan email yang ada di allowlist.
 - Batas waktu bayar 24 jam; lewat dari itu pesanan batal otomatis.
 
 ### Pembayaran
 
-Transaksi online memakai **Duitku** untuk QRIS, virtual account, dan e-wallet, dengan pembaruan status otomatis melalui callback webhook `/api/webhooks/duitku` yang diverifikasi signature-nya.
+Transaksi online memakai **Duitku** lewat **API langsung** (inquiry v2, signature HMAC-SHA256; MD5 tidak dipakai), bukan halaman pembayaran milik Duitku (ADR 0002):
+
+- QRIS (kode QR), virtual account (nomor + tombol salin), dan hitung mundur ditampilkan di halaman bayar Plastix; e-wallet diarahkan ke `paymentUrl`.
+- Metode yang aktif dibaca dari API Duitku `getPaymentMethod`.
+- Status diperbarui otomatis lewat callback webhook `/api/webhooks/duitku`: signature HMAC valid, IP berasal dari allowlist Duitku, idempoten, nominal dicocokkan dengan pesanan, dan `checkStatus` dipanggil sebelum status berubah.
+- Batas waktu bayar 24 jam (`expiryPeriod` 1440 menit).
 
 - **Saf adalah usaha mikro.** Tarif MDR QRIS dari Bank Indonesia untuk usaha mikro mulai 1 Oktober 2026: **0% sampai Rp500.000, 0,3% di atasnya.** Pastikan akun merchant Duitku terdaftar pada kategori **Usaha Mikro**.
-- MDR ditanggung merchant dan tidak boleh dibebankan ke konsumen. Tidak ada biaya tambahan QRIS di halaman checkout; struktur MDR dimasukkan ke formula harga.
+- MDR ditanggung merchant dan tidak boleh dibebankan ke konsumen. Tidak ada biaya tambahan QRIS di halaman checkout; struktur MDR dimasukkan ke formula harga lewat `paymentFeeReservePct` (§6).
 
 ### Pengiriman
 
 Semua pesanan fisik dikirim dari Tuban, Jawa Timur, lewat **J&T Express** (`jnt`); tidak ada pickup lokal. Ongkir dihitung lewat **API RajaOngkir (Komerce v1)**.
 
 - Endpoint yang dipakai: pencarian tujuan domestik, hitung ongkir domestik, lacak resi.
-- Berat kirim = berat filamen dari slicer + berat kemasan (`packagingWeightG`).
+- Berat kirim (gram) = `max( berat filamen + berat kemasan (packagingWeightG) , P × L × T / 6000 )`, dengan P, L, T dari dimensi paket dalam cm (berat volumetrik). RajaOngkir hanya menerima berat, jadi dimensi dipakai lewat rumus ini (ADR 0004).
 - Dimensi paket = bounding box + padding (`packagingPaddingMm`).
 
 ### Status pesanan
@@ -300,9 +333,15 @@ Semua pesanan fisik dikirim dari Tuban, Jawa Timur, lewat **J&T Express** (`jnt`
 7. Dikirim via J&T (dengan nomor resi)
 8. Selesai
 
-Cabang: `"Perlu review"` terjadi sebelum pembayaran untuk file yang meragukan. `"Gagal cetak"` kembali ke Antre produksi tanpa biaya tambahan bagi pelanggan. `"Dibatalkan/refund"` bisa terjadi dari status 1–3. Pesanan file digital (Fase 2) langsung selesai setelah dibayar, dengan tautan unduh.
+Cabang: `"Perlu review"` terjadi sebelum pembayaran untuk file yang meragukan. `"Gagal cetak"` kembali ke Antre produksi tanpa biaya tambahan bagi pelanggan. `"Dibatalkan/refund"` bisa terjadi dari status 1–3; refund dilakukan **manual** (transfer oleh Saf), dicatat di admin dan diberitahukan lewat email. Pesanan file digital (Fase 2) langsung selesai setelah dibayar, dengan tautan unduh.
 
-**Kebijakan toko (`/kebijakan`):** sudah memuat halaman kebijakan toleransi dimensi, cetak ulang/refund, daftar barang ditolak, dan privasi penyimpanan file UU PDP; redaksinya ditinjau ulang bersama Saf sebelum peluncuran komersial (termasuk syarat lisensi file digital saat Fase 2).
+### Invoice, pesan ulang, dan data pelanggan
+
+- Setiap pesanan lunas mendapat **invoice/kwitansi PDF**, dilampirkan di email konfirmasi lunas dan bisa diunduh dari halaman pesanan.
+- **"Pesan lagi"** pada pesanan lama membuat quote baru: file dipakai ulang, di-slice ulang dengan profil printer dan harga terbaru.
+- **Hapus data mandiri:** pelanggan bisa menghapus file model dan datanya sendiri; file model pesanan disimpan sampai pelanggan memintanya (retensi di §10).
+
+**Kebijakan toko (`/kebijakan`, tersedia dalam ID dan EN):** sudah memuat halaman kebijakan toleransi dimensi, cetak ulang/refund, daftar barang ditolak, dan privasi penyimpanan file UU PDP; redaksinya ditinjau ulang bersama Saf sebelum peluncuran komersial (termasuk syarat lisensi file digital saat Fase 2).
 
 ---
 
@@ -313,16 +352,18 @@ Panel admin (`/admin`) mengubah pesanan yang sudah dibayar menjadi antrean cetak
 | Modul | Route | Fungsi utama |
 | --- | --- | --- |
 | Ringkasan | `/admin` | Ringkasan pesanan aktif, antrean slicing, status printer & stok kritis |
-| Pesanan | `/admin/orders` | Daftar pesanan per status, detail item, pelacakan resi |
-| Antrean produksi | `/admin/production` | Job diurutkan tenggat dan dikelompokkan per nozzle × material × filamen; unduh G-code/3MF; tandai mulai, selesai, gagal, plus catat berat & waktu aktual |
+| Pesanan | `/admin/orders` | **Mobile-first.** Daftar pesanan per status, detail item, pelacakan resi, **modul refund manual** (catat nominal, alasan, tanggal transfer; email ke pelanggan) |
+| Antrean produksi | `/admin/production` | **Mobile-first.** Job diurutkan tenggat dan dikelompokkan per nozzle × material × filamen; unduh G-code/3MF; tandai mulai, selesai, gagal, plus catat berat & waktu aktual |
 | Review manual | `/admin/reviews` | Laporan asesmen file bermasalah, override harga, setujui atau tolak dengan alasan |
 | Printer | `/admin/printers` | Profil P1s (build volume, status aktif/maintenance, aktivasi nozzle `0,2 / 0,4 / 0,6 / 0,8 mm`, faktor koreksi waktu) |
 | Material & stok | `/admin/materials` | Jenis, merek, warna, harga per kg, densitas, stok (g), ambang minimum; warna habis otomatis disembunyikan |
-| Parameter harga | `/admin/pricing` | Variabel rumus harga dengan versioning riwayat, berat/padding kemasan, masa berlaku quote, toggle aktivasi |
+| Parameter harga | `/admin/pricing` | Variabel rumus harga dengan versioning riwayat, `paymentFeeReservePct`, `roundingStepIdr`, berat/padding kemasan, masa berlaku quote, toggle aktivasi; bagian operasional: jam operasional per hari, `dailyOrderCap` (dasar ETA), flag `softLaunch` + allowlist email |
 | Katalog library | `/admin/catalog` | CRUD model, bulk import ZIP + CSV, data lisensi, pre-slice ulang, status terbit |
-| Laporan | `/admin/reports` | Penjualan, selisih estimasi vs aktual kalibrasi, log pencarian tanpa hasil |
+| Laporan | `/admin/reports` | Penjualan, selisih estimasi vs aktual kalibrasi, log pencarian tanpa hasil, funnel (dari event di database) |
 
-**Peran pengguna:** `owner` (semua akses, harga, printer, laporan), `operator` (pesanan, antrean produksi, pencatatan aktual, review manual), dan `curator` (katalog library dan lisensi).
+Modul produksi dan pesanan dirancang mobile-first karena dipakai di samping printer; modul lain desktop-first.
+
+**Peran pengguna:** `owner` (semua akses, harga, printer, laporan), `operator` (pesanan, antrean produksi, pencatatan aktual, review manual), dan `curator` (katalog library dan lisensi). Akun owner pertama dibuat lewat skrip CLI, bukan pendaftaran publik.
 
 ---
 
@@ -332,14 +373,20 @@ Risiko teknis terbesar ada di file kiriman pelanggan: file itu tidak tepercaya, 
 
 ### Identitas visual & stabilitas antarmuka
 
-- Mengusung palet **Solarpunk (`Cobalt Wing & Espresso`)**: kanvas krem hangat (`#E6E6E2`), kartu & input elevasi (`#F4F4F0`), stage viewer 3D (`#DCDCD5`), hairline hangat (`#C9C3BE`), border struktural & latar gelap Deep Forest Green (`#13382C`), teks utama & strip taksonomi Dark Plum / Espresso (`#3B232E`), teks sekunder (`#5C3D4A`), aksen CTA & sorotan utama Electric Chartreuse (`#C4F000`), panel Express Counter & indikator slicing Royal Cobalt (`#0055FF`), serta aksen nomor alur & ikon Coral (`#F26A5A`).
-- Geometri tajam (`0px` border-radius), tanpa `box-shadow`, border konsisten `1,5px solid #13382C`, tipografi `Plus Jakarta Sans` + `JetBrains Mono` (`tabular-nums`) untuk seluruh angka harga/ukuran/lapisan, tanpa *kicker* di atas judul utama, dan tata letak stabil bebas pergeseran saat loading slicing.
+Identitas visual **ditetapkan di milestone M1** dan dicatat di `docs/DESIGN.md` (arah comp, token `@theme`, tipografi, primitif UI dan motion). Arah diturunkan, bukan disalin, dari referensi Saf: **createwithaihub.com** untuk arah UI dan micro-motion, **makerworld.com** untuk listing library, dan **printables.com/slice** untuk workspace upload. Kepribadiannya: bengkel kurasi yang presisi. Palet draf lama dibatalkan dan bukan lagi persyaratan.
+
+Prinsip yang sudah diputuskan dan tidak bergantung pada comp:
+
+- Micro-motion yang taktil dan menghormati `prefers-reduced-motion`; 3D hanya di viewer.
+- Mode terang saja; token disiapkan agar dark mode bisa ditambah kemudian.
+- Angka harga/ukuran/lapisan memakai font mono `tabular-nums`; tata letak bebas pergeseran (*zero layout shift*) saat slicing.
+- Alur pengguna di §4 dipertahankan apa pun arah visualnya.
 
 ### Performa & keandalan
 
 - Harga default untuk file ≤ 20 MB tersedia dalam ≤ 60 detik pada beban normal, dengan progres real-time via SSE.
 - Halaman katalog dan produk dirender di server (Next.js App Router SSR).
-- Antarmuka responsif *mobile-first*.
+- Antarmuka responsif *mobile-first*; admin produksi dan pesanan juga mobile-first (§9).
 
 ### Keamanan, privasi & ketahanan
 
@@ -348,8 +395,20 @@ Risiko teknis terbesar ada di file kiriman pelanggan: file itu tidak tepercaya, 
 - Rate limit upload per akun dan IP untuk mencegah penyalahgunaan server slicing.
 - Webhook pembayaran Duitku diverifikasi signature-nya; status pesanan hanya berubah dari webhook yang valid.
 - File upload hanya bisa diakses pemiliknya dan admin, dan tidak pernah masuk library tanpa izin tertulis.
-- Retensi otomatis sesuai UU Pelindungan Data Pribadi (UU No. 27 Tahun 2022): cron harian di worker BullMQ (`daily-retention-cleanup`, pukul `03:00`, default retensi `30 hari`) menghapus file upload kedaluwarsa beserta direktori scratch yatim.
+- Retensi otomatis sesuai UU Pelindungan Data Pribadi (UU No. 27 Tahun 2022), dijalankan cron harian di worker BullMQ (pukul `03:00`, zona `Asia/Jakarta`):
+  - Upload yang tidak dipesan dihapus setelah **30 hari**, beserta direktori scratch yatim.
+  - **File model pesanan** disimpan sampai pelanggan meminta hapus lewat fitur hapus data mandiri.
+  - **G-code** pesanan dihapus 30 hari setelah status Selesai.
+- Setelah presigned PUT, ukuran file diverifikasi lewat `HeadObject` (`ContentLength` ≤ 100 MB) sebelum job slicing dibuat, karena presigned PUT tidak membatasi ukuran.
 - Backup database PostgreSQL harian (`scripts/ops/backup-postgres.sh`) dan pemantauan disk VPS berkala (`scripts/ops/check-vps-disk.sh`).
+
+### Bahasa (i18n)
+
+Antarmuka dua bahasa lewat `next-intl` dengan `localePrefix: 'as-needed'`: Indonesia di `/`, Inggris di `/en`. Terjemahan mencakup UI, halaman kebijakan, dan email. Konten katalog berbahasa Inggris bersifat opsional dan jatuh ke teks Indonesia bila kosong. Situs menyediakan `hreflang` dan sitemap per bahasa. Terjemahan EN ditinjau Saf sebelum peluncuran.
+
+### Analitik & observabilitas
+
+Funnel (kunjungan → upload → quote → keranjang → checkout → bayar) dihitung dari event di database dan dilaporkan di `/admin/reports`; tidak ada tracker pihak ketiga. Log aplikasi memakai pino, ditambah uptime check eksternal.
 
 ### Moderasi
 
@@ -376,9 +435,15 @@ Alokasi container produksi (`docker-compose.prod.yml`):
 
 ## 11. Arsitektur teknis
 
-Monorepo `pnpm` + Turborepo terbagi atas `apps/web` (Next.js 16.4 App Router, React 19, TypeScript, Tailwind CSS v4, Better Auth, Three.js / React Three Fiber), `apps/worker` (BullMQ 6 worker + cron), `packages/core` (pricing, slicer orchestration, Duitku, RajaOngkir, Meilisearch, Zoho SMTP), `packages/db` (Drizzle ORM + PostgreSQL 18), `packages/storage` (abstraksi driver `fs` / Cloudflare R2 `s3` + skrip migrasi terverifikasi SHA-256), dan `services/slicer-sandbox`.
+Monorepo `pnpm` + Turborepo terbagi atas `apps/web` (Next.js 16.4 App Router, React 19, TypeScript, Tailwind CSS v4, `next-intl`, Better Auth, Three.js / React Three Fiber), `apps/worker` (BullMQ 6 worker + cron), `packages/env` (skema env zod; gagal start bila secret kosong), `packages/core` (pricing, berat kirim, state machine pesanan, ETA, kalibrasi, RajaOngkir, license gate), `packages/duitku` (signature, verifikasi callback, allowlist IP, klien), `packages/db` (Drizzle ORM + PostgreSQL 18, migrasi `generate`/`migrate`), `packages/storage` (abstraksi driver `fs` / Cloudflare R2 `s3` + skrip migrasi terverifikasi SHA-256), dan `services/slicer-sandbox`.
 
-Pada lingkungan development lokal, container Docker menjalankan `postgres`, `valkey`, `meilisearch`, dan `slicer-sandbox`, sementara `apps/web` (`next dev --turbopack`) dan `apps/worker` (`tsx watch`) berjalan lokal dengan *hot refresh*. Pada produksi di VPS Jakarta, seluruh stack dijalankan melalui `docker-compose.prod.yml` di belakang Nginx.
+**Toolchain (ADR 0005):** Node 26 LTS, pnpm 12 (dipasang via npm), TypeScript 7.0 strict, Biome, Vitest 5, zod 4. Versi lengkap dan alasannya ada di `docs/plans/00-master-plan.md`.
+
+**Pengujian:** unit TDD di `packages/core`; integrasi dengan Testcontainers (Postgres, Valkey); pytest untuk sandbox; Playwright untuk tiga alur kritis (upload → harga, library → keranjang, checkout → callback → Dibayar).
+
+**Deploy:** image di-build di CI, didorong ke GHCR, lalu dideploy lewat workflow manual via SSH ke VPS. Repo GitHub privat dengan Actions.
+
+Pada lingkungan development lokal, container Docker menjalankan `postgres`, `valkey`, `meilisearch`, dan `slicer-sandbox` (long-running, dijangkau lewat `docker exec`), sementara `apps/web` (`next dev --turbopack`) dan `apps/worker` (`tsx watch`) berjalan lokal dengan *hot refresh*. Pada produksi di VPS Jakarta, seluruh stack dijalankan melalui `docker-compose.prod.yml` di belakang Nginx.
 
 ```mermaid
 flowchart TB
@@ -390,7 +455,7 @@ flowchart TB
         VK[(Valkey 9 + BullMQ 6<br/>antrean & cache)]
         MS[(Meilisearch 1.58<br/>pencarian katalog)]
         WK[app-worker<br/>orkestrasi job & retensi]
-        SB[["slicer-sandbox (Docker)<br/>cek mesh + Bambu Studio CLI<br/>network_mode: none · Unix IPC"]]
+        SB[["slicer-sandbox (Docker)<br/>cek mesh + Bambu Studio CLI<br/>network_mode: none · SlicerTransport"]]
         TQ[TQ-CMMS<br/>prioritas lebih rendah]
     end
     subgraph EXT["Layanan eksternal"]
@@ -408,7 +473,7 @@ flowchart TB
     W --> VK
     W --> MS
     VK <--> WK
-    WK <-- Unix domain socket --> SB
+    WK <-- SlicerTransport: socket / docker exec --> SB
     WK <--> OS
     W <--> PAY
     W <--> ONG
@@ -417,6 +482,8 @@ flowchart TB
 
 - **Storage berlapis driver.** Semua akses file melewati `packages/storage` dengan dua driver: `fs` (development) dan Cloudflare R2 (`s3`, live). Database hanya menyimpan `storage_key` relatif, dan migrasi `fs → R2` diverifikasi 100% lewat SHA-256 (`pnpm storage:migrate-r2`).
 - **Viewer 3D** memakai `three.js` / `@react-three/fiber` dengan fallback skematis 2D bila WebGL tidak tersedia.
+- **`SlicerTransport`** memisahkan worker dari cara menjangkau sandbox: Unix socket (produksi, Linux, CI) dan `docker exec` (dev Windows). Lihat ADR 0001.
+- **Dokumentasi keputusan:** `docs/adr/0001` (transport slicer), `0002` (Duitku API langsung), `0003` (pre-slice dikurasi), `0004` (berat kirim volumetrik), `0005` (toolchain).
 
 ---
 
@@ -426,23 +493,26 @@ Hasil slicing disimpan per kombinasi file × profil, dan dipakai bersama oleh qu
 
 | Entitas | Field utama | Catatan |
 | --- | --- | --- |
-| `User`, `Address` | nama, email, role, alamat, kode distrik tujuan ongkir | Role: pelanggan, `owner`, `operator`, `curator` |
+| `User`, `Address` | nama, email, email_terverifikasi, anonim, role, alamat, kode distrik tujuan ongkir | Role: pelanggan, `owner`, `operator`, `curator`; sesi anonim digabung ke akun saat masuk |
 | `Printer` | nama, build_x/y/z (`256×256×256 mm`), safety_margin, materials[], enclosure, status, faktor_koreksi_waktu | Awal: 1 unit Bambu Lab P1s |
 | `PrinterNozzle` | printer, diameter (`0,2 / 0,4 / 0,6 / 0,8`), aktif, profil_slicing | Keempat nozzle disiapkan; default aktif `0,4 mm` |
 | `Material`, `Filament` | kode (`PLA/PETG/ABS/ASA/TPU`), merek, warna, `colorHex`, harga_per_kg, densitas, stok_g, ambang_min | Warna habis otomatis disembunyikan |
 | `QualityPreset` | kode, nama, `nozzleDiameterMm`, `layerHeightMm`, `infillPercent`, `isDefault` | `Detail (0,12 mm)`, `Standar (0,20 mm)`, `Cepat (0,24 mm)`, `Kuat (0,20 mm · 35% infill)` pada nozzle `0,4 mm` |
-| `ModelFile` | sha256, format, ukuran, `storage_key`, pemilik, dimensi, volume, `preview_key` | Key relatif lintas driver `fs` dan Cloudflare R2 |
+| `ModelFile` | sha256, format, ukuran, `storage_key`, pemilik, dimensi, volume, `preview_key`, `retention_until`, `dipesan` | Key relatif lintas driver `fs` dan Cloudflare R2; upload tak dipesan dihapus 30 hari, file pesanan sampai pelanggan minta hapus |
 | `Assessment` | model_file, hasil 6 pemeriksaan, status (`PASS / WARNING / NEEDS_REVIEW / REJECTED`) | Ditampilkan ke pelanggan |
-| `SliceResult` | model_file, printer, preset, material, nozzle, berat_g, waktu_detik, `output_key` | Cache per hash + parameter; pre-slice library tanpa menyimpan G-code penuh |
-| `CatalogItem` | judul, slug, kategori, tag, foto, model_file, material/preset diizinkan, harga_file_digital, status | Item library; harga_file_digital hanya untuk desain Saf (Fase 2) |
+| `SliceResult` | model_file, printer, preset, material, nozzle, skala, **orientasi**, **versi_profil**, berat_g, waktu_detik, `output_key` | Cache per `sha256 + material + preset + nozzle + skala + orientasi + versi profil`; pre-slice library tanpa menyimpan G-code penuh; G-code pesanan dihapus 30 hari setelah Selesai |
+| `CatalogItem` | judul, judul_en, slug, kategori, tag, foto, deskripsi, deskripsi_en, model_file, kombinasi dikurasi, harga_file_digital, status | Item library; harga_file_digital hanya untuk desain Saf (Fase 2) |
 | `License` | jenis (`SAF_OWNED / CC0 / CC_BY`), kreator, judul_asli, url_sumber, versi, tanggal_ambil, bukti | Wajib untuk item non-Saf |
 | `Category`, `Tag` | nama, slug, parent | Kategori 2 level (12 kategori utama) |
 | `SearchSynonym` | istilah, daftar sinonim | Sinonim ID–EN Meilisearch |
-| `Cart`, `Order`, `OrderItem` | jenis (`UPLOAD_PRINT / LIBRARY_PRINT`), item, kuantitas, `slice_result`, harga_terkunci, status | Harga dikunci saat checkout |
+| `Cart`, `Order`, `OrderItem` | jenis (`UPLOAD_PRINT / LIBRARY_PRINT`), item, kuantitas, `slice_result`, harga_terkunci, status, eta, asal_pesanan ("Pesan lagi") | Harga dikunci saat checkout; invoice PDF per pesanan lunas |
 | `Payment`, `Shipment` | gateway (`Duitku`), ref, status, nominal; kurir (`J&T`), layanan, resi, ongkir | Diperbarui lewat webhook / API |
 | `DigitalDownload` | order_item, versi_file, token, kedaluwarsa, jumlah_unduh, batas_unduh | Disiapkan di skema untuk Fase 2 |
+| `Refund` | order, nominal, alasan, tanggal_transfer, dicatat_oleh | Refund manual; memicu email ke pelanggan |
+| `FunnelEvent` | sesi/user, jenis_event, target, waktu | Sumber funnel di `/admin/reports`; tanpa tracker pihak ketiga |
+| `OperatingHours`, `SoftLaunchAllowlist` | jam_per_hari, daily_order_cap; email | Dasar ETA; pembatas checkout saat `softLaunch` aktif |
 | `ProductionJob` | order_item, printer, nozzle, status, waktu_aktual, berat_aktual, operator | Sumber data kalibrasi |
-| `PricingConfig` | variabel rumus, `roundingStepIdr`, `packagingWeightG`, `packagingPaddingMm`, `quoteValidityDays`, `isConfigured` | Wajib ditinjau owner di `/admin/pricing` sebelum live; histori disimpan |
+| `PricingConfig` | variabel rumus, `paymentFeeReservePct`, `roundingStepIdr`, `packagingWeightG`, `packagingPaddingMm`, `quoteValidityDays`, `isConfigured` | Wajib ditinjau owner di `/admin/pricing` sebelum live; histori disimpan |
 | `AuditLog` | aktor, aksi, target, metadata, waktu | Audit perubahan admin & produksi |
 
 ---
@@ -457,7 +527,7 @@ Metrik pertama yang harus lolos adalah akurasi estimasi, karena semua harga berg
 | Selisih waktu estimasi vs aktual | ≤ 15% | `ProductionJob` vs `SliceResult`, per printer |
 | Waktu quote median (file ≤ 20 MB) | ≤ 60 detik | Log antrean worker |
 | File yang masuk review manual | ≤ 15% dari upload | Status `Assessment` |
-| Konversi quote → pesanan dibayar | Ditetapkan setelah data bulan pertama | Analitik funnel |
+| Konversi quote → pesanan dibayar | Ditetapkan setelah data bulan pertama | Funnel dari `FunnelEvent` |
 | Pencarian library tanpa hasil | ≤ 10% | Log pencarian di `/admin/reports` |
 
 ---
@@ -472,7 +542,7 @@ Dua risiko terbesar tetap pada akurasi estimasi harga dan keabsahan hak atas mod
 | --- | --- | --- |
 | Estimasi meleset (profil belum dikalibrasi, gagal cetak) | Rugi per pesanan atau pelanggan kecewa | Kalibrasi fisik sebelum launch, faktor koreksi per printer, cadangan gagal cetak di rumus, review manual |
 | Hak atas model library (atribusi CC BY terlewat, fan art karakter) | Klaim pelanggaran hak cipta atau merek | Simpan bukti lisensi, kurasi manual, hindari karakter dan merek, utamakan desain Saf |
-| Hanya satu printer | Antrean panjang saat ramai; produksi berhenti saat maintenance | Estimasi tanggal selesai dari antrean, batas pesanan harian (`dailyOrderCap`), jeda cetak saat maintenance |
+| Hanya satu printer | Antrean panjang saat ramai; produksi berhenti saat maintenance | Estimasi tanggal dikirim (ETA) dari antrean, batas pesanan harian (`dailyOrderCap`), jeda cetak saat maintenance |
 | Disk VPS 50 GB | Disk penuh, layanan berhenti | Live pindah ke Cloudflare R2; worker membersihkan scratch & file retensi UU PDP; cron `check-vps-disk.sh` |
 | Migrasi `fs → Cloudflare R2` saat go-live | File hilang atau tautan rusak | Hanya simpan `storage_key` relatif; skrip `pnpm storage:migrate-r2` memverifikasi SHA-256 100% |
 | File berbahaya bagi parser slicer | Server diretas lewat slicer | Container `slicer-sandbox` terisolasi (`network_mode: none`), non-root, `cap_drop: ALL`, batas CPU/RAM/timeout |
@@ -496,14 +566,29 @@ Dua risiko terbesar tetap pada akurasi estimasi harga dan keabsahan hak atas mod
 | Storage file | `fs` lokal saat development; **Cloudflare R2** (`s3` + bucket CORS, zero egress) saat live (menggantikan Dalang T4) |
 | File digital | Mulai dijual di Fase 2 |
 | Nylon | Ditunda |
-| Identitas visual | **Solarpunk (`Cobalt Wing & Espresso`)** · `#E6E6E2` / `#13382C` / `#3B232E` / `#C4F000` / `#0055FF` / `#F26A5A`, radius `0px` |
+| Identitas visual | Ditetapkan di M1 (`docs/DESIGN.md`) dari referensi createwithaihub.com, makerworld.com, printables.com/slice; mode terang saja. *Catatan riwayat: palet Solarpunk draf lama dibatalkan.* |
+| Akun & checkout | Upload/quote/keranjang anonim; checkout wajib akun dengan email terverifikasi |
+| Pembayaran | Duitku API langsung, HMAC-SHA256; biaya pembayaran lewat `paymentFeeReservePct` |
+| Pembulatan harga | Ke atas ke kelipatan `roundingStepIdr` |
+| Berat ongkir | `max(berat filamen + kemasan, P×L×T/6000)` |
+| Pre-slice library | Kombinasi dikurasi: PLA semua preset + PETG Standar; prioritas di bawah upload |
+| Workspace upload | Ala slicer tanpa toolpath (Fase 2); orientasi masuk cache key |
+| Bahasa | Indonesia + Inggris (`next-intl`, `as-needed`) |
+| ETA | Antrean ÷ jam operasional per hari, dengan `dailyOrderCap` |
+| Refund & invoice | Refund manual; invoice/kwitansi PDF per pesanan lunas |
+| Retensi & data | Upload tak dipesan 30 hari; file pesanan sampai diminta hapus; G-code 30 hari setelah Selesai; "Pesan lagi" dan hapus data mandiri |
+| Analitik & operasi | Funnel dari event database; pino + uptime check; deploy GHCR → workflow manual via SSH; `softLaunch` dengan allowlist email |
+| Admin | Produksi dan pesanan mobile-first; modul lain desktop-first |
+| Toolchain | Node 26 LTS, TypeScript 7.0, Vitest 5, pnpm 12 (ADR 0005) |
 
 ### Status validasi teknis menjelang soft launch
 
-- [x] Sandbox Bambu Studio CLI headless (`v02.09.02.62`) + analisis mesh Python terpasang dan lulus benchmark sampel (`0,09–1,79 detik`, peak RSS `99–159 MB`).
-- [x] Aplikasi web, worker BullMQ, panel admin, sistem harga, keamanan sandbox, dan skrip migrasi `fs → Cloudflare R2` terbangun.
-- [ ] Ekspor profil final dari Bambu Studio harian Saf (jika ingin menimpa profil stok) dan cetak uji fisik 3–5 model di Bambu Lab P1s (`pnpm spike:calibrate`) untuk memenuhi gerbang kalibrasi nyata (berat ≤ 5%, waktu ≤ 15%).
-- [ ] Setup bucket **Cloudflare R2**, pasang `infra/r2/cors.json`, dan uji konektivitas/presigned URL lewat `pnpm spike:r2` serta migrasi aset awal.
+Semua butir di bawah belum tercentang. Centang pada draf sebelumnya merujuk ke repo lama (`../plastix`), bukan ke `Plastix-v1`; hasilnya harus dibuktikan ulang di repo ini.
+
+- [ ] Sandbox Bambu Studio CLI headless (`v02.09.02.62`) + analisis mesh Python terpasang dan lulus benchmark sampel (draf lama mencatat `0,09–1,79 detik`, peak RSS `99–159 MB`; ukur ulang).
+- [ ] Aplikasi web, worker BullMQ, panel admin, sistem harga, keamanan sandbox, dan skrip migrasi `fs → Cloudflare R2` terbangun di `Plastix-v1`.
+- [ ] Ekspor profil final dari Bambu Studio harian Saf (jika ingin menimpa profil stok) dan cetak uji fisik 3–5 model di Bambu Lab P1s untuk memenuhi gerbang kalibrasi nyata (berat ≤ 5%, waktu ≤ 15%); laporan kalibrasi harus gagal bila data cetak nyata tidak ada.
+- [ ] Setup bucket **Cloudflare R2**, pasang `infra/r2/cors.json`, dan uji konektivitas/presigned URL serta migrasi aset awal.
 - [ ] Isi kredensial produksi **Duitku**, **RajaOngkir (Komerce v1)**, **Zoho Mail SMTP**, serta tinjau parameter di `/admin/pricing` (`isConfigured = true`).
 - [ ] Uji jalur muat filamen **TPU** di P1s fisik (AMS vs spool eksternal) dan siapkan foto hasil cetak nyata untuk katalog Library.
 
@@ -511,15 +596,15 @@ Dua risiko terbesar tetap pada akurasi estimasi harga dan keabsahan hak atas mod
 
 ## 15. Roadmap & fase rilis
 
-Fondasi arsitektur MVP dan sandbox slicer telah terbangun di lingkungan development beserta kelulusan benchmark sampel. Sebelum menerima pesanan publik berbayar, proyek menyelesaikan gerbang kalibrasi fisik Bambu Lab P1s, konfigurasi layanan produksi, serta migrasi storage ke Cloudflare R2 (checklist lengkap di `docs/SOFT-LAUNCH-CHECKLIST.md`).
+Proyek dibangun ulang di `Plastix-v1` per milestone M0–M10 (rincian dan urutan di `docs/plans/00-master-plan.md`). Sebelum menerima pesanan publik berbayar, proyek menyelesaikan gerbang kalibrasi fisik Bambu Lab P1s, konfigurasi layanan produksi, migrasi storage ke Cloudflare R2, dan soft launch terbatas lewat allowlist email (checklist soft launch disusun di milestone M10).
 
 ```mermaid
 flowchart LR
-    F0["Fase 0 · Spike & kalibrasi<br/>✓ Sandbox Bambu Studio + benchmark sampel<br/>• Lanjut: 3–5 uji cetak fisik P1s & profil final"]
+    F0["Fase 0 · Fondasi & kalibrasi<br/>• Sandbox Bambu Studio + benchmark sampel<br/>• 3–5 uji cetak fisik P1s & profil final"]
     G1{{"Gerbang akurasi fisik<br/>berat ≤ 5%, waktu ≤ 15%"}}
-    F1["Fase 1 · MVP & soft launch<br/>✓ Web upload/library, checkout, panel admin<br/>• Setup R2 + CORS, Duitku/RajaOngkir/Zoho live<br/>• Tinjau /admin/pricing & foto produk nyata"]
+    F1["Fase 1 · MVP & soft launch<br/>• Web upload/library, checkout, panel admin<br/>• Setup R2 + CORS, Duitku/RajaOngkir/Zoho live<br/>• Tinjau /admin/pricing & foto produk nyata"]
     G2{{"Gerbang operasional<br/>pesanan nyata lancar end-to-end"}}
-    F2["Fase 2 · Penguatan<br/>STEP, auto-repair lanjutan<br/>Jual file digital Saf<br/>Diskon, voucher, B2B<br/>Notifikasi WhatsApp<br/>Kurasi dan ulasan"]
+    F2["Fase 2 · Penguatan<br/>Preview toolpath, STEP, auto-repair lanjutan<br/>Jual file digital Saf<br/>Diskon, voucher, B2B<br/>Notifikasi WhatsApp<br/>Kurasi dan ulasan"]
     F3["Fase 3 · Ekspansi layanan<br/>Kirim job langsung ke printer<br/>Request desain custom<br/>Material khusus<br/>Printer tambahan"]
     F0 --> G1 --> F1 --> G2 --> F2 --> F3
 ```
