@@ -17,6 +17,7 @@ import {
   Vector3,
 } from 'three';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
+import { disposeModel } from '@/lib/dispose-model.ts';
 import { type LoadedModel, loadModel } from '@/lib/load-model.ts';
 import { slotColor } from '@/lib/model-colors.ts';
 import {
@@ -339,14 +340,14 @@ function useSample(): LoadedModel | undefined {
         if (alive) {
           loaded = model;
           setSample(model);
-        } else model.geometry.dispose();
+        } else disposeModel(model);
       })
       .catch(() => {
         // Without the sample the SVG plate simply stays.
       });
     return () => {
       alive = false;
-      loaded?.geometry.dispose();
+      if (loaded) disposeModel(loaded);
     };
   }, []);
   return sample;

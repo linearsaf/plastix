@@ -135,6 +135,20 @@ describe('HomeWorkbench', () => {
     expect(first).toHaveBeenCalled();
   });
 
+  it('frees every part geometry of a multi-colour model when it is replaced', async () => {
+    const multi = loaded('a.3mf', [1, 1, 1], vi.fn(), { slotCount: 3 });
+    loader.loadModel.mockResolvedValueOnce(multi).mockResolvedValueOnce(loaded('b.stl', [2, 2, 2]));
+    const { input } = renderWorkbench();
+    const stage = screen.getByRole('region', { name: 'Pelat cetak' });
+
+    fireEvent.change(input, { target: { files: [new File(['a'], 'a.3mf')] } });
+    await waitFor(() => expect(within(stage).getByText('Pratinjau lokal · a.3mf')).toBeTruthy());
+    fireEvent.change(input, { target: { files: [new File(['b'], 'b.stl')] } });
+    await waitFor(() => expect(within(stage).getByText('Pratinjau lokal · b.stl')).toBeTruthy());
+
+    for (const part of multi.parts) expect(part.geometry.dispose).toHaveBeenCalledTimes(1);
+  });
+
   describe('a second file chosen while the first is still parsing', () => {
     function deferred<T>() {
       let resolve!: (value: T) => void;
@@ -174,6 +188,21 @@ describe('HomeWorkbench', () => {
         'fast.stl dimuat — 20 × 30 × 40 mm. Harga dihitung setelah slicing.',
       );
       expect(fastDispose).not.toHaveBeenCalled();
+    });
+
+    it('frees every part geometry of a stale multi-colour result', async () => {
+      const slow = deferred<unknown>();
+      loader.loadModel.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(fastModel(vi.fn()));
+      const { input } = renderWorkbench();
+      const stage = screen.getByRole('region', { name: 'Pelat cetak' });
+
+      pickTwo(input);
+      await waitFor(() => expect(within(stage).getByText('Pratinjau lokal · fast.stl')).toBeTruthy());
+      const stale = loaded('slow.3mf', [1, 2, 3], vi.fn(), { slotCount: 3 });
+      slow.resolve(stale);
+
+      await waitFor(() => expect(stale.parts[0]?.geometry.dispose).toHaveBeenCalledTimes(1));
+      for (const part of stale.parts) expect(part.geometry.dispose).toHaveBeenCalledTimes(1);
     });
 
     it('ignores a stale error from the slow first load', async () => {

@@ -3,6 +3,7 @@
 import { type ChangeEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { PlateStage } from '@/components/stage/plate-stage.tsx';
 import type { DemoMaterial, DemoPreset } from '@/lib/demo-quote.ts';
+import { disposeModel } from '@/lib/dispose-model.ts';
 import type { LoadedModel, LoadPhase, ModelLoadErrorCode } from '@/lib/load-model.ts';
 import { createSlotChoices, pickColor, slotsFor, switchMaterial } from '@/lib/model-colors.ts';
 import type { ModelErrorInfo, ModelLoading } from '@/lib/model-state.ts';
@@ -59,7 +60,7 @@ export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
   );
 
   // Free the GPU-side copy of a model once another replaces it (or the page goes away).
-  useEffect(() => () => model?.geometry.dispose(), [model]);
+  useEffect(() => () => model && disposeModel(model), [model]);
 
   function chooseFile() {
     fileInput.current?.click();
@@ -86,7 +87,7 @@ export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
         },
       });
       if (!current()) {
-        loaded.geometry.dispose();
+        disposeModel(loaded);
         return;
       }
       setModel(loaded);
