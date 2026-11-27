@@ -1,6 +1,5 @@
 {
   "home": {
-    "title": "Plastix — 3D printing service",
     "header": {
       "homeLink": "Plastix, home",
       "nav": "Main navigation",
@@ -9,7 +8,11 @@
       "track": "Track order",
       "signIn": "Sign in",
       "cart": "Cart",
-      "cartCount": "{count, plural, one {# item} other {# items}}"
+      "cartCount": "{count, plural, one {# item} other {# items}}",
+      "language": "Language",
+      "languageId": "Bahasa Indonesia",
+      "languageEn": "English",
+      "how": "How it works"
     },
     "hero": {
       "title": "Place your model on a <hl>P1S plate.</hl>",
@@ -27,10 +30,22 @@
       },
       "quality": "Print quality",
       "presets": {
-        "detail": { "label": "Detail", "sub": "0.12" },
-        "standar": { "label": "Standard", "sub": "0.20" },
-        "cepat": { "label": "Fast", "sub": "0.24" },
-        "kuat": { "label": "Strong", "sub": "35%" }
+        "detail": {
+          "label": "Detail",
+          "sub": "0.12"
+        },
+        "standar": {
+          "label": "Standard",
+          "sub": "0.20"
+        },
+        "cepat": {
+          "label": "Fast",
+          "sub": "0.24"
+        },
+        "kuat": {
+          "label": "Strong",
+          "sub": "35%"
+        }
       },
       "weight": "Weight",
       "time": "Machine time",
@@ -40,7 +55,7 @@
       "noValue": "not yet",
       "progress": "Slicing progress",
       "sample": "Sample",
-      "sampleStats": "sliced in <num>34 s</num> · <num>6/6</num> checks passed",
+      "sampleStats": "<g>sliced in <num>34 s</num></g> · <g><num>6/6</num> checks passed</g>",
       "modelSize": "{x} × {y} × {z} mm",
       "pendingSlicing": "Weight, time and price for your file come from a real slice, which isn't connected in this preview yet.",
       "chooseFile": "Choose file",
@@ -94,7 +109,7 @@
         "close": "Close colour list",
         "announce": "Slot {slot}: {color}"
       },
-      "singleColorOnly": "{material} prints in one colour, so every part takes slot 1’s colour. Multi-colour (AMS) is for PLA and PETG only.",
+      "singleColorOnly": "{material} prints in one colour, so every part takes the colour of slot {slot}, the slot with the most surface. Multi-colour (AMS) is for PLA and PETG only.",
       "paintSimplified": "This model’s painted colours are too detailed for the preview, so they’re simplified: each original triangle shows its main colour."
     },
     "band": {
@@ -108,6 +123,16 @@
         "toys": "Toys",
         "gifts": "Gifts"
       }
+    },
+    "command": {
+      "title": "Search and jump to a page",
+      "label": "Search pages or categories",
+      "placeholder": "Type to search…",
+      "navigation": "Navigate",
+      "categories": "Library categories",
+      "empty": "No results for “{query}”. Try another word.",
+      "hint": "↑ ↓ to choose · Enter to open · Esc to close",
+      "close": "Close"
     }
   },
   "categories": {
@@ -123,5 +148,10 @@
     "office": "Office & Education",
     "gifts": "Gifts & Seasonal",
     "pets": "Pets"
+  },
+  "meta": {
+    "title": "Plastix — 3D printing service with prices from real slicing",
+    "description": "Upload an STL, 3MF or OBJ and see your model on a Bambu Lab P1S plate. Prices come from real slicing, printed in Indonesia, shipped with J&T.",
+    "ogLocale": "en_US"
   }
 }

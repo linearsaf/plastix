@@ -37,7 +37,10 @@ function loaded(
     geometry,
     sizeMm,
     volumeMm3: sizeMm[0] * sizeMm[1] * sizeMm[2],
-    parts: Array.from({ length: slotCount }, (_, slot) => ({ geometry: { dispose: vi.fn() }, slot })),
+    parts: Array.from({ length: slotCount }, (_, slot) => ({
+      geometry: { dispose: vi.fn(), getAttribute: () => undefined },
+      slot,
+    })),
     slotCount,
     slotColors: slots.slotColors ?? Array.from({ length: slotCount }, () => undefined),
     paintSimplified: false,

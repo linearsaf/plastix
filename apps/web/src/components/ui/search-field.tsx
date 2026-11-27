@@ -8,10 +8,12 @@ import { focusRing, type Tone } from './tone.ts';
 export interface SearchFieldProps {
   /** Prompt shown in the field; also the button's accessible name. */
   placeholder: string;
-  /** Opens the search dialog (wired to Ctrl K in Task 6). */
+  /** Opens the search dialog. */
   onOpen: () => void;
   /** Key cap text; `Ctrl K` by default. */
   shortcut?: string;
+  /** `aria-keyshortcuts` value: set by whoever owns the key listener, so it never promises a dead key. */
+  keyShortcuts?: string;
   tone?: Tone;
   className?: string;
 }
@@ -26,6 +28,7 @@ export function SearchField({
   placeholder,
   onOpen,
   shortcut = 'Ctrl K',
+  keyShortcuts,
   tone = 'paper',
   className,
 }: SearchFieldProps) {
@@ -34,7 +37,7 @@ export function SearchField({
       type="button"
       onClick={onOpen}
       aria-haspopup="dialog"
-      aria-keyshortcuts="Control+K"
+      aria-keyshortcuts={keyShortcuts}
       className={cx(
         'flex h-10 w-full min-w-0 cursor-pointer items-center gap-2.5 border pr-2 pl-3 text-left text-[14px]',
         'transition-[border-color,color] duration-(--duration-fast) ease-out',

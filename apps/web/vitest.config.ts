@@ -11,7 +11,7 @@ export default defineConfig({
   test: {
     server: { deps: { inline: ['next-intl'] } },
     environment: 'jsdom',
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'messages/**/*.test.ts'],
     setupFiles: ['./src/test/setup.ts'],
   },
 });

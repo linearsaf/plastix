@@ -10,4 +10,8 @@ describe('routing', () => {
   it('omits the prefix for the default locale', () => {
     expect(routing.localePrefix).toBe('as-needed');
   });
+
+  it('never detects the locale: / always serves Indonesian', () => {
+    expect(routing.localeDetection).toBe(false);
+  });
 });

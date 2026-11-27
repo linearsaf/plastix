@@ -148,14 +148,48 @@ export function pickColor(
   return { ...choices, wanted, byMaterial: { ...choices.byMaterial, [material]: slots } };
 }
 
-/** The slots the visitor can set: all of them for PLA/PETG, only slot 1 for single-colour materials. */
-export function shownSlots(material: DemoMaterial, slots: readonly string[]): string[] {
-  return isMulticolor(material) ? [...slots] : slots.slice(0, 1);
+/** A part as far as `dominantSlot` needs it: its slot and how many vertices its geometry holds. */
+export interface SizedPart {
+  slot: number;
+  geometry: { getAttribute(name: 'position'): { count: number } | undefined };
 }
 
-/** The colour a part on `slot` prints in: slot 1's for single-colour materials. */
-export function slotColor(material: DemoMaterial, slots: readonly string[], slot: number): DemoFilament {
-  const index = isMulticolor(material) ? slot : 0;
+/** The slot with the most triangles (the lowest on a tie): the colour a single-colour print shows. */
+export function dominantSlot(parts: readonly SizedPart[]): number {
+  const triangles = new Map<number, number>();
+  for (const part of parts) {
+    const count = (part.geometry.getAttribute('position')?.count ?? 0) / 3;
+    triangles.set(part.slot, (triangles.get(part.slot) ?? 0) + count);
+  }
+  let best = 0;
+  let most = -1;
+  for (const [slot, count] of [...triangles].sort(([a], [b]) => a - b)) {
+    if (count > most) {
+      best = slot;
+      most = count;
+    }
+  }
+  return best;
+}
+
+/**
+ * The slots the visitor can set: all of them for PLA/PETG, only the `primary` (dominant) one for
+ * single-colour materials.
+ */
+export function shownSlots(material: DemoMaterial, slots: readonly string[], primary = 0): string[] {
+  if (isMulticolor(material)) return [...slots];
+  const one = slots[primary] ?? slots[0];
+  return one === undefined ? [] : [one];
+}
+
+/** The colour a part on `slot` prints in: the `primary` slot's for single-colour materials. */
+export function slotColor(
+  material: DemoMaterial,
+  slots: readonly string[],
+  slot: number,
+  primary = 0,
+): DemoFilament {
+  const index = isMulticolor(material) ? slot : primary;
   const filament = filamentById(slots[index] ?? '');
   return filament && stock(material).includes(filament) ? filament : first(material);
 }

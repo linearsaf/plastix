@@ -214,7 +214,7 @@ export function ConfiguratorPanel({
           ) : userModel ? (
             <>
               <p className="truncate font-mono text-[12px] text-paper">{userModel.name}</p>
-              <p className="font-mono text-[12px]">
+              <p className="font-mono text-[12px] whitespace-nowrap [word-spacing:-0.3em]">
                 {t('modelSize', { x: counted(0), y: counted(1), z: counted(2) })}
               </p>
               <p className="mt-1">{t('pendingSlicing')}</p>
@@ -224,7 +224,11 @@ export function ConfiguratorPanel({
               <span className="font-semibold text-paper">{t('sample')}</span>
               {' · '}
               {t.rich('sampleStats', {
-                num: (chunks) => <span className="font-mono text-[12px]">{chunks}</span>,
+                // Each unit group stays whole when the line wraps; Fragment Mono's space is a full cell wide.
+                g: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
+                num: (chunks) => (
+                  <span className="font-mono text-[12px] [word-spacing:-0.3em]">{chunks}</span>
+                ),
               })}
             </p>
           )}

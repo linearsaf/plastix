@@ -52,6 +52,7 @@ describe('palette contrast (WCAG)', () => {
     ['ink-soft', 'paper', 4.5],
     ['ink-soft', 'raised', 4.5],
     ['on-dark-soft', 'forest', 4.5],
+    ['on-dark-soft', 'plum', 4.5],
     ['forest', 'paper', 4.5],
     ['chartreuse', 'forest', 4.5],
     ['chartreuse', 'plum', 4.5],

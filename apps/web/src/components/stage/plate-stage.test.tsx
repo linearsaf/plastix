@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import { BufferGeometry } from 'three';
+import { BufferGeometry, Float32BufferAttribute } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LoadedModel } from '@/lib/load-model.ts';
 import en from '../../../messages/en.json';
@@ -195,6 +195,22 @@ describe('PlateStage', () => {
 
     expect(within(stage).getAllByRole('button', { name: /^Slot/ })).toHaveLength(1);
     expect(within(stage).getByText(/ABS dicetak satu warna/)).toBeTruthy();
+  });
+
+  it('prints a single-colour material in the dominant slot’s colour and names that slot', () => {
+    const triangles = (n: number) =>
+      new BufferGeometry().setAttribute('position', new Float32BufferAttribute(new Float32Array(n * 9), 3));
+    const lopsided: LoadedModel = {
+      ...twoPart,
+      parts: [
+        { geometry: triangles(2), slot: 0 },
+        { geometry: triangles(30), slot: 1 },
+      ],
+    };
+    const { stage } = renderStage({ model: lopsided, material: 'abs', slots: ['abs-hitam', 'abs-putih'] });
+
+    expect(within(stage).getByRole('button', { name: 'Slot 2: Putih' })).toBeTruthy();
+    expect(within(stage).getByText(/ABS dicetak satu warna.*slot 2/)).toBeTruthy();
   });
 
   it('notes when painted colours had to be simplified to one per triangle', () => {

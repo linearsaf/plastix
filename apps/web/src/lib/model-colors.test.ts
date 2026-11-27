@@ -3,6 +3,7 @@ import { DEMO_FILAMENTS } from './demo-filaments.ts';
 import {
   createSlotChoices,
   defaultSlots,
+  dominantSlot,
   isMulticolor,
   nearestFilament,
   pickColor,
@@ -62,6 +63,26 @@ describe('model colours', () => {
     const slots = [id('abs', 'Hitam'), id('abs', 'Putih')];
     expect(shownSlots('abs', slots)).toEqual([id('abs', 'Hitam')]);
     expect(slotColor('abs', slots, 1).label).toBe('Hitam');
+  });
+
+  it('prints a single-colour material in the dominant slot’s colour', () => {
+    const slots = [id('abs', 'Hitam'), id('abs', 'Putih')];
+    expect(slotColor('abs', slots, 0, 1).label).toBe('Putih');
+    expect(slotColor('abs', slots, 1, 1).label).toBe('Putih');
+    expect(shownSlots('abs', slots, 1)).toEqual([id('abs', 'Putih')]);
+    // Multi-colour materials ignore it: each part keeps its own slot.
+    expect(slotColor('pla', [id('pla', 'Hijau'), id('pla', 'Putih')], 0, 1).label).toBe('Hijau');
+  });
+
+  it('picks the slot with the most triangles as dominant, the lowest slot on a tie', () => {
+    const part = (slot: number, triangles: number) => ({
+      slot,
+      geometry: { getAttribute: () => ({ count: triangles * 3 }) },
+    });
+    expect(dominantSlot([part(0, 10), part(1, 40), part(2, 5)])).toBe(1);
+    expect(dominantSlot([part(0, 20), part(1, 20)])).toBe(0);
+    expect(dominantSlot([part(0, 3), part(0, 3), part(1, 5)])).toBe(0);
+    expect(dominantSlot([])).toBe(0);
   });
 
   it('remembers each material’s choices, so leaving ABS restores the PLA slots', () => {

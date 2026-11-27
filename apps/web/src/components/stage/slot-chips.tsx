@@ -8,7 +8,7 @@ import { useRovingRadio } from '@/components/ui/use-roving-radio.ts';
 import { cx } from '@/lib/cx.ts';
 import { DEMO_FILAMENTS, type DemoFilament } from '@/lib/demo-filaments.ts';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
-import { shownSlots, slotColor } from '@/lib/model-colors.ts';
+import { isMulticolor, shownSlots, slotColor } from '@/lib/model-colors.ts';
 
 /*
  * The colour list opens right-aligned to its chip, below it (toward the viewer, off the plate, so
@@ -146,6 +146,8 @@ export interface SlotChipsProps {
   material: DemoMaterial;
   /** Colour id per AMS slot (every slot of the model; a single-colour material shows slot 1 only). */
   slots: readonly string[];
+  /** Slot a single-colour material prints in: its chip stands for this slot, not slot 1. */
+  primary?: number;
   onChange: (slot: number, colorId: string) => void;
   /**
    * The row the stage lays flat on the plate's bed (position and perspective are written there by
@@ -161,7 +163,7 @@ export interface SlotChipsProps {
  * the bed in front of the plate's front edge. A chip opens the material's sample colours; picking
  * one recolours that slot's parts at once and is announced politely.
  */
-export function SlotChips({ material, slots, onChange, rowRef, onOpenChange }: SlotChipsProps) {
+export function SlotChips({ material, slots, primary = 0, onChange, rowRef, onOpenChange }: SlotChipsProps) {
   const t = useTranslations('home.stage.slots');
   const ownRow = useRef<HTMLDivElement>(null);
   const row = rowRef ?? ownRow;
@@ -172,7 +174,9 @@ export function SlotChips({ material, slots, onChange, rowRef, onOpenChange }: S
   const [place, setPlace] = useState<CSSProperties>({});
   const [columns, setColumns] = useState(2);
   const [announcement, setAnnouncement] = useState('');
-  const shown = shownSlots(material, slots);
+  const shown = shownSlots(material, slots, primary);
+  // Chip positions are 0-based within `shown`; a single-colour chip stands for the dominant slot.
+  const realSlot = (position: number) => (isMulticolor(material) ? position : primary);
   const code = material.toUpperCase();
   const openSlot = open !== undefined && open < shown.length ? open : undefined;
 
@@ -218,8 +222,8 @@ export function SlotChips({ material, slots, onChange, rowRef, onOpenChange }: S
   function pick(slot: number, colorId: string) {
     const colour = DEMO_FILAMENTS[material].find((c) => c.id === colorId);
     if (!colour) return;
-    onChange(slot, colorId);
-    setAnnouncement(t('announce', { slot: slot + 1, color: colour.label }));
+    onChange(realSlot(slot), colorId);
+    setAnnouncement(t('announce', { slot: realSlot(slot) + 1, color: colour.label }));
   }
 
   const isOpen = openSlot !== undefined;
@@ -264,8 +268,8 @@ export function SlotChips({ material, slots, onChange, rowRef, onOpenChange }: S
             {code}
           </span>
           {shown.map((_, slot) => {
-            const colour = slotColor(material, slots, slot);
-            const name = t('chip', { slot: slot + 1, color: colour.label });
+            const colour = slotColor(material, slots, realSlot(slot), primary);
+            const name = t('chip', { slot: realSlot(slot) + 1, color: colour.label });
             const expanded = openSlot === slot;
             return (
               <button
@@ -308,9 +312,9 @@ export function SlotChips({ material, slots, onChange, rowRef, onOpenChange }: S
       {openSlot !== undefined && (
         <ColorList
           id={listId}
-          slot={openSlot}
+          slot={realSlot(openSlot)}
           material={material}
-          value={slotColor(material, slots, openSlot).id}
+          value={slotColor(material, slots, realSlot(openSlot), primary).id}
           style={place}
           columns={columns}
           onPick={(colorId) => pick(openSlot, colorId)}

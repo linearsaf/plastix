@@ -376,6 +376,8 @@ export interface PlateSceneProps {
   material: DemoMaterial;
   /** Colour id per AMS slot of the model on the plate. */
   slots: readonly string[];
+  /** Slot a single-colour material prints in (the model's dominant one). */
+  primary?: number;
   /** The visitor's model; the sample until there is one. */
   model?: LoadedModel | undefined;
   /** The DOM row of slot chips: the scene lays it on the bed while `chipsLive`. */
@@ -400,6 +402,7 @@ export interface PlateSceneProps {
 export function PlateScene({
   material,
   slots,
+  primary = 0,
   model,
   chipRow,
   chipsLive = false,
@@ -453,7 +456,7 @@ export function PlateScene({
   // Each part in its slot's filament; recolouring is live, the geometry is never re-read.
   const parts = current?.parts.map((part) => ({
     geometry: part.geometry,
-    look: filamentLook(palette, material, slotColor(material, slots, part.slot)),
+    look: filamentLook(palette, material, slotColor(material, slots, part.slot, primary)),
   }));
   const values = current ? (current.sizeMm.map((n) => formatMm(n)) as [string, string, string]) : undefined;
 

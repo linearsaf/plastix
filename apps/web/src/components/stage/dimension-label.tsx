@@ -30,7 +30,7 @@ export function DimensionLabel({ value, placement, valueRef, className }: Dimens
       style={PLACEMENT[placement]}
     >
       <span ref={valueRef}>{value}</span>
-      <span className="text-chartreuse/70"> mm</span>
+      <span className="ml-[0.3em] text-paper/85">mm</span>
     </span>
   );
 }

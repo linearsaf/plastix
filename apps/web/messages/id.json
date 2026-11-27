@@ -1,6 +1,5 @@
 {
   "home": {
-    "title": "Plastix — jasa cetak 3D",
     "header": {
       "homeLink": "Plastix, ke beranda",
       "nav": "Navigasi utama",
@@ -9,7 +8,11 @@
       "track": "Lacak pesanan",
       "signIn": "Masuk",
       "cart": "Keranjang",
-      "cartCount": "{count, plural, other {# barang}}"
+      "cartCount": "{count, plural, other {# barang}}",
+      "language": "Bahasa",
+      "languageId": "Bahasa Indonesia",
+      "languageEn": "English",
+      "how": "Cara kerja"
     },
     "hero": {
       "title": "Taruh modelmu di <hl>pelat P1S.</hl>",
@@ -27,10 +30,22 @@
       },
       "quality": "Kualitas cetak",
       "presets": {
-        "detail": { "label": "Detail", "sub": "0,12" },
-        "standar": { "label": "Standar", "sub": "0,20" },
-        "cepat": { "label": "Cepat", "sub": "0,24" },
-        "kuat": { "label": "Kuat", "sub": "35 %" }
+        "detail": {
+          "label": "Detail",
+          "sub": "0,12"
+        },
+        "standar": {
+          "label": "Standar",
+          "sub": "0,20"
+        },
+        "cepat": {
+          "label": "Cepat",
+          "sub": "0,24"
+        },
+        "kuat": {
+          "label": "Kuat",
+          "sub": "35 %"
+        }
       },
       "weight": "Berat",
       "time": "Waktu mesin",
@@ -40,7 +55,7 @@
       "noValue": "belum ada",
       "progress": "Progres slicing",
       "sample": "Contoh",
-      "sampleStats": "slicing <num>34 dtk</num> · <num>6/6</num> lolos",
+      "sampleStats": "<g>slicing <num>34 dtk</num></g> · <g><num>6/6</num> lolos</g>",
       "modelSize": "{x} × {y} × {z} mm",
       "pendingSlicing": "Berat, waktu, dan harga file kamu keluar dari slicing sungguhan, yang belum tersambung di pratinjau ini.",
       "chooseFile": "Pilih file",
@@ -94,7 +109,7 @@
         "close": "Tutup daftar warna",
         "announce": "Slot {slot}: {color}"
       },
-      "singleColorOnly": "{material} dicetak satu warna, jadi semua bagian memakai warna slot 1. Multi-warna (AMS) hanya untuk PLA dan PETG.",
+      "singleColorOnly": "{material} dicetak satu warna, jadi semua bagian memakai warna slot {slot}, slot dengan permukaan terbanyak. Multi-warna (AMS) hanya untuk PLA dan PETG.",
       "paintSimplified": "Warna painting model ini terlalu rinci untuk pratinjau, jadi disederhanakan: tiap segitiga asli memakai warna terbanyaknya."
     },
     "band": {
@@ -108,6 +123,16 @@
         "toys": "Mainan",
         "gifts": "Hadiah"
       }
+    },
+    "command": {
+      "title": "Cari dan buka halaman",
+      "label": "Cari halaman atau kategori",
+      "placeholder": "Ketik untuk mencari…",
+      "navigation": "Navigasi",
+      "categories": "Kategori library",
+      "empty": "Tidak ada hasil untuk “{query}”. Coba kata lain.",
+      "hint": "↑ ↓ memilih · Enter membuka · Esc menutup",
+      "close": "Tutup"
     }
   },
   "categories": {
@@ -123,5 +148,10 @@
     "office": "Kantor & Pendidikan",
     "gifts": "Hadiah & Musiman",
     "pets": "Hewan Peliharaan"
+  },
+  "meta": {
+    "title": "Plastix — jasa cetak 3D FDM dengan harga dari slicing nyata",
+    "description": "Upload STL, 3MF, atau OBJ dan lihat modelmu di pelat Bambu Lab P1S. Harga dari slicing sungguhan, produksi di Indonesia, kirim J&T.",
+    "ogLocale": "id_ID"
   }
 }

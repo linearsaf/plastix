@@ -9,13 +9,14 @@ import {
   type ReactNode,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import { cx } from '@/lib/cx.ts';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
 import type { LoadedModel } from '@/lib/load-model.ts';
-import { isMulticolor, slotColor } from '@/lib/model-colors.ts';
+import { dominantSlot, isMulticolor, slotColor } from '@/lib/model-colors.ts';
 import {
   checkStates,
   MM_FORMAT,
@@ -195,8 +196,12 @@ export function PlateStage({
   }, [sceneVisible, rx, ry, rz]);
 
   const code = material.toUpperCase();
+  // A single-colour print, and the one-box drawing, take the colour of the slot with most surface.
+  const primary = useMemo(() => (model ? dominantSlot(model.parts) : 0), [model]);
   const notes = [
-    (model?.slotCount ?? 1) > 1 && !isMulticolor(material) && t('singleColorOnly', { material: code }),
+    (model?.slotCount ?? 1) > 1 &&
+      !isMulticolor(material) &&
+      t('singleColorOnly', { material: code, slot: primary + 1 }),
     model?.paintSimplified && t('paintSimplified'),
   ].filter((note): note is string => typeof note === 'string');
 
@@ -275,7 +280,7 @@ export function PlateStage({
             loading && !sceneVisible && 'opacity-40',
           )}
         >
-          <PlateFallback filament={slotColor(material, slots, 0)} model={shown} />
+          <PlateFallback filament={slotColor(material, slots, primary, primary)} model={shown} />
         </div>
 
         {withScene && (
@@ -292,6 +297,7 @@ export function PlateStage({
               <PlateScene
                 material={material}
                 slots={slots}
+                primary={primary}
                 model={model}
                 chipRow={chipRow}
                 chipsLive={sceneVisible}
@@ -307,6 +313,7 @@ export function PlateStage({
         <SlotChips
           material={material}
           slots={slots}
+          primary={primary}
           onChange={onSlotChange}
           rowRef={chipRow}
           onOpenChange={setListOpen}
