@@ -17,7 +17,7 @@ export function billableWeightGrams(parcel: ParcelInput): number {
   assertNonNegative('filamentGrams', parcel.filamentGrams);
   assertNonNegative('packagingGrams', parcel.packagingGrams);
   assertNonNegative('paddingMm', parcel.paddingMm);
-  parcel.sizeMm.forEach((v, i) => assertNonNegative(`sizeMm[${i}]`, v));
+  for (const [i, v] of parcel.sizeMm.entries()) assertNonNegative(`sizeMm[${i}]`, v);
 
   const [x, y, z] = parcel.sizeMm.map((v) => v + 2 * parcel.paddingMm) as [number, number, number];
   const cm3 = (x * y * z) / 1000;
