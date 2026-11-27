@@ -294,9 +294,15 @@ def run_bambu_slice(
         elapsed_ms = int((time.monotonic() - started) * 1000)
 
     if proc.returncode != 0 or not output_3mf.exists():
+        log = f"{stdout}\n{stderr}"
+        error = (
+            "Model tidak muat di area cetak nyata printer (zona larangan atau brim); perlu ditinjau."
+            if "print volume" in log
+            else f"Bambu Studio CLI gagal (exit code {proc.returncode})."
+        )
         return {
             "status": "MANUAL_REVIEW",
-            "error": f"Bambu Studio CLI gagal (exit code {proc.returncode}).",
+            "error": error,
             "diagnostic": (stderr or stdout or "")[-1200:],
             "profile_version": version,
             "elapsed_ms": elapsed_ms,
