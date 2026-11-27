@@ -3,10 +3,19 @@
 import { X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useFormatter, useTranslations } from 'next-intl';
-import { Component, type DragEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  Component,
+  type DragEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { cx } from '@/lib/cx.ts';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
 import type { LoadedModel } from '@/lib/load-model.ts';
+import { isMulticolor, slotColor } from '@/lib/model-colors.ts';
 import {
   checkStates,
   MM_FORMAT,
@@ -14,7 +23,9 @@ import {
   type ModelLoading,
   megabytes,
 } from '@/lib/model-state.ts';
-import { PlateFallback } from './plate-fallback.tsx';
+import { groundMatrix, restingGround, SLOT_ROW_END, viewProjector } from '@/lib/plate-geometry.ts';
+import { PlateFallback, SAMPLE_SIZE_MM, VIEW_H, VIEW_W } from './plate-fallback.tsx';
+import { SlotChips } from './slot-chips.tsx';
 import { StageFrame } from './stage-frame.tsx';
 
 // three.js, R3F and drei load only in the browser, after first paint, in their own chunk.
@@ -25,6 +36,7 @@ const ERROR_KEY = {
   'too-large': 'tooLarge',
   'parse-failed': 'parseFailed',
   'empty-geometry': 'emptyGeometry',
+  'too-many-colors': 'tooManyColors',
 } as const;
 
 /** WebGL2 is what the scene needs; the probe context is released straight away. */
@@ -61,6 +73,12 @@ class SceneBoundary extends Component<{ onError: () => void; children: ReactNode
 
 export interface PlateStageProps {
   material: DemoMaterial;
+  /** Colour id per AMS slot of the model on the plate (the sample has one slot). */
+  slots: readonly string[];
+  /** A slot's colour was picked on the plate. */
+  onSlotChange: (slot: number, colorId: string) => void;
+  /** Loads the multi-colour sample file. */
+  onTryMulticolor?: () => void;
   /** The visitor's model. The sample stand sits on the plate until there is one. */
   model?: LoadedModel | undefined;
   /** A file being read. */
@@ -81,6 +99,9 @@ export interface PlateStageProps {
  */
 export function PlateStage({
   material,
+  slots,
+  onSlotChange,
+  onTryMulticolor,
   model,
   loading,
   error,
@@ -95,7 +116,9 @@ export function PlateStage({
   const [sceneFailed, setSceneFailed] = useState(false);
   const [sceneShown, setSceneShown] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
   const dragDepth = useRef(0);
+  const chipRow = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setWebgl(webglAvailable() ? 'available' : 'unavailable');
@@ -158,8 +181,26 @@ export function PlateStage({
     : t('plateAlt');
   const withScene = webgl === 'available' && !sceneFailed;
   const sceneVisible = withScene && sceneShown;
+  const [rx, ry, rz] = shown?.sizeMm ?? SAMPLE_SIZE_MM;
 
-  const notice = error && (
+  // While the SVG plate shows, it places the chip row; once the canvas shows, the scene does.
+  useLayoutEffect(() => {
+    const row = chipRow.current;
+    if (!row || sceneVisible) return;
+    const [x, y] = viewProjector([rx, ry, rz], VIEW_W, VIEW_H)(SLOT_ROW_END);
+    const { along, out } = restingGround();
+    row.style.left = `${(x / VIEW_W) * 100}%`;
+    row.style.top = `${(y / VIEW_H) * 100}%`;
+    row.style.transform = groundMatrix(along, out);
+  }, [sceneVisible, rx, ry, rz]);
+
+  const code = material.toUpperCase();
+  const notes = [
+    (model?.slotCount ?? 1) > 1 && !isMulticolor(material) && t('singleColorOnly', { material: code }),
+    model?.painted && t('painted'),
+  ].filter((note): note is string => typeof note === 'string');
+
+  const errorNotice = error && (
     <div
       role="alert"
       className="mx-4 mb-3 flex items-start gap-3 border border-coral/70 px-3 py-2.5 text-[13px] leading-5 text-paper sm:mx-6"
@@ -179,12 +220,43 @@ export function PlateStage({
     </div>
   );
 
+  const notice = (
+    <>
+      {errorNotice}
+      {/* Polite, so switching to ABS on a multi-part model says why the chips folded into one. */}
+      <div aria-live="polite" className="mx-4 flex flex-col gap-1.5 not-empty:mb-3 sm:mx-6">
+        {notes.map((note) => (
+          <p key={note} className="flex items-start gap-3 text-[12.5px] leading-5 text-paper/80">
+            <span aria-hidden="true" className="mt-[6px] size-[7px] shrink-0 border border-chartreuse/70" />
+            <span className="min-w-0">{note}</span>
+          </p>
+        ))}
+      </div>
+    </>
+  );
+
+  const tryMulticolor = onTryMulticolor && (
+    <button
+      type="button"
+      onClick={onTryMulticolor}
+      className={cx(
+        'inline-flex min-h-8 cursor-pointer items-center text-[12.5px] font-semibold leading-none text-paper/85 pointer-coarse:min-h-11',
+        'underline decoration-chartreuse/60 underline-offset-4',
+        'transition-[color,text-decoration-color] duration-(--duration-fast) ease-out',
+        'hover:text-paper hover:decoration-chartreuse focus-visible:outline-chartreuse',
+      )}
+    >
+      {t('tryMulticolor')}
+    </button>
+  );
+
   return (
     <StageFrame
       onChooseFile={onChooseFile}
       fileLabel={shown ? t('local', { name: shown.name }) : t('sample')}
       checks={checkStates(shown?.sizeMm)}
       notice={notice}
+      action={tryMulticolor}
       dragging={dragging}
       aria-busy={loading ? true : undefined}
       onDragEnter={handleDragEnter}
@@ -193,7 +265,8 @@ export function PlateStage({
       onDrop={handleDrop}
       className={className}
     >
-      <div className="relative isolate w-full max-w-[680px] lg:w-[min(100cqw,160cqh)]">
+      {/* Above later page content, so a colour list reaching past the plate stays on top. */}
+      <div className="relative isolate z-10 w-full max-w-[680px] lg:w-[min(100cqw,160cqh)]">
         <div
           aria-hidden={sceneVisible ? true : undefined}
           className={cx(
@@ -202,7 +275,7 @@ export function PlateStage({
             loading && !sceneVisible && 'opacity-40',
           )}
         >
-          <PlateFallback material={material} model={shown} />
+          <PlateFallback filament={slotColor(material, slots, 0)} model={shown} />
         </div>
 
         {withScene && (
@@ -218,7 +291,11 @@ export function PlateStage({
             >
               <PlateScene
                 material={material}
+                slots={slots}
                 model={model}
+                chipRow={chipRow}
+                chipsLive={sceneVisible}
+                holdSway={listOpen}
                 formatMm={mm}
                 onReady={() => setSceneShown(true)}
                 onFail={() => setSceneFailed(true)}
@@ -226,6 +303,14 @@ export function PlateStage({
             </div>
           </SceneBoundary>
         )}
+
+        <SlotChips
+          material={material}
+          slots={slots}
+          onChange={onSlotChange}
+          rowRef={chipRow}
+          onOpenChange={setListOpen}
+        />
 
         {loading && (
           <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">

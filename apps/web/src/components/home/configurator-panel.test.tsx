@@ -95,6 +95,21 @@ describe('ConfiguratorPanel', () => {
     expect(priceCell().textContent).toContain(rupiah(demoQuote('tpu', 'standar').priceIdr));
   });
 
+  it('picks the material alone, from PLA, PETG, ABS, ASA and TPU; colours live on the plate', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    const group = screen.getByRole('radiogroup', { name: 'Material' });
+    const radios = Array.from(group.querySelectorAll('[role="radio"]'));
+    expect(radios.map((r) => r.textContent)).toEqual(['PLA', 'PETG', 'ABS', 'ASA', 'TPU']);
+    expect(radios[0]?.getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByText(/hijau|bening|plum/i)).toBeNull();
+
+    await user.click(screen.getByRole('radio', { name: 'ASA' }));
+
+    expect(priceCell().textContent).toContain(rupiah(demoQuote('asa', 'standar').priceIdr));
+  });
+
   it('formats Rupiah the Indonesian way in English too', () => {
     render(<Harness locale="en" />);
 

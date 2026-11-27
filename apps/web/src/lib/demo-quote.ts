@@ -4,7 +4,7 @@
  * shown labelled "Contoh". Real prices come from slicing in M4/M6.
  */
 
-export const DEMO_MATERIALS = ['pla', 'petg', 'abs', 'tpu'] as const;
+export const DEMO_MATERIALS = ['pla', 'petg', 'abs', 'asa', 'tpu'] as const;
 export type DemoMaterial = (typeof DEMO_MATERIALS)[number];
 
 export const DEMO_PRESETS = ['detail', 'standar', 'cepat', 'kuat'] as const;
@@ -20,9 +20,9 @@ const BASE_WEIGHT_G = 41;
 const BASE_TIME_MIN = 138;
 
 /** g/cm³; the base slice is PLA, so weights scale by density relative to PLA. */
-const DENSITY: Record<DemoMaterial, number> = { pla: 1.24, petg: 1.27, abs: 1.04, tpu: 1.21 };
-/** Machine-time factor: slower volumetric flow for PETG/ABS, much slower for flexible TPU. */
-const MATERIAL_SPEED: Record<DemoMaterial, number> = { pla: 1.0, petg: 1.15, abs: 1.05, tpu: 1.8 };
+const DENSITY: Record<DemoMaterial, number> = { pla: 1.24, petg: 1.27, abs: 1.04, asa: 1.07, tpu: 1.21 };
+/** Machine-time factor: slower volumetric flow for PETG/ABS/ASA, much slower for flexible TPU. */
+const MATERIAL_SPEED: Record<DemoMaterial, number> = { pla: 1.0, petg: 1.15, abs: 1.05, asa: 1.05, tpu: 1.8 };
 /** Only Kuat (35 % infill) adds filament; layer height alone barely changes weight. */
 const PRESET_WEIGHT: Record<DemoPreset, number> = { detail: 1.0, standar: 1.0, cepat: 1.0, kuat: 1.32 };
 const PRESET_TIME: Record<DemoPreset, number> = { detail: 1.55, standar: 1.0, cepat: 0.82, kuat: 1.3 };

@@ -319,3 +319,40 @@ export const FIT_MARGIN = 1 / 0.9;
 export function fitScale(frame: Frame, width: number, height: number): number {
   return Math.min(width / (2 * frame.halfWidth), height / (2 * frame.halfHeight)) / FIT_MARGIN;
 }
+
+/** Plate points → pixels in a `width` × `height` view framed like the stage (what the SVG plate draws). */
+export function viewProjector(sizeMm: Vec3 | undefined, width: number, height: number) {
+  const frame = stageFrame(sizeMm);
+  const scale = fitScale(frame, width, height);
+  return (p: Vec3): [x: number, y: number] => {
+    const [u, v] = toCamera(p);
+    return [width / 2 + (u - frame.u) * scale, height / 2 - (v - frame.v) * scale];
+  };
+}
+
+/*
+ * The AMS slot chips sit where Bambu Studio puts them: on the bed just in front of the plate's
+ * front edge, their row ending near the front-right corner, laid flat in the plate's perspective.
+ */
+
+/** Right end of the chip row: in front of the label strip, short of the corner; the row grows left. */
+export const SLOT_ROW_END: Vec3 = [226, stripY - 4, 0];
+
+/**
+ * A CSS `matrix()` that lays screen-sized content flat on the bed: its x along the plate's +x,
+ * its y toward the viewer (−y), both given as screen-pixel vectors. Normalised to an average scale
+ * of 1, so the chips keep their pixel size (and touch targets) whatever the plate's zoom.
+ */
+export function groundMatrix(along: readonly [number, number], out: readonly [number, number]): string {
+  const scale = (Math.hypot(...along) + Math.hypot(...out)) / 2 || 1;
+  const f = (n: number) => (n / scale).toFixed(4);
+  return `matrix(${f(along[0])}, ${f(along[1])}, ${f(out[0])}, ${f(out[1])}, 0, 0)`;
+}
+
+/** The bed's screen directions at rest (no turn): the fallback plate's perspective. */
+export function restingGround(): { along: [number, number]; out: [number, number] } {
+  const [u0, v0] = toCamera([0, 0, 0]);
+  const [ux, vx] = toCamera([1, 0, 0]);
+  const [uy, vy] = toCamera([0, -1, 0]);
+  return { along: [ux - u0, -(vx - v0)], out: [uy - u0, -(vy - v0)] };
+}

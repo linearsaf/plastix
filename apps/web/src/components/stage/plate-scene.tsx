@@ -18,18 +18,21 @@ import {
 } from 'three';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
 import { type LoadedModel, loadModel } from '@/lib/load-model.ts';
+import { slotColor } from '@/lib/model-colors.ts';
 import {
   CAMERA_BASIS,
   CAMERA_COS,
   CAMERA_SIN,
   FIT_MARGIN,
   type Frame,
+  groundMatrix,
   MARGIN,
   PLATE_CENTER,
   PLATE_MM,
   PLATE_OUTLINE,
   PLATE_THICKNESS_MM,
   PRINTABLE,
+  SLOT_ROW_END,
   stageFrame,
   type Vec2,
   type Vec3,
@@ -38,7 +41,7 @@ import { easeOut, sceneMotion } from '@/lib/stage-motion.ts';
 import { useReducedMotion } from '@/lib/use-motion.ts';
 import { DimensionLabels, DimensionOverlay, type LabelSlot } from './dimension-overlay.tsx';
 import { ModelMesh } from './model-mesh.tsx';
-import { readPalette, type ScenePalette } from './scene-palette.ts';
+import { filamentLook, readPalette, type ScenePalette } from './scene-palette.ts';
 
 const SAMPLE_URL = '/samples/stand-hp-meja.stl';
 const SAMPLE_NAME = 'stand-hp-meja.stl';
@@ -281,6 +284,48 @@ function Turntable({
   return <group ref={group}>{children}</group>;
 }
 
+const rowOrigin = new Vector3();
+const rowAlong = new Vector3();
+const rowOut = new Vector3();
+
+/**
+ * Keeps the DOM row of AMS slot chips lying on the bed in front of the plate's front edge: every
+ * frame it projects the row's anchor and the bed's two directions through the camera, so the row
+ * turns with the sway and the visitor's drag, and follows every refit and resize.
+ */
+function SlotRowAnchor({ row, live }: { row: { current: HTMLElement | null }; live: boolean }) {
+  const anchor = useRef<Object3D>(null);
+  const invalidate = useThree((s) => s.invalidate);
+  const last = useRef('');
+
+  useEffect(() => {
+    last.current = '';
+    if (live) invalidate();
+  }, [live, invalidate]);
+
+  useFrame(({ camera, size }) => {
+    const element = row.current;
+    const point = anchor.current;
+    if (!live || !element || !point) return;
+    point.updateWorldMatrix(true, false);
+    const toScreen = (v: Vector3): [number, number] => {
+      v.applyMatrix4(point.matrixWorld).project(camera);
+      return [((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height];
+    };
+    const [x, y] = toScreen(rowOrigin.set(0, 0, 0));
+    const [ax, ay] = toScreen(rowAlong.set(10, 0, 0));
+    const [ox, oy] = toScreen(rowOut.set(0, -10, 0));
+    const transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) ${groundMatrix([ax - x, ay - y], [ox - x, oy - y])}`;
+    if (transform === last.current) return;
+    last.current = transform;
+    element.style.left = '0px';
+    element.style.top = '0px';
+    element.style.transform = transform;
+  });
+
+  return <object3D ref={anchor} position={[SLOT_ROW_END[0], SLOT_ROW_END[1], SLOT_ROW_END[2]]} />;
+}
+
 /** The sample stand, read from public/ with the same loader a visitor's file goes through. */
 function useSample(): LoadedModel | undefined {
   const [sample, setSample] = useState<LoadedModel>();
@@ -328,8 +373,16 @@ function useOnScreen(target: { current: Element | null }): boolean {
 
 export interface PlateSceneProps {
   material: DemoMaterial;
+  /** Colour id per AMS slot of the model on the plate. */
+  slots: readonly string[];
   /** The visitor's model; the sample until there is one. */
   model?: LoadedModel | undefined;
+  /** The DOM row of slot chips: the scene lays it on the bed while `chipsLive`. */
+  chipRow?: { current: HTMLElement | null };
+  /** The canvas is the visible stage, so the chips follow it (the SVG plate places them otherwise). */
+  chipsLive?: boolean;
+  /** A colour list is open over the plate: keep the plate still under it. */
+  holdSway?: boolean;
   /** Locale number format for the dimension labels (they render outside next-intl's tree). */
   formatMm: (mm: number) => string;
   /** The first framed frame with a model on the plate has been drawn. */
@@ -343,7 +396,17 @@ export interface PlateSceneProps {
  * margin, the model in its filament with chartreuse dimension lines, an orthographic camera from
  * the front-left fitted by drei Bounds, and a slow idle sway. All colours come from the tokens.
  */
-export function PlateScene({ material, model, formatMm, onReady, onFail }: PlateSceneProps) {
+export function PlateScene({
+  material,
+  slots,
+  model,
+  chipRow,
+  chipsLive = false,
+  holdSway = false,
+  formatMm,
+  onReady,
+  onFail,
+}: PlateSceneProps) {
   const [palette] = useState(readPalette);
   const sample = useSample();
   const current = model ?? sample;
@@ -385,8 +448,12 @@ export function PlateScene({ material, model, formatMm, onReady, onFail }: Plate
   }
 
   const userModel = model !== undefined;
-  const look = palette.filament[material];
-  const slots = useRef<LabelSlot[]>([]);
+  const labelSlots = useRef<LabelSlot[]>([]);
+  // Each part in its slot's filament; recolouring is live, the geometry is never re-read.
+  const parts = current?.parts.map((part) => ({
+    geometry: part.geometry,
+    look: filamentLook(palette, material, slotColor(material, slots, part.slot)),
+  }));
   const values = current ? (current.sizeMm.map((n) => formatMm(n)) as [string, string, string]) : undefined;
 
   return (
@@ -424,14 +491,15 @@ export function PlateScene({ material, model, formatMm, onReady, onFail }: Plate
           interpolateFunc={easeOut}
         >
           <Framing frame={frame} onFramed={current ? handleFramed : undefined} />
-          <Turntable idleSway={idleSway} settleDrag={!reducedMotion} turn={turn}>
+          <Turntable idleSway={idleSway && !holdSway} settleDrag={!reducedMotion} turn={turn}>
             <group rotation={SLICER_ROTATION} position={SLICER_POSITION}>
               <Lights palette={palette} />
               <Plate palette={palette} />
-              {current && (
+              {chipRow && <SlotRowAnchor row={chipRow} live={chipsLive} />}
+              {current && parts && (
                 <group key={current.geometry.uuid}>
                   <ModelMesh
-                    parts={[{ geometry: current.geometry, look }]}
+                    parts={parts}
                     heightMm={current.sizeMm[2]}
                     instant={!userModel || reducedMotion}
                     reducedMotion={reducedMotion}
@@ -440,7 +508,7 @@ export function PlateScene({ material, model, formatMm, onReady, onFail }: Plate
                     sizeMm={current.sizeMm}
                     color={palette.dimension}
                     values={values ?? ['', '', '']}
-                    slots={slots}
+                    slots={labelSlots}
                     instant={!userModel || reducedMotion}
                   />
                 </group>
@@ -450,7 +518,12 @@ export function PlateScene({ material, model, formatMm, onReady, onFail }: Plate
         </Bounds>
       </Canvas>
       {current && values && (
-        <DimensionLabels key={current.geometry.uuid} sizeMm={current.sizeMm} values={values} slots={slots} />
+        <DimensionLabels
+          key={current.geometry.uuid}
+          sizeMm={current.sizeMm}
+          values={values}
+          slots={labelSlots}
+        />
       )}
     </div>
   );

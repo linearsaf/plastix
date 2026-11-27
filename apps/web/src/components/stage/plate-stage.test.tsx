@@ -8,18 +8,42 @@ import en from '../../../messages/en.json';
 import id from '../../../messages/id.json';
 import { PlateStage, type PlateStageProps } from './plate-stage.tsx';
 
+const geometry = new BufferGeometry();
 const model: LoadedModel = {
   name: 'braket-rak.stl',
-  geometry: new BufferGeometry(),
+  geometry,
   sizeMm: [120, 40, 18.4],
   volumeMm3: 21_000,
+  parts: [{ geometry, slot: 0 }],
+  slotCount: 1,
+  slotColors: [undefined],
+  painted: false,
+};
+
+/** A two-part model, one part per AMS slot (like kotak-tutup-2-bagian.3mf). */
+const twoPart: LoadedModel = {
+  ...model,
+  name: 'kotak-tutup-2-bagian.3mf',
+  sizeMm: [139.6, 49.6, 30],
+  parts: [
+    { geometry: new BufferGeometry(), slot: 0 },
+    { geometry: new BufferGeometry(), slot: 1 },
+  ],
+  slotCount: 2,
+  slotColors: [undefined, undefined],
 };
 
 function renderStage(props: Partial<PlateStageProps> = {}, locale: 'id' | 'en' = 'id') {
-  const handlers = { onFile: vi.fn(), onChooseFile: vi.fn(), onDismissError: vi.fn() };
+  const handlers = {
+    onFile: vi.fn(),
+    onChooseFile: vi.fn(),
+    onDismissError: vi.fn(),
+    onSlotChange: vi.fn(),
+    onTryMulticolor: vi.fn(),
+  };
   const view = render(
     <NextIntlClientProvider locale={locale} messages={locale === 'id' ? id : en}>
-      <PlateStage material="pla" {...handlers} {...props} />
+      <PlateStage material="pla" slots={['pla-hijau']} {...handlers} {...props} />
     </NextIntlClientProvider>,
   );
   return { ...view, ...handlers, stage: screen.getByRole('region', { name: /pelat cetak|print plate/i }) };
@@ -143,5 +167,55 @@ describe('PlateStage', () => {
 
     const checks = within(stage).getByRole('list', { name: 'Pemeriksaan otomatis' });
     expect(within(checks).getByText('Muat di pelat').parentElement?.textContent).toContain('tidak lolos');
+  });
+
+  it('puts the filament slot chips on the plate edge, over the SVG fallback', async () => {
+    const { stage, onSlotChange } = renderStage();
+    const user = userEvent.setup();
+
+    const chips = within(stage).getByRole('group', { name: 'Warna filamen PLA' });
+    // Laid on the plate: the row is turned and sheared into the plate's perspective.
+    await waitFor(() => expect((chips.parentElement as HTMLElement).style.transform).toMatch(/^matrix\(/));
+    await user.click(within(chips).getByRole('button', { name: 'Slot 1: Hijau' }));
+    await user.click(within(stage).getByRole('radio', { name: 'Hitam' }));
+
+    expect(onSlotChange).toHaveBeenCalledWith(0, 'pla-hitam');
+  });
+
+  it('gives a two-part model two chips for PLA', () => {
+    const { stage } = renderStage({ model: twoPart, slots: ['pla-hijau', 'pla-putih'] });
+
+    expect(within(stage).getByRole('button', { name: 'Slot 1: Hijau' })).toBeTruthy();
+    expect(within(stage).getByRole('button', { name: 'Slot 2: Putih' })).toBeTruthy();
+    expect(within(stage).queryByText(/dicetak satu warna/)).toBeNull();
+  });
+
+  it('prints a multi-part model in one colour for ABS and says so', () => {
+    const { stage } = renderStage({ model: twoPart, material: 'abs', slots: ['abs-putih', 'abs-hitam'] });
+
+    expect(within(stage).getAllByRole('button', { name: /^Slot/ })).toHaveLength(1);
+    expect(within(stage).getByText(/ABS dicetak satu warna/)).toBeTruthy();
+  });
+
+  it('notes that colours painted in the slicer are not shown yet', () => {
+    const { stage } = renderStage({ model: { ...model, painted: true } });
+
+    expect(within(stage).getByText(/dicat/)).toBeTruthy();
+  });
+
+  it('explains a model that needs more than four colours', () => {
+    renderStage({ error: { code: 'too-many-colors', name: 'pelangi.3mf' } });
+
+    expect(screen.getByRole('alert').textContent).toContain('pelangi.3mf');
+    expect(screen.getByRole('alert').textContent).toContain('4');
+  });
+
+  it('offers a multi-colour sample file', async () => {
+    const user = userEvent.setup();
+    const { stage, onTryMulticolor } = renderStage();
+
+    await user.click(within(stage).getByRole('button', { name: 'Coba file contoh multi-warna' }));
+
+    expect(onTryMulticolor).toHaveBeenCalledTimes(1);
   });
 });

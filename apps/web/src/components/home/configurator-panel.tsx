@@ -6,8 +6,6 @@ import { Button } from '@/components/ui/button.tsx';
 import { CellGrid } from '@/components/ui/cell-grid.tsx';
 import { Figure } from '@/components/ui/figure.tsx';
 import { Segmented } from '@/components/ui/segmented.tsx';
-import { SwatchGroup } from '@/components/ui/swatch-group.tsx';
-import type { TileColor } from '@/components/ui/tile.tsx';
 import { cx } from '@/lib/cx.ts';
 import {
   DEMO_MATERIALS,
@@ -25,13 +23,6 @@ export interface UserModel {
   name: string;
   sizeMm: [number, number, number];
 }
-
-export const MATERIAL_COLOR: Record<DemoMaterial, TileColor> = {
-  pla: 'forest',
-  petg: 'paper',
-  abs: 'plum',
-  tpu: 'coral',
-};
 
 /** Prices are in rupiah, so they read the Indonesian way in every locale. */
 const rupiah = new Intl.NumberFormat('id-ID');
@@ -77,7 +68,7 @@ export interface ConfiguratorPanelProps {
 }
 
 /**
- * The forest configurator: material swatches, quality presets, the weight · time · price cells,
+ * The forest configurator: material (colours are picked per AMS slot on the plate), quality presets, the weight · time · price cells,
  * the cobalt slicing bar and "Pilih file". Controlled: `HomeWorkbench` owns the state.
  */
 export function ConfiguratorPanel({
@@ -128,11 +119,7 @@ export function ConfiguratorPanel({
         })
       : t('quoteStatus', { weight: quote.weightG, hours, minutes, price });
 
-  const materials = DEMO_MATERIALS.map((id) => ({
-    id,
-    label: t(`materials.${id}`),
-    color: MATERIAL_COLOR[id],
-  }));
+  const materials = DEMO_MATERIALS.map((id) => ({ id, label: t(`materials.${id}`) }));
   const presets = DEMO_PRESETS.map((id) => ({
     id,
     label: t(`presets.${id}.label`),
@@ -149,7 +136,7 @@ export function ConfiguratorPanel({
   return (
     <section aria-label={t('label')} className={cx('@container min-w-0 bg-forest text-paper', className)}>
       <div className="border-paper/16 border-b px-[18px] py-3.5">
-        <SwatchGroup
+        <Segmented
           tone="dark"
           label={t('material')}
           options={materials}

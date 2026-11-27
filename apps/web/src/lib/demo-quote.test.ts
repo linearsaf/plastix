@@ -18,6 +18,12 @@ describe('demoQuote', () => {
     expect(demoQuote('tpu', 'kuat').timeMin).toBeGreaterThan(demoQuote('pla', 'kuat').timeMin);
   });
 
+  it('prices ASA from its own density and machine time', () => {
+    const asa = demoQuote('asa', 'standar');
+    expect(asa.weightG).toBe(Math.round(41 * (1.07 / 1.24)));
+    expect(asa.timeMin).toBe(Math.round(138 * 1.05));
+  });
+
   it('uses more filament for Kuat (35 % infill) than for Standar', () => {
     expect(demoQuote('pla', 'kuat')).toEqual({ weightG: 54, timeMin: 179, priceIdr: 48000 });
   });

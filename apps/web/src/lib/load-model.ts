@@ -1,12 +1,14 @@
 import { BufferGeometry, Float32BufferAttribute, type Mesh, type Object3D, Vector3 } from 'three';
-import { ThreeMFLoader } from 'three/addons/loaders/3MFLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { MAX_SLOTS } from './demo-filaments.ts';
+import { read3mf } from './read-3mf.ts';
 
 /*
  * Reads a model the visitor dropped on the plate, entirely in the browser: nothing is uploaded.
- * The result is one triangle soup in millimetres, Z up (the slicer's convention), centred on the
- * plate origin in X/Y and resting on Z = 0, with its bounding size and enclosed volume.
+ * The result is a triangle soup in millimetres, Z up (the slicer's convention), centred on the
+ * plate origin in X/Y and resting on Z = 0, with its bounding size and enclosed volume, split into
+ * parts by AMS slot: one slot for STL and OBJ, one per assigned extruder for a slicer's 3MF.
  */
 
 /** 100 MB, the same limit the upload will enforce. */
@@ -15,7 +17,12 @@ export const MAX_MODEL_BYTES = 104_857_600;
 export const MODEL_FORMATS = ['stl', '3mf', 'obj'] as const;
 export type ModelFormat = (typeof MODEL_FORMATS)[number];
 
-export type ModelLoadErrorCode = 'unsupported-format' | 'too-large' | 'parse-failed' | 'empty-geometry';
+export type ModelLoadErrorCode =
+  | 'unsupported-format'
+  | 'too-large'
+  | 'parse-failed'
+  | 'empty-geometry'
+  | 'too-many-colors';
 
 export class ModelLoadError extends Error {
   readonly code: ModelLoadErrorCode;
@@ -27,12 +34,28 @@ export class ModelLoadError extends Error {
   }
 }
 
+/** The triangles printed from one AMS slot. */
+export interface LoadedPart {
+  geometry: BufferGeometry;
+  /** 0-based slot index. */
+  slot: number;
+}
+
 export interface LoadedModel {
   name: string;
+  /** The whole model (every part); the same object as the only part's geometry for one slot. */
   geometry: BufferGeometry;
   /** Bounding size along X, Y, Z in millimetres. */
   sizeMm: [number, number, number];
   volumeMm3: number;
+  /** One part per slot, in slot order. */
+  parts: LoadedPart[];
+  /** Filament colours the model prints with: 1 for STL/OBJ, at most MAX_SLOTS. */
+  slotCount: number;
+  /** The file's own colour per slot (`#rrggbb`), where its slicer project names one. */
+  slotColors: (string | undefined)[];
+  /** The file paints colours per triangle, which the preview does not show (one colour per part). */
+  painted: boolean;
 }
 
 export type LoadPhase = 'read' | 'parse';
@@ -64,15 +87,15 @@ export async function loadModel(file: File, options: LoadModelOptions = {}): Pro
   onProgress?.(READ_SHARE, 'parse');
   if (file.size > YIELD_BEFORE_PARSE_BYTES) await nextPaint();
 
-  let geometry: BufferGeometry;
+  let parsed: Parsed;
   try {
-    geometry = parse(format, data);
+    parsed = parse(format, data);
   } catch (error) {
     if (error instanceof ModelLoadError) throw error;
     throw new ModelLoadError('parse-failed', { cause: error });
   }
 
-  const model = measure(file.name, geometry);
+  const model = measure(file.name, parsed);
   onProgress?.(1, 'parse');
   return model;
 }
@@ -101,27 +124,54 @@ function nextPaint() {
   });
 }
 
-function parse(format: ModelFormat, data: ArrayBuffer | string): BufferGeometry {
+/** Triangle soups per slot (slot order), before measuring. */
+interface Parsed {
+  slots: Float32Array[];
+  slotColors: (string | undefined)[];
+  painted: boolean;
+}
+
+const oneSlot = (positions: Float32Array): Parsed => ({
+  slots: [positions],
+  slotColors: [undefined],
+  painted: false,
+});
+
+function parse(format: ModelFormat, data: ArrayBuffer | string): Parsed {
   switch (format) {
     case 'stl': {
       const parsed = new STLLoader().parse(data as ArrayBuffer);
-      const geometry = positionsOnly([parsed.getAttribute('position')?.array]);
+      const array = parsed.getAttribute('position')?.array;
       parsed.dispose();
-      return geometry;
+      // The loader's own array is used as is when it holds whole triangles (no 100 MB copy).
+      return oneSlot(array instanceof Float32Array && array.length % 9 === 0 ? array : concat([array]));
     }
-    case '3mf': {
-      // The loader returns null when the archive cannot be opened.
-      const group = new ThreeMFLoader().parse(data as ArrayBuffer) as Object3D | null;
-      if (!group) throw new ModelLoadError('parse-failed');
-      return mergeMeshes(group);
-    }
+    case '3mf':
+      return bySlot(read3mf(data as ArrayBuffer));
     case 'obj':
-      return mergeMeshes(new OBJLoader().parse(data as string));
+      return oneSlot(meshPositions(new OBJLoader().parse(data as string)));
   }
 }
 
+/**
+ * Groups a 3MF's volumes by extruder. Slots follow the extruders in the slicer's order, so the
+ * chips read 1, 2, ... as the slicer's filament list does even when extruder 1 is unused.
+ */
+function bySlot({ volumes, filamentColors, painted }: ReturnType<typeof read3mf>): Parsed {
+  const extruders = [...new Set(volumes.map((v) => v.extruder))].sort((a, b) => a - b);
+  if (extruders.length > MAX_SLOTS) throw new ModelLoadError('too-many-colors');
+  if (extruders.length === 0) return oneSlot(new Float32Array());
+  return {
+    slots: extruders.map((extruder) =>
+      concat(volumes.filter((v) => v.extruder === extruder).map((v) => v.positions)),
+    ),
+    slotColors: extruders.map((extruder) => filamentColors[extruder - 1]),
+    painted,
+  };
+}
+
 /** Every mesh under `root`, in world space, as one non-indexed triangle list. */
-function mergeMeshes(root: Object3D): BufferGeometry {
+function meshPositions(root: Object3D): Float32Array {
   root.updateMatrixWorld(true);
   const parts: ArrayLike<number>[] = [];
   root.traverse((object) => {
@@ -133,20 +183,25 @@ function mergeMeshes(root: Object3D): BufferGeometry {
     flat.dispose();
     mesh.geometry.dispose();
   });
-  return positionsOnly(parts);
+  return concat(parts);
 }
 
-/** One position-only geometry from concatenated xyz arrays; normals are recomputed per face. */
-function positionsOnly(arrays: (ArrayLike<number> | undefined)[]): BufferGeometry {
+/** Concatenated xyz arrays, each cut to whole triangles. */
+function concat(arrays: (ArrayLike<number> | undefined)[]): Float32Array {
   const present = arrays.filter((a): a is ArrayLike<number> => a !== undefined);
-  const length = present.reduce((sum, a) => sum + a.length, 0);
-  const positions = new Float32Array(length - (length % 9));
+  const length = present.reduce((sum, a) => sum + a.length - (a.length % 9), 0);
+  const positions = new Float32Array(length);
   let offset = 0;
   for (const array of present) {
-    const take = Math.min(array.length, positions.length - offset);
-    for (let i = 0; i < take; i++) positions[offset + i] = array[i] as number;
+    const take = array.length - (array.length % 9);
+    if (array instanceof Float32Array) positions.set(array.subarray(0, take), offset);
+    else for (let i = 0; i < take; i++) positions[offset + i] = array[i] as number;
     offset += take;
   }
+  return positions;
+}
+
+function geometryOf(positions: Float32Array): BufferGeometry {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
   return geometry;
@@ -154,7 +209,8 @@ function positionsOnly(arrays: (ArrayLike<number> | undefined)[]): BufferGeometr
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
-function measure(name: string, geometry: BufferGeometry): LoadedModel {
+function measure(name: string, { slots, slotColors, painted }: Parsed): LoadedModel {
+  const geometry = geometryOf(slots.length === 1 ? (slots[0] as Float32Array) : concat(slots));
   const position = geometry.getAttribute('position');
   if (position.count < 3) {
     geometry.dispose();
@@ -176,16 +232,31 @@ function measure(name: string, geometry: BufferGeometry): LoadedModel {
 
   // Centre on the plate origin and rest on the bed, as the slicer places a model.
   const center = box.getCenter(new Vector3());
-  geometry.translate(-center.x, -center.y, -box.min.z);
+  const [dx, dy, dz] = [-center.x, -center.y, -box.min.z];
+  geometry.translate(dx, dy, dz);
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
-  geometry.computeVertexNormals();
+
+  // One slot draws the whole geometry; several slots each get their own, moved the same way.
+  const parts: LoadedPart[] =
+    slots.length === 1
+      ? [{ geometry, slot: 0 }]
+      : slots.map((positions, slot) => ({ geometry: geometryOf(positions).translate(dx, dy, dz), slot }));
+  for (const part of parts) {
+    part.geometry.computeVertexNormals();
+    part.geometry.computeBoundingBox();
+    part.geometry.computeBoundingSphere();
+  }
 
   return {
     name,
     geometry,
     sizeMm: [round(size.x), round(size.y), round(size.z)],
     volumeMm3: enclosedVolume(geometry),
+    parts,
+    slotCount: slots.length,
+    slotColors,
+    painted,
   };
 }
 

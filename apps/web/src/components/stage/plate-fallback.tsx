@@ -1,20 +1,19 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import { cx } from '@/lib/cx.ts';
-import type { DemoMaterial } from '@/lib/demo-quote.ts';
+import { DEMO_FILAMENTS, type DemoFilament } from '@/lib/demo-filaments.ts';
+import { shade } from '@/lib/model-colors.ts';
 import { MM_FORMAT } from '@/lib/model-state.ts';
 import {
   dimensions,
-  fitScale,
   GRID_LINES,
   MARGIN,
   PLATE_MM,
   PLATE_OUTLINE,
   PLATE_THICKNESS_MM,
   PRINTABLE,
-  stageFrame,
-  toCamera,
   type Vec2,
   type Vec3,
+  viewProjector,
 } from '@/lib/plate-geometry.ts';
 import { DimensionLabel } from './dimension-label.tsx';
 
@@ -25,22 +24,15 @@ import { DimensionLabel } from './dimension-label.tsx';
  * (stand-hp-meja.stl) traced from the file; with one, that model's bounding box.
  */
 
-const VIEW_W = 640;
-const VIEW_H = 400;
+export const VIEW_W = 640;
+export const VIEW_H = 400;
 
 /** The sample's bounding size, measured from public/samples/stand-hp-meja.stl. */
 export const SAMPLE_SIZE_MM: Vec3 = [70, 80, 77.18];
 
 type Project = (p: Vec3) => [number, number];
 
-function projector(sizeMm: Vec3): Project {
-  const frame = stageFrame(sizeMm);
-  const scale = fitScale(frame, VIEW_W, VIEW_H);
-  return (p) => {
-    const [u, v] = toCamera(p);
-    return [VIEW_W / 2 + (u - frame.u) * scale, VIEW_H / 2 - (v - frame.v) * scale];
-  };
-}
+const projector = (sizeMm: Vec3): Project => viewProjector(sizeMm, VIEW_W, VIEW_H);
 
 const fmt = (n: number) => Math.round(n * 100) / 100;
 
@@ -134,33 +126,17 @@ const PLATE_TONE = {
   rim: alpha('paper', 30),
 };
 
-/** Face shading per filament: top lit, front (-y) mid, left (-x) in shade. */
-const FACES: Record<DemoMaterial, { top: string; front: string; left: string; edge: string }> = {
-  pla: {
-    top: mix('forest', 56, 'chartreuse', 'oklch'),
-    front: mix('forest', 70, 'chartreuse', 'oklch'),
-    left: mix('forest', 84, 'chartreuse', 'oklch'),
-    edge: 'var(--color-chartreuse)',
-  },
-  petg: {
-    top: alpha('paper', 32),
-    front: alpha('paper', 20),
-    left: alpha('paper', 12),
-    edge: alpha('paper', 85),
-  },
-  abs: {
-    top: mix('plum', 52, 'paper'),
-    front: mix('plum', 68, 'paper'),
-    left: mix('plum', 82, 'paper'),
-    edge: 'var(--color-chartreuse)',
-  },
-  tpu: {
-    top: mix('coral', 72, 'paper'),
-    front: 'var(--color-coral)',
-    left: mix('coral', 74, 'plum'),
-    edge: 'var(--color-chartreuse)',
-  },
-};
+/**
+ * Face shading for a filament (its stock colour is data): top lit, front (-y) and left (-x) stepped
+ * down as the 3D scene's light does. A clear filament lets the plate show through.
+ */
+function filamentFaces({ hex, clear }: DemoFilament) {
+  if (clear) {
+    const see = (pct: number) => `color-mix(in srgb, ${hex} ${pct}%, transparent)`;
+    return { top: see(32), front: see(20), left: see(12), edge: alpha('paper', 85) };
+  }
+  return { top: hex, front: shade(hex, 0.86), left: shade(hex, 0.72), edge: 'var(--color-chartreuse)' };
+}
 
 /** The sheet's side walls the camera sees, each toned by which way it faces. */
 function walls(project: Project) {
@@ -188,8 +164,8 @@ const pct = ([x, y]: readonly [number, number]) => ({
 });
 
 export interface PlateFallbackProps {
-  /** Filament the model is drawn in. */
-  material?: DemoMaterial;
+  /** Filament the model is drawn in (slot 1's: the drawing shows the model as one box). */
+  filament?: DemoFilament;
   /** The visitor's model: drawn as its bounding box. The sample stand when omitted. */
   model?: { name: string; sizeMm: readonly [number, number, number] } | undefined;
   /** Sizing from the stage; full width when omitted. The box keeps the drawing's 8:5 ratio. */
@@ -197,12 +173,16 @@ export interface PlateFallbackProps {
 }
 
 /** The P1S plate (Bambu smooth PEI sheet, 256 × 256 mm, 6 mm margin) with the measured model. */
-export function PlateFallback({ material = 'pla', model, className }: PlateFallbackProps) {
+export function PlateFallback({
+  filament = DEMO_FILAMENTS.pla[0] as DemoFilament,
+  model,
+  className,
+}: PlateFallbackProps) {
   const t = useTranslations('home.stage');
   const format = useFormatter();
   const sizeMm: Vec3 = model ? [model.sizeMm[0], model.sizeMm[1], model.sizeMm[2]] : SAMPLE_SIZE_MM;
   const project = projector(sizeMm);
-  const face = FACES[material];
+  const face = filamentFaces(filament);
   const faceTransition = 'transition-[fill,stroke] duration-(--duration-base) ease-out';
   const mm = (n: number) => format.number(n, MM_FORMAT);
 

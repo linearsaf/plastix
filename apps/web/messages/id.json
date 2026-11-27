@@ -17,11 +17,12 @@
     },
     "panel": {
       "label": "Konfigurasi cetak",
-      "material": "Material & warna",
+      "material": "Material",
       "materials": {
-        "pla": "PLA Hijau",
-        "petg": "PETG Bening",
-        "abs": "ABS Plum",
+        "pla": "PLA",
+        "petg": "PETG",
+        "abs": "ABS",
+        "asa": "ASA",
         "tpu": "TPU"
       },
       "quality": "Kualitas cetak",
@@ -56,6 +57,7 @@
       "sample": "Contoh · stand-hp-meja.stl",
       "dropHint": "Tarik STL · 3MF · OBJ ke pelat",
       "dropHintShort": "Pilih file",
+      "tryMulticolor": "Coba file contoh multi-warna",
       "plateAlt": "Pelat Bambu Lab P1S 256 × 256 mm dengan model contoh stand HP meja, 70 × 80 × 77,2 mm",
       "checksLabel": "Pemeriksaan otomatis",
       "checks": {
@@ -81,8 +83,19 @@
         "tooLarge": "{name} berukuran {size} MB, di atas batas 100 MB. Ekspor ulang dengan mesh yang lebih ringan, lalu coba lagi.",
         "parseFailed": "{name} tidak bisa dibaca; filenya mungkin rusak. Ekspor ulang dari aplikasi desainmu, lalu coba lagi.",
         "emptyGeometry": "{name} tidak berisi permukaan yang bisa dicetak. Periksa hasil ekspornya, lalu coba lagi.",
+        "tooManyColors": "{name} memakai lebih dari 4 warna filamen, sedangkan AMS kami memuat 4 slot. Gabungkan beberapa warnanya di slicer, lalu coba lagi.",
         "dismiss": "Tutup pesan"
-      }
+      },
+      "slots": {
+        "label": "Warna filamen {material}",
+        "chip": "Slot {slot}: {color}",
+        "dialog": "Slot {slot} · {material}",
+        "sample": "Warna contoh · stok nyata menyusul",
+        "close": "Tutup daftar warna",
+        "announce": "Slot {slot}: {color}"
+      },
+      "singleColorOnly": "{material} dicetak satu warna, jadi semua bagian memakai warna slot 1. Multi-warna (AMS) hanya untuk PLA dan PETG.",
+      "painted": "Warna yang dicat di slicer belum tampil di pratinjau ini; model tampil dengan warna dasarnya."
     },
     "band": {
       "title": "Belum punya file?",

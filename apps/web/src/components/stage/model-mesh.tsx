@@ -1,8 +1,8 @@
 'use client';
 
 import { Edges } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
-import { useLayoutEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { BufferGeometry, Color, Group, MeshStandardMaterial } from 'three';
 import { PLATE_CENTER } from '@/lib/plate-geometry.ts';
 import { momentAt } from '@/lib/stage-motion.ts';
@@ -14,7 +14,7 @@ const EDGE_TRIANGLE_LIMIT = 150_000;
 /** Faces meeting at a sharper angle than this get a chartreuse edge, as in the sketch. */
 const EDGE_ANGLE = 32;
 
-/** One printable body with its own filament. One part today; Task 5b gives each AMS slot a part. */
+/** The triangles printed from one AMS slot, in that slot's filament. */
 export interface ModelPart {
   geometry: BufferGeometry;
   look: FilamentLook;
@@ -36,6 +36,15 @@ function Part({ geometry, look, appear, instantColor }: PartProps) {
   const material = useRef<MeshStandardMaterial>(null);
   const edges = useRef<EdgeLine | null>(null);
   const triangles = geometry.getAttribute('position').count / 3;
+  const invalidate = useThree((s) => s.invalidate);
+  const tint = look.color.getHex();
+
+  // A new filament changes no three.js prop, so on a demand frameloop (reduced motion, off screen)
+  // ask for the frame that starts the colour easing.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the look is the trigger, not an input.
+  useEffect(() => {
+    invalidate();
+  }, [tint, look.opacity, look.roughness, invalidate]);
 
   // First colour without easing; later swatch changes ease toward the new filament in useFrame.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only the first look is copied.

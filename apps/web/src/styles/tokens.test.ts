@@ -6,6 +6,8 @@ const srcDir = join(import.meta.dirname, '..');
 const css = readFileSync(join(import.meta.dirname, 'globals.css'), 'utf8');
 const HEX = /#[0-9a-f]{3,8}\b/gi;
 const HAS_HEX = /#[0-9a-f]{3,8}\b/i;
+/** The one source file allowed to hold hex colours: the sample filament stock. */
+const FILAMENT_DATA = join(srcDir, 'lib', 'demo-filaments.ts');
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -22,12 +24,13 @@ describe('design tokens', () => {
     );
   });
 
-  it('no hex literals in source files outside globals.css', () => {
+  it('no hex literals in source files outside globals.css, except the filament stock data', () => {
     const files = walk(srcDir).filter(
       (f) => /\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.test(f) && !f.endsWith('.d.ts'),
     );
     const filesWithHex = files.filter((f) => HAS_HEX.test(readFileSync(f, 'utf8')));
-    expect(filesWithHex).toEqual([]);
+    // Filament colours are stock data (later Filament.colorHex from the database), not UI tokens.
+    expect(filesWithHex).toEqual([FILAMENT_DATA]);
   });
 
   it('zeroes animation and transition under prefers-reduced-motion', () => {

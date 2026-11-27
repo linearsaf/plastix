@@ -22,8 +22,10 @@ export interface StageFrameProps extends Omit<HTMLAttributes<HTMLElement>, 'chil
   /** Second label line: what sits on the plate ("Contoh · stand-hp-meja.stl"). */
   fileLabel: string;
   checks: Record<Check, CheckState>;
-  /** A message about the last file (an error), between the plate and the checks. */
+  /** Messages about the model on the plate (an error, colour notes), between the plate and the checks. */
   notice?: ReactNode;
+  /** A secondary action under the drop hint ("Coba file contoh multi-warna"). */
+  action?: ReactNode;
   /** A file is being dragged over the stage. */
   dragging?: boolean;
   className?: string | undefined;
@@ -40,6 +42,7 @@ export function StageFrame({
   fileLabel,
   checks,
   notice,
+  action,
   dragging = false,
   className,
   ...section
@@ -58,7 +61,8 @@ export function StageFrame({
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-[18px]">
+      {/* Phones put the secondary action on its own line under the labels; wider screens under the button. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 px-4 pt-4 sm:px-6 sm:pt-[18px]">
         <div className="flex min-w-0 flex-col gap-1 font-mono text-[12px] leading-[1.45] tracking-[0.04em] text-paper/70">
           {/* Phones get the short label so it sits on one line beside the button. */}
           <p className="md:hidden">{t.rich('printerShort', { hl: highlight })}</p>
@@ -79,6 +83,11 @@ export function StageFrame({
           <span className="md:hidden">{t('dropHintShort')}</span>
           <span className="hidden md:inline">{t('dropHint')}</span>
         </button>
+        {action && (
+          <div className="col-span-2 justify-self-start md:col-span-1 md:col-start-2 md:justify-self-end">
+            {action}
+          </div>
+        )}
       </div>
 
       {/* From lg the stage height is set by the layout, so the plate sizes to both axes (cq units). */}

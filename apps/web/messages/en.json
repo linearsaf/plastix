@@ -17,11 +17,12 @@
     },
     "panel": {
       "label": "Print setup",
-      "material": "Material & colour",
+      "material": "Material",
       "materials": {
-        "pla": "PLA Green",
-        "petg": "PETG Clear",
-        "abs": "ABS Plum",
+        "pla": "PLA",
+        "petg": "PETG",
+        "abs": "ABS",
+        "asa": "ASA",
         "tpu": "TPU"
       },
       "quality": "Print quality",
@@ -56,6 +57,7 @@
       "sample": "Sample · stand-hp-meja.stl",
       "dropHint": "Drag STL · 3MF · OBJ onto the plate",
       "dropHintShort": "Choose file",
+      "tryMulticolor": "Try a multi-colour sample file",
       "plateAlt": "Bambu Lab P1S 256 × 256 mm build plate with the sample desk phone stand, 70 × 80 × 77.2 mm",
       "checksLabel": "Automatic checks",
       "checks": {
@@ -81,8 +83,19 @@
         "tooLarge": "{name} is {size} MB, over the 100 MB limit. Export it again with a lighter mesh, then try again.",
         "parseFailed": "{name} couldn't be read; the file may be damaged. Export it again from your design app, then try again.",
         "emptyGeometry": "{name} has no printable surfaces. Check the export, then try again.",
+        "tooManyColors": "{name} uses more than 4 filament colours, and our AMS holds 4. Merge some of them in your slicer, then try again.",
         "dismiss": "Dismiss message"
-      }
+      },
+      "slots": {
+        "label": "{material} filament colours",
+        "chip": "Slot {slot}: {color}",
+        "dialog": "Slot {slot} · {material}",
+        "sample": "Sample colours · live stock comes later",
+        "close": "Close colour list",
+        "announce": "Slot {slot}: {color}"
+      },
+      "singleColorOnly": "{material} prints in one colour, so every part takes slot 1’s colour. Multi-colour (AMS) is for PLA and PETG only.",
+      "painted": "Colours painted in the slicer don’t show in this preview yet; the model shows in its base colour."
     },
     "band": {
       "title": "No file yet?",
