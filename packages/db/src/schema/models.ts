@@ -113,6 +113,19 @@ export const sliceResults = pgTable(
     supportRequired: boolean('support_required').default(false).notNull(),
     outputStorageKey: text('output_storage_key'),
     slicerWarningsJson: jsonb('slicer_warnings_json').default([]).notNull(),
+    /** One entry per printed part (multi-object 3MF); weight and time above are the sums. */
+    partsJson: jsonb('parts_json')
+      .$type<
+        Array<{
+          partIndex: number;
+          weightG: number;
+          printTimeSeconds: number;
+          layerCount: number;
+          outputStorageKey: string;
+        }>
+      >()
+      .default([])
+      .notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [

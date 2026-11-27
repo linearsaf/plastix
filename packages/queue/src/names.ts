@@ -10,13 +10,16 @@ export const PRIORITY = { upload: 1, preslice: 10 } as const;
 
 export type SliceQueue = Queue<SliceJobData>;
 
-export function createSliceQueue(valkeyUrl: string, options: { prefix?: string } = {}): SliceQueue {
+export function createSliceQueue(
+  valkeyUrl: string,
+  options: { prefix?: string; backoffDelayMs?: number } = {},
+): SliceQueue {
   return new Queue<SliceJobData>(QUEUE_SLICE, {
     connection: connectionFromUrl(valkeyUrl),
     ...(options.prefix && { prefix: options.prefix }),
     defaultJobOptions: {
       attempts: 3,
-      backoff: { type: 'exponential', delay: 5_000 },
+      backoff: { type: 'exponential', delay: options.backoffDelayMs ?? 5_000 },
       removeOnComplete: { age: 3_600, count: 1_000 },
       removeOnFail: { age: 7 * 24 * 3_600 },
     },

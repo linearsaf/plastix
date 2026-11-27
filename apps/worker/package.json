@@ -4,14 +4,22 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "start": "node --env-file-if-exists=../../.env src/index.ts"
   },
   "dependencies": {
+    "@plastix/db": "workspace:*",
     "@plastix/env": "workspace:*",
+    "@plastix/queue": "workspace:*",
+    "@plastix/storage": "workspace:*",
+    "bullmq": "6.7.10",
+    "drizzle-orm": "0.45.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.2",
     "@types/node": "^26.6.11",
+    "testcontainers": "^12.2.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }
