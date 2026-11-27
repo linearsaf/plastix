@@ -148,7 +148,10 @@ export function ConfiguratorPanel({
   );
 
   return (
-    <section aria-label={t('label')} className={cx('@container min-w-0 bg-forest text-paper', className)}>
+    <section
+      aria-label={t('label')}
+      className={cx('@container surface-cobalt min-w-0 text-paper', className)}
+    >
       <div className="border-paper/16 border-b px-[18px] py-3.5">
         <Segmented
           tone="dark"
@@ -207,7 +210,7 @@ export function ConfiguratorPanel({
       >
         <div
           className={cx(
-            'h-full bg-cobalt',
+            'h-full bg-chartreuse',
             bar.motion === 'eased' && 'transition-[width] duration-(--duration-fast) ease-out',
             bar.motion === 'fade' && 'opacity-0 transition-opacity duration-(--duration-base) ease-out',
           )}

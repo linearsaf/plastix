@@ -340,3 +340,9 @@ Daftar untuk Saf. Semua ini sengaja berlabel dan tidak boleh diwarisi sebagai ba
 - **Warna filamen demo**: berlabel "Warna contoh · stok nyata menyusul"; diganti `Filament.colorHex` dari database di M3.
 - **Foto hasil cetak**: belum ada; beranda saat ini tidak punya slot foto. Listing library (M7) membutuhkan foto nyata atau placeholder berlabel "Foto cetak menyusul".
 - **Coral**: saat ini hanya tile kategori, penanda gagal, dan border pesan kesalahan; peran "blok latar sekunder" dari palet Saf belum dipakai di permukaan mana pun.
+
+## Revisi Saf (27 Nov 2026): panel cobalt & panggung netral
+
+- **Panel konfigurasi** memakai permukaan cobalt (`surface-cobalt`). Paper hanya 4,48:1 di atas cobalt, jadi di dalam lingkup ini tinta "paper" dan tinta soft menjadi putih (5,61:1); hierarki lewat ukuran dan ketebalan, bukan transparansi. Segmen terpilih tetap chartreuse dengan teks forest; batang progres slicing chartreuse (cobalt tak terlihat di atas cobalt). Chartreuse di atas cobalt (4,22:1) hanya untuk teks besar (harga 26 px) dan aksen.
+- **Panggung 3D** memakai gradien radial netral (`stage-neutral`: `#757575` → `#4D4D4D`, token `stage-center` / `stage-edge`) agar warna filamen tidak terganggu. Teks kecil di panggung putih (4,61:1 di pusat); angka dimensi chartreuse diberi kapsul forest 85 % (9,7:1).
+- Putih netral kini juga dipakai sebagai tinta di dua permukaan ini (pengecualian terhadap aturan "No Neutral"), selain di token kilap dan bayangan.
