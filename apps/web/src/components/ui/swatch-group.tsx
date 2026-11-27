@@ -3,7 +3,7 @@
 import { useId } from 'react';
 import { cx } from '@/lib/cx.ts';
 import { Tile, type TileColor } from './tile.tsx';
-import { focusRing, type Tone } from './tone.ts';
+import { cellHover, focusRing, type Tone } from './tone.ts';
 import { useRovingRadio } from './use-roving-radio.ts';
 
 export interface SwatchOption<T extends string = string> {
@@ -30,11 +30,11 @@ const caption: Record<Tone, string> = {
 const swatch: Record<Tone, { on: string; off: string }> = {
   paper: {
     on: 'border-forest bg-raised text-forest inset-ring inset-ring-forest',
-    off: 'border-line-strong bg-raised/60 text-forest hover:border-forest/70 hover:bg-raised',
+    off: `border-line-strong bg-raised/60 text-forest ${cellHover.paper}`,
   },
   dark: {
     on: 'border-chartreuse bg-chartreuse/10 text-paper',
-    off: 'border-paper/25 text-paper hover:border-paper/55 hover:bg-paper/5',
+    off: `border-paper/25 text-paper ${cellHover.dark}`,
   },
 };
 

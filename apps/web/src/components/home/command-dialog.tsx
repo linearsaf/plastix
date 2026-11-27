@@ -4,6 +4,7 @@ import { CornerDownLeft, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type KeyboardEvent, type MouseEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Kbd } from '@/components/ui/kbd.tsx';
+import { cellHover } from '@/components/ui/tone.ts';
 import { Link } from '@/i18n/navigation.ts';
 import { CATEGORIES, categoryHref } from '@/lib/categories.ts';
 import { cx } from '@/lib/cx.ts';
@@ -164,7 +165,7 @@ export function CommandDialog({ open, onOpenChange }: CommandDialogProps) {
                       className={cx(
                         'flex h-11 items-center justify-between gap-3 px-4 text-[15px]',
                         'transition-[background-color] duration-(--duration-fast) ease-out',
-                        selected ? 'bg-forest text-paper' : 'text-forest',
+                        selected ? 'bg-forest text-paper' : cx('text-forest', cellHover.paper),
                       )}
                     >
                       <span className="truncate">{item.label}</span>

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from '@/i18n/navigation.ts';
 import { cx } from '@/lib/cx.ts';
 import { Tile, type TileColor } from './tile.tsx';
-import { focusRing, type Tone } from './tone.ts';
+import { cellHover, focusRing, type Tone } from './tone.ts';
 
 export interface ChipProps {
   /** Leading glossy tile in a palette colour (category, filament). */
@@ -20,8 +20,8 @@ const surface: Record<Tone, string> = {
 };
 
 const lift: Record<Tone, string> = {
-  paper: 'hover:-translate-y-px hover:border-forest hover:shadow-pop',
-  dark: 'hover:-translate-y-px hover:border-paper/60 hover:shadow-pop-dark',
+  paper: `hover:-translate-y-px hover:shadow-pop ${cellHover.paper}`,
+  dark: `hover:-translate-y-px hover:shadow-pop-dark ${cellHover.dark}`,
 };
 
 /** Square-cornered label with an optional glossy tile, e.g. a category in the "Belum punya file?" band. */
@@ -32,7 +32,7 @@ export function Chip({ tileColor, href, tone = 'paper', className, children }: C
     surface[tone],
     href &&
       cx(
-        'transition-[translate,box-shadow,border-color] duration-(--duration-fast) ease-out active:translate-y-0',
+        'transition-[translate,box-shadow,border-color,background-color] duration-(--duration-fast) ease-out active:translate-y-0',
         lift[tone],
         focusRing[tone],
       ),

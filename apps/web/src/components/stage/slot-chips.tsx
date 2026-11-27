@@ -3,7 +3,7 @@
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type CSSProperties, type RefObject, useEffect, useId, useRef, useState } from 'react';
-import { focusRing } from '@/components/ui/tone.ts';
+import { cellHover, cellTransition, focusRing } from '@/components/ui/tone.ts';
 import { useRovingRadio } from '@/components/ui/use-roving-radio.ts';
 import { cx } from '@/lib/cx.ts';
 import { DEMO_FILAMENTS, type DemoFilament } from '@/lib/demo-filaments.ts';
@@ -121,10 +121,8 @@ function ColorList({ id, slot, material, value, style, columns, onPick, onClose,
               }}
               className={cx(
                 'flex h-10 min-w-0 cursor-pointer items-center gap-2 border px-2 text-left text-[13px] font-semibold leading-none pointer-coarse:h-11',
-                'transition-[border-color,background-color] duration-(--duration-fast) ease-out',
-                checked
-                  ? 'border-chartreuse bg-chartreuse/10'
-                  : 'border-paper/20 hover:border-paper/55 hover:bg-paper/5',
+                cellTransition,
+                checked ? 'border-chartreuse bg-chartreuse/10' : cx('border-paper/20', cellHover.dark),
                 focusRing.dark,
               )}
             >

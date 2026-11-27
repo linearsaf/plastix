@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 import { cx } from '@/lib/cx.ts';
-import { focusRing, type Tone } from './tone.ts';
+import { cellHover, focusRing, type Tone } from './tone.ts';
 import { useRovingRadio } from './use-roving-radio.ts';
 
 export interface SegmentedOption<T extends string = string> {
@@ -35,13 +35,13 @@ const frame: Record<Tone, string> = {
 const segment: Record<Tone, { on: string; off: string; subOn: string; subOff: string }> = {
   paper: {
     on: 'bg-forest text-paper',
-    off: 'text-forest hover:bg-forest/5',
+    off: `text-forest ${cellHover.paper}`,
     subOn: 'text-paper/75',
     subOff: 'text-ink-soft',
   },
   dark: {
     on: 'bg-chartreuse text-forest',
-    off: 'text-paper hover:bg-paper/5',
+    off: `text-paper ${cellHover.dark}`,
     subOn: 'text-forest/75',
     subOff: 'text-on-dark-soft',
   },
@@ -84,7 +84,7 @@ export function Segmented<T extends string>({
               {...itemProps(option.id)}
               className={cx(
                 'relative flex min-h-12 min-w-0 cursor-pointer flex-col items-center justify-center gap-1 px-2 py-2 text-center',
-                'transition-[background-color,color] duration-(--duration-fast) ease-out focus-visible:z-10',
+                'transition-[background-color,color,box-shadow] duration-(--duration-fast) ease-out focus-visible:z-10',
                 index > 0 && cx('border-l', checked ? 'border-l-transparent' : frame[tone]),
                 checked ? look.on : look.off,
                 focusRing[tone],
