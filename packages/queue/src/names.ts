@@ -42,6 +42,8 @@ export function sliceJobId(data: SliceJobData): string {
 /**
  * Adds a slice job once. If identical work is already waiting as a pre-slice and a customer now
  * asks for it, the waiting job is promoted to the upload priority instead of queueing twice.
+ * A finished or failed job with the same id is replaced, so the work runs again (a completed
+ * slice comes back from the cache; a failed one gets a fresh set of attempts).
  */
 export async function enqueueSlice(queue: SliceQueue, input: SliceJobData): Promise<string> {
   const data = sliceJobData.parse(input);
@@ -50,10 +52,13 @@ export async function enqueueSlice(queue: SliceQueue, input: SliceJobData): Prom
   const existing = await queue.getJob(jobId);
   if (existing) {
     const state = await existing.getState();
-    if (priority < existing.priority && (state === 'waiting' || state === 'prioritized')) {
-      await existing.changePriority({ priority });
+    if (state !== 'completed' && state !== 'failed') {
+      if (priority < existing.priority && (state === 'waiting' || state === 'prioritized')) {
+        await existing.changePriority({ priority });
+      }
+      return jobId;
     }
-    return jobId;
+    await existing.remove();
   }
   await queue.add(QUEUE_SLICE, data, { jobId, priority });
   return jobId;

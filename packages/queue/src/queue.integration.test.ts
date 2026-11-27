@@ -63,6 +63,37 @@ describe.skipIf(!dockerAvailable)('slice queue on Valkey', () => {
     await queue.close();
   });
 
+  it('queues the work again once the earlier job has finished or failed', async () => {
+    const queue = createSliceQueue(url, { prefix: 'rerun', backoffDelayMs: 1 });
+    let fail = true;
+    const worker = new Worker<SliceJobData>(
+      QUEUE_SLICE,
+      async () => {
+        if (fail) throw new Error('sandbox down');
+      },
+      { connection: connectionFromUrl(url), prefix: 'rerun', concurrency: 1 },
+    );
+    const settled = () =>
+      new Promise<string>((done) => {
+        worker.once('completed', () => done('completed'));
+        worker.on('failed', (j) => {
+          if (j && j.attemptsMade >= 3) done('failed');
+        });
+      });
+    const failed = settled();
+    const id = await enqueueSlice(queue, job());
+    expect(await failed).toBe('failed');
+    fail = false;
+    const completed = settled();
+    expect(await enqueueSlice(queue, job())).toBe(id);
+    expect(await completed).toBe('completed');
+    const again = settled();
+    await enqueueSlice(queue, job());
+    expect(await again).toBe('completed');
+    await worker.close();
+    await queue.close();
+  });
+
   it('rejects invalid job data before it reaches Valkey', async () => {
     const queue = createSliceQueue(url, { prefix: 'invalid' });
     await expect(enqueueSlice(queue, job({ scaleFactorBp: 5 }))).rejects.toThrow();
