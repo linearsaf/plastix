@@ -3,7 +3,17 @@
   "globalDependencies": ["tsconfig.base.json"],
   "tasks": {
     "typecheck": { "dependsOn": ["^typecheck"] },
-    "test": { "dependsOn": ["^typecheck"], "outputs": [] },
+    "test": {
+      "dependsOn": ["^typecheck"],
+      "outputs": [],
+      "passThroughEnv": [
+        "REQUIRE_DOCKER",
+        "DOCKER_HOST",
+        "DOCKER_TLS_VERIFY",
+        "DOCKER_CERT_PATH",
+        "TESTCONTAINERS_*"
+      ]
+    },
     "build": { "dependsOn": ["^typecheck"], "outputs": [".next/**", "!.next/cache/**"] },
     "dev": { "cache": false, "persistent": true }
   }

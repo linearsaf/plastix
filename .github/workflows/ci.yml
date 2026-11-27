@@ -15,6 +15,10 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Testcontainers suites fail instead of skipping when Docker is missing.
+      REQUIRE_DOCKER: '1'
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -27,3 +31,49 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: services/slicer-sandbox
+          tags: plastix-slicer-sandbox
+          load: true
+          cache-from: type=gha,scope=slicer-sandbox
+          cache-to: type=gha,mode=max,scope=slicer-sandbox
+      - name: pytest in the hardened sandbox
+        run: >-
+          docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL
+          --security-opt no-new-privileges --pids-limit 256 --memory 3g
+          plastix-slicer-sandbox pytest -q
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: start sandbox (same hardening as compose)
+        run: |
+          mkdir -p .slicer-jobs .slicer-ipc && chmod 777 .slicer-jobs .slicer-ipc
+          docker run -d --name slicer --network none --read-only --tmpfs /tmp --cap-drop ALL             --security-opt no-new-privileges --pids-limit 256 --memory 3g -e SLICER_IPC_SOCKET_MODE=666             -v "$PWD/.slicer-jobs:/var/slicer-jobs" -v "$PWD/.slicer-ipc:/run/slicer-ipc" plastix-slicer-sandbox
+          for i in $(seq 30); do [ -S .slicer-ipc/slicer.sock ] && break; sleep 1; done
+      - name: contract over unix socket
+        env:
+          REQUIRE_SLICER: '1'
+          SLICER_TRANSPORT: socket
+          SLICER_SOCKET_PATH: ${{ github.workspace }}/.slicer-ipc/slicer.sock
+          SLICER_JOBS_HOST_DIR: ${{ github.workspace }}/.slicer-jobs
+        run: pnpm --filter @plastix/worker exec vitest run src/slicer/contract.integration.test.ts
+      - name: contract over docker exec
+        env:
+          REQUIRE_SLICER: '1'
+          SLICER_TRANSPORT: docker-exec
+          SLICER_CONTAINER: slicer
+          SLICER_JOBS_HOST_DIR: ${{ github.workspace }}/.slicer-jobs
+        run: pnpm --filter @plastix/worker exec vitest run src/slicer/contract.integration.test.ts
+      - name: compose guard
+        run: node scripts/check-compose.mjs

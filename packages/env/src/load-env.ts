@@ -6,13 +6,16 @@ export class EnvError extends Error {
   readonly issues: ReadonlyArray<EnvIssue>;
 
   constructor(issues: ReadonlyArray<EnvIssue>) {
-    super(`Konfigurasi env tidak valid:\n${issues.map((i) => `- ${i.key}: ${i.message}`).join('\n')}`);
+    const byKey = new Map<string, string[]>();
+    for (const { key, message } of issues) byKey.set(key, [...(byKey.get(key) ?? []), message]);
+    const lines = [...byKey].map(([key, messages]) => `- ${key}: ${messages.join('; ')}`);
+    super(`Konfigurasi env tidak valid:\n${lines.join('\n')}`);
     this.name = 'EnvError';
     this.issues = issues;
   }
 }
 
-export function loadEnv<S extends z.ZodObject>(
+export function loadEnv<S extends z.ZodType>(
   schema: S,
   source: Record<string, string | undefined> = process.env,
 ): z.output<S> {

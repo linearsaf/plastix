@@ -3,8 +3,12 @@ packages:
   - packages/*
 engineStrict: true
 minimumReleaseAgeExclude:
-  - '@types/node@26.6.11'
   - lucide-react@1.81.0
 allowBuilds:
   '@parcel/watcher': false
   '@swc/core': false
+  cpu-features: false
+  esbuild: false
+  msgpackr-extract: false
+  protobufjs: false
+  ssh2: false

@@ -25,7 +25,9 @@ __pycache__/
 .pytest_cache/
 
 # Local storage & scratch
-storage/
+/storage/
+.slicer-jobs/
+.slicer-ipc/
 tmp/
 next-env.d.ts
 

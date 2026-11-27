@@ -53,6 +53,7 @@ packages/core       pricing, shipping weight, order state machine, ETA, calibrat
 packages/duitku     signature, callback verify, IP allowlist, client (inquiry, status, payment methods)
 packages/db         Drizzle schema, migrations, seed
 packages/storage    driver fs | s3 (R2) + migrate-r2 (SHA-256)
+packages/queue      nama antrean, prioritas, skema job slice, cache key (dipakai web + worker)
 services/slicer-sandbox  Ubuntu 24.04 + Bambu Studio AppImage + Python mesh checks
 infra/              compose prod, nginx, r2/cors.json
 docs/               PRD, DESIGN.md, plans/, adr/
