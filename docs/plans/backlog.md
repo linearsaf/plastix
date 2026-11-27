@@ -10,11 +10,6 @@ Sumber: review per task + review akhir M0 (PR #1).
 - Buktikan `next build` lolos typecheck dengan TypeScript 7 (CLI `tsc`), lalu tambahkan sumber + versi di ADR 0005 (Context7: Next.js v16.4.5, `experimental.useTypeScriptCli`).
 - `docs/plans/00-master-plan.md`: pohon folder masih menaruh PRD di `docs/` — PRD ada di root.
 
-## M4 — pipeline slicing
-
-- CI guard compose (bersama penambahan `slicer-sandbox`): `docker compose config` harus gagal tanpa env dengan pesan `isi … di .env`, dan dengan env dummy setiap port ter-publish ber-`host_ip: 127.0.0.1`.
-- Healthcheck Meilisearch belum punya `start_period` (bisa juga di M10).
-
 ## M5 — kerangka app
 
 - Muat `.env` root untuk Next.js (dari `apps/web` Next hanya membaca `.env` di folder app): `loadEnvConfig(repoRoot)` dari `@next/env` di `next.config.ts`. Script Node memakai `--env-file-if-exists=../../.env` (sudah di `@plastix/db`).

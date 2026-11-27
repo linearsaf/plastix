@@ -49,6 +49,34 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 20s
+
+  # Bambu Studio CLI without network (ADR 0001). The worker reaches it through the unix socket in
+  # SLICER_IPC_HOST_DIR (Linux) or `docker exec -i ... --stdin` (Windows dev); jobs share SLICER_JOBS_HOST_DIR.
+  slicer-sandbox:
+    build: ./services/slicer-sandbox
+    image: plastix-slicer-sandbox
+    restart: unless-stopped
+    network_mode: none
+    user: '10001:10001'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    pids_limit: 256
+    mem_limit: 3g
+    cpus: 2
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    environment:
+      SLICER_IPC_SOCKET_MODE: ${SLICER_IPC_SOCKET_MODE:-660}
+    volumes:
+      - ${SLICER_JOBS_HOST_DIR:-./.slicer-jobs}:/var/slicer-jobs
+      - ${SLICER_IPC_HOST_DIR:-./.slicer-ipc}:/run/slicer-ipc
+    healthcheck:
+      test: ['CMD', 'python3', '/app/runner.py', '--health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   pg_data:

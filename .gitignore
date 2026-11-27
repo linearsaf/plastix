@@ -26,6 +26,8 @@ __pycache__/
 
 # Local storage & scratch
 /storage/
+.slicer-jobs/
+.slicer-ipc/
 tmp/
 next-env.d.ts
 

@@ -87,7 +87,8 @@ def serve() -> None:
     path.unlink(missing_ok=True)
     server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     server.bind(str(path))
-    os.chmod(path, 0o660)
+    # 660 when the worker shares gid 10001 (prod); 666 when it runs as another host user (CI).
+    os.chmod(path, int(os.environ.get("SLICER_IPC_SOCKET_MODE", "660"), 8))
     server.listen(16)
     print(f"[slicer-sandbox] listening on {path}", flush=True)
     while True:
@@ -96,6 +97,8 @@ def serve() -> None:
 
 
 def main(argv: list[str]) -> int:
+    # Job outputs must stay writable for the worker, which cleans the job dir as another user.
+    os.umask(0)
     if "--serve" in argv:
         serve()
         return 0

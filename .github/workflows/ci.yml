@@ -31,3 +31,24 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: services/slicer-sandbox
+          tags: plastix-slicer-sandbox
+          load: true
+          cache-from: type=gha,scope=slicer-sandbox
+          cache-to: type=gha,mode=max,scope=slicer-sandbox
+      - name: pytest in the hardened sandbox
+        run: >-
+          docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL
+          --security-opt no-new-privileges --pids-limit 256 --memory 3g
+          plastix-slicer-sandbox pytest -q
+      - name: compose guard
+        run: node scripts/check-compose.mjs
