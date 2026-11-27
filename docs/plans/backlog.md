@@ -49,3 +49,4 @@ Sumber: review per task + review akhir M0 (PR #1).
 ## M6 — workspace upload (dari review M1)
 
 - Parse model di Web Worker (STL/3MF/OBJ hingga 100 MB) supaya UI tidak membeku; di M1 parsing masih di main thread dengan satu yield sebelum parse.
+- Verifikasi konvensi pembelahan segitiga painting (sisi khusus & urutan anak) dengan 3MF nyata yang memakai kuas lingkaran; tambahkan batas kumulatif ukuran entri zip.
