@@ -10,10 +10,12 @@ Sumber: review per task + review akhir M0 (PR #1).
 - Buktikan `next build` lolos typecheck dengan TypeScript 7 (CLI `tsc`), lalu tambahkan sumber + versi di ADR 0005 (Context7: Next.js v16.4.5, `experimental.useTypeScriptCli`).
 - `docs/plans/00-master-plan.md`: pohon folder masih menaruh PRD di `docs/` — PRD ada di root.
 
-## M4 — pipeline slicing
+## M6 — dari M4 (pipeline slicing)
 
-- CI guard compose (bersama penambahan `slicer-sandbox`): `docker compose config` harus gagal tanpa env dengan pesan `isi … di .env`, dan dengan env dummy setiap port ter-publish ber-`host_ip: 127.0.0.1`.
-- Healthcheck Meilisearch belum punya `start_period` (bisa juga di M10).
+- SSE progres slicing: route web mengikuti job `slice-…` (`QueueEvents` `progress`/`completed`), fase `download → analyze → upload → done` dari `apps/worker/src/slice/progress.ts`.
+- Multi-warna AMS (≤ 4 slot) di kontrak sandbox: beberapa `--load-filaments`, berat per slot, prime tower; saat ini satu filamen per slice.
+- Preview GLB dari sandbox (`preview_storage_key`), bila preview klien tidak cukup.
+- Pemeriksaan dimensi memakai area cetak nyata dari profil mesin (`printable_area`, `bed_exclude_area`, `printable_height`, brim) supaya part 240–250 mm mendapat saran skala, bukan review manual (ADR 0006).
 
 ## M5 — kerangka app
 
