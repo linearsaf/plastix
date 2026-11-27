@@ -154,6 +154,23 @@ Keputusan Saf (27 Nov): material dan warna dipilih terpisah (satu material punya
 - [ ] **Step 4:** test PASS; `pnpm check` + build hijau; dev: muat `stand-hp-meja.stl`, `kotak-tutup-2-bagian.3mf`, dan dari `.tmp/` (`MiniDragon_2Colors_90cm.3mf`, `b-flexilizardcolored3mf.3mf`, `Cat - Fluffy Tails.stl`) → bagian & slot benar; `shot` 1440×900 dan 390×844 ke `.impeccable/review/m1-home-t5b`.
 - [ ] **Step 5: Commit** `feat(web): separate material and colour, AMS colour slots on the plate`.
 
+### Task 5c: Warna painting per segitiga (3MF Bambu/Prusa)
+
+Keputusan Saf (27 Nov): pratinjau menampilkan model multi-warna yang diwarnai lewat *painting* (atribut `paint_color` per segitiga di 3MF Bambu Studio / `slic3rpe:mmu_segmentation` di PrusaSlicer), cara paling umum model multi-warna di MakerWorld. Contoh uji lokal: `.tmp/MiniDragon_2Colors_90cm.3mf`, `.tmp/b-flexilizardcolored3mf.3mf` (tidak pernah di-commit).
+
+**Files:** Create `apps/web/src/lib/paint-segmentation.ts` (+ test); Modify `read-3mf.ts`, `load-model.ts`, messages (hapus/ubah catatan "warna painting tidak ditampilkan").
+
+**Interfaces:**
+- `decodePaint(code: string): PaintNode` — dekode string hex serialisasi `TriangleSelector` (format PrusaSlicer/Bambu: nibble status + pembagian rekursif) menjadi pohon pembagian; `splitTriangle(tri, node): { positions: number[]; state: number }[]` menghasilkan sub-segitiga dengan status (0 = ekstruder default bagian/objek, n = ekstruder n).
+- `read-3mf` mengelompokkan segitiga (hasil pecahan) per ekstruder → `parts` per slot (maks. 4; > 4 → `too-many-colors`), memakai `filament_colour` untuk warna awal seperti Task 5b.
+- Batas sumber daya (dari review 5b): lewati entri zip yang `originalSize` > 512 MB, anggaran total segitiga hasil pecahan ≤ 5 juta → bila lewat, jatuh ke warna mayoritas per segitiga + catatan.
+
+- [ ] **Step 1: Test gagal** — dekode string uji kecil (segitiga utuh status 1; segitiga terbagi 4 dengan status campuran) → jumlah & status sub-segitiga benar; 3MF sintetis kecil dengan `paint_color` → `slotCount 2`; anggaran terlampaui → fallback mayoritas.
+- [ ] **Step 2:** jalankan → FAIL.
+- [ ] **Step 3: Implementasi** — rujuk sumber PrusaSlicer `TriangleSelector::deserialize` (format terbuka, AGPL — tulis ulang dari spesifikasi, jangan salin kode).
+- [ ] **Step 4:** test PASS; `pnpm check` + build; dev: MiniDragon tampil 2 warna, kadal sesuai warnanya; `shot` ke `.impeccable/review/m1-home-t5c`.
+- [ ] **Step 5: Commit** `feat(web): show painted multi-colour 3MF models on the plate`.
+
 ### Task 6: Interaksi & polish — Ctrl K, hover/focus, reveal, metadata, EN
 
 **Files:**
