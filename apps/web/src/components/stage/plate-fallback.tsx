@@ -281,7 +281,7 @@ export function PlateFallback({
         />
         <polygon points={shadow} style={{ fill: alpha('plum', 55) }} />
 
-        <g strokeWidth={1.2} strokeLinejoin="round">
+        <g strokeWidth={0.7} strokeLinejoin="round">
           {parts.map((part) => (
             <g key={part.top} className={faceTransition} style={{ stroke: face.edge }}>
               <polygon points={part.left} className={faceTransition} style={{ fill: face.left }} />

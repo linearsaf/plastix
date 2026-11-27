@@ -31,12 +31,15 @@ describe('mobile menu', () => {
     expect(button.getAttribute('aria-expanded')).toBe('true');
     const menu = screen.getByRole('navigation', { name: 'Menu navigasi' });
     const links = within(menu).getAllByRole('link');
-    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+    expect(links.slice(0, 3).map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Library', '/library'],
       ['Lacak pesanan', '/lacak'],
       ['Masuk', '/masuk'],
     ]);
     expect(document.activeElement).toBe(links[0]);
+
+    // Below sm the language switch is folded into the menu.
+    expect(within(menu).getByRole('group', { name: 'Bahasa' })).toBeTruthy();
 
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('navigation', { name: 'Menu navigasi' })).toBeNull();

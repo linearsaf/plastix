@@ -87,7 +87,7 @@ function Part({ geometry, look, appear, instantColor }: PartProps) {
             edges.current = line;
           }}
           threshold={EDGE_ANGLE}
-          lineWidth={1.2}
+          lineWidth={0.7}
           transparent
           depthWrite={false}
           renderOrder={3}

@@ -136,7 +136,10 @@ export function SiteHeader() {
             <Link href="/masuk" className={`hidden sm:inline-flex ${navLink}`}>
               {t('signIn')}
             </Link>
-            <LocaleSwitch className="-mx-1.5" />
+            {/* Below sm the language switch lives in the menu, so the bar keeps its gutter. */}
+            <div className="hidden sm:block">
+              <LocaleSwitch className="-mx-1.5" />
+            </div>
             <Link
               href="/keranjang"
               className="gloss inline-flex h-10 items-center gap-2 bg-forest pr-2 pl-3 text-[14.5px] font-semibold leading-none text-paper transition-[translate,box-shadow] duration-(--duration-fast) ease-out hover:-translate-y-px hover:shadow-pop active:translate-y-0 sm:pl-3.5"
@@ -159,7 +162,7 @@ export function SiteHeader() {
           ref={menuPanel}
           id={menuId}
           aria-label={t('menuNav')}
-          className="absolute inset-x-0 top-full border-line border-b bg-paper lg:hidden"
+          className="border-line border-t bg-paper lg:hidden"
         >
           <ul className="mx-auto flex max-w-[1440px] flex-col px-4 sm:px-10">
             {MENU_LINKS.map(({ href, key }) => (
@@ -173,6 +176,9 @@ export function SiteHeader() {
                 </Link>
               </li>
             ))}
+            <li className="border-line border-t py-1 sm:hidden">
+              <LocaleSwitch />
+            </li>
           </ul>
         </nav>
       )}
