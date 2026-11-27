@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { GenericContainer, type StartedTestContainer } from 'testcontainers';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type Auth, createAuth } from './create-auth.ts';
+import { createOwner } from './scripts/create-owner.ts';
 import { createValkeyStorage } from './valkey-storage.ts';
 
 const BASE = 'http://localhost:3000';
@@ -230,5 +231,37 @@ describe.skipIf(!dockerAvailable)('auth', () => {
     const res = await signUp('pelanggan@example.com');
     const [row] = await ctx.db.select().from(user).where(eq(user.id, res.json.user.id));
     expect(row?.role).toBe('customer');
+  });
+
+  describe('create-owner', () => {
+    it('creates a verified owner, mails a reset link, and the owner can set a password', async () => {
+      const result = await createOwner(auth, ctx.db, { email: 'saf@plastix.id', name: 'Saf' });
+      expect(result.created).toBe(true);
+      const [row] = await ctx.db.select().from(user).where(eq(user.email, 'saf@plastix.id'));
+      expect(row).toMatchObject({ role: 'owner', emailVerified: true, isAnonymous: false });
+      const mails = mailer.sent.filter((m) => m.to === 'saf@plastix.id');
+      expect(mails).toHaveLength(1);
+      expect(mails[0]?.subject).toBe('Atur ulang kata sandi Plastix');
+      const redirect = await call(mailer.lastUrl('saf@plastix.id'));
+      const token = new URL(redirect.location ?? '', BASE).searchParams.get('token');
+      expect(
+        (await call('/reset-password', { body: { token, newPassword: 'owner-sandi-baru-1' } })).status,
+      ).toBe(200);
+      const signIn = await call('/sign-in/email', {
+        body: { email: 'saf@plastix.id', password: 'owner-sandi-baru-1' },
+      });
+      expect(signIn.status).toBe(200);
+    });
+
+    it('is idempotent and promotes an existing account', async () => {
+      await signUp('calon-owner@example.com');
+      const first = await createOwner(auth, ctx.db, { email: 'calon-owner@example.com', name: 'X' });
+      const second = await createOwner(auth, ctx.db, { email: 'calon-owner@example.com', name: 'X' });
+      expect([first.created, second.created]).toEqual([false, false]);
+      expect(first.userId).toBe(second.userId);
+      const rows = await ctx.db.select().from(user).where(eq(user.email, 'calon-owner@example.com'));
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.role).toBe('owner');
+    });
   });
 });
