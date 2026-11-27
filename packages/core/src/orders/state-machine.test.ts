@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { IllegalTransitionError, type ORDER_STATUSES, transition } from './state-machine.ts';
+import { IllegalTransitionError, type OrderStatus, transition } from './state-machine.ts';
 
 describe('order state machine (PRD §8)', () => {
   it('walks the happy path in order', () => {
     const path = ['pay', 'enqueue', 'start_print', 'print_done', 'qc_pass', 'ship', 'complete'] as const;
-    let status: (typeof ORDER_STATUSES)[number] = 'awaiting_payment';
-    const seen = [status];
+    let status: OrderStatus = 'awaiting_payment';
+    const seen: OrderStatus[] = [status];
     for (const event of path) {
       status = transition(status, event).status;
       seen.push(status);
