@@ -13,6 +13,9 @@
   --color-chartreuse: #c4f000;
   --color-cobalt: #0055ff;
   --color-coral: #f26a5a;
+  /* Neutral 3D stage (Saf, 27 Nov): grey so filament colours read true. */
+  --color-stage-center: #757575;
+  --color-stage-edge: #4d4d4d;
   --color-line: color-mix(in srgb, var(--color-forest) 16%, transparent);
   --color-line-strong: color-mix(in srgb, var(--color-forest) 40%, transparent);
   --color-ink-soft: color-mix(in srgb, var(--color-forest) 74%, transparent);
@@ -216,4 +219,20 @@
     translate: none;
     filter: none;
   }
+}
+
+/*
+ * Cobalt surface (configurator panel, Saf 27 Nov). Paper is 4.48:1 on cobalt, so inside this scope
+ * "paper" ink and the soft ink both become white (5.61:1); hierarchy comes from size and weight.
+ */
+@utility surface-cobalt {
+  background-color: var(--color-cobalt);
+  --color-paper: white;
+  --color-on-dark-soft: white;
+}
+
+/* Neutral grey stage: a radial pool of light; small text on it is white (4.61:1 at the centre). */
+@utility stage-neutral {
+  background-image: radial-gradient(circle, var(--color-stage-center) 0%, var(--color-stage-edge) 100%);
+  --color-paper: white;
 }

@@ -32,7 +32,7 @@ export interface StageFrameProps extends Omit<HTMLAttributes<HTMLElement>, 'chil
 }
 
 /**
- * The plum stage around the plate: printer label, file label, the drop hint (which opens the
+ * The neutral grey stage around the plate: printer label, file label, the drop hint (which opens the
  * picker), and the six automatic checks with their honest state. Presentational: `PlateStage`
  * passes the drop handlers through.
  */
@@ -55,7 +55,7 @@ export function StageFrame({
       data-dragging={dragging ? 'true' : undefined}
       {...section}
       className={cx(
-        'flex min-w-0 flex-col bg-plum text-paper outline-2 outline-transparent -outline-offset-8',
+        'stage-neutral flex min-w-0 flex-col text-paper outline-2 outline-transparent -outline-offset-8',
         'transition-[outline-color] duration-(--duration-fast) ease-out',
         dragging && 'outline-dashed outline-chartreuse',
         className,

@@ -20,7 +20,17 @@ describe('design tokens', () => {
   it('globals.css contains exactly the pinned palette hex literals', () => {
     const hexes = (css.match(HEX) ?? []).map((h) => h.toLowerCase());
     expect(new Set(hexes)).toEqual(
-      new Set(['#e6e6e2', '#f1f1ee', '#13382c', '#3b232e', '#c4f000', '#0055ff', '#f26a5a']),
+      new Set([
+        '#e6e6e2',
+        '#f1f1ee',
+        '#13382c',
+        '#3b232e',
+        '#c4f000',
+        '#0055ff',
+        '#f26a5a',
+        '#757575',
+        '#4d4d4d',
+      ]),
     );
   });
 

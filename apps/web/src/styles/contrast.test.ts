@@ -7,7 +7,9 @@ type RGB = [number, number, number];
 const css = readFileSync(join(import.meta.dirname, 'globals.css'), 'utf8');
 
 const rawTokens = new Map<string, string>();
-for (const m of css.matchAll(/--color-([a-z-]+):\s*([^;]+);/g)) {
+// Only the @theme block defines tokens; surface utilities re-scope them (e.g. paper → white on cobalt).
+const themeBlock = css.slice(css.indexOf('@theme'), css.indexOf('}', css.indexOf('@theme')));
+for (const m of themeBlock.matchAll(/--color-([a-z-]+):\s*([^;]+);/g)) {
   rawTokens.set(m[1] as string, (m[2] as string).replace(/\s+/g, ' ').trim());
 }
 

@@ -24,7 +24,7 @@ export function DimensionLabel({ value, placement, valueRef, className }: Dimens
     <span
       aria-hidden="true"
       className={cx(
-        'pointer-events-none block font-mono text-[12px] leading-none whitespace-nowrap text-chartreuse select-none sm:text-[13px]',
+        'pointer-events-none block bg-forest/85 px-1.5 py-1 font-mono text-[12px] leading-none whitespace-nowrap text-chartreuse select-none sm:text-[13px]',
         className,
       )}
       style={PLACEMENT[placement]}
