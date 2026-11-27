@@ -191,7 +191,7 @@ Worker memakai **Bambu Studio CLI**, karena printernya Bambu Lab dan Saf memakai
 Semua parameter diisi Saf di admin (`/admin/pricing`); halaman publik baru menggunakan rumus penuh setelah owner meninjau dan mengaktifkan konfigurasi (`isConfigured = true`).
 
 ```
-P_baris = max( P_min , ceil_step( ( q × ( m × h_mat × (1 + w) + t_cal × r_mesin + F ) + S ) × (1 + f_bayar) ) )
+P_baris = ceil_step( max( P_min , ( q × ( m × h_mat × (1 + w) + t_cal × r_mesin + F ) + S ) × (1 + f_bayar) ) )
 ```
 
 - `q` = kuantitas
@@ -202,7 +202,7 @@ P_baris = max( P_min , ceil_step( ( q × ( m × h_mat × (1 + w) + t_cal × r_me
 - `F` = biaya post-processing per unit (lepas support, finishing opsional)
 - `S` = biaya setup per baris
 - `f_bayar` = `paymentFeeReservePct`, cadangan biaya payment gateway yang berlaku seragam dan tidak tampil sebagai biaya terpisah di checkout
-- `ceil_step` = pembulatan **ke atas** ke kelipatan `roundingStepIdr`
+- `ceil_step` = pembulatan **ke atas** ke kelipatan `roundingStepIdr`, membungkus seluruh ekspresi sehingga `P_min` ikut dibulatkan (diputuskan di M2, `packages/core` `computeLinePrice`)
 - `P_min` = harga minimum per baris
 
 Total pesanan = jumlah semua baris + ongkir.
