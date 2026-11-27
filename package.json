@@ -7,6 +7,8 @@
     "node": ">=26 <27"
   },
   "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
     "lint": "biome ci .",
     "format": "biome format --write .",
     "fix": "biome check --write .",

@@ -63,7 +63,7 @@ MVP mencakup dua jalur pemesanan (upload dan library), pembayaran online, ongkir
 | --- | --- | --- |
 | Upload & asesmen | STL, 3MF, OBJ; cek mesh, dimensi, dan kecocokan dengan P1s; workspace ala slicer (build plate P1s, auto-orient, letakkan di sisi, putar 90°, skala) tanpa preview toolpath | Preview toolpath/G-code (Fase 2), STEP (konversi otomatis), auto-repair mesh lanjutan, analisis ketebalan dinding per area |
 | Harga | Slicing nyata per kombinasi material × preset kualitas (*layer height* & *infill*); harga per kuantitas; pembulatan ke atas; estimasi tanggal dikirim (ETA) | Diskon bertingkat, harga kontrak B2B |
-| Material | PLA, PETG, ABS, ASA, TPU; warna dari stok | Nylon (ditunda, keputusan Saf); material khusus seperti PC dan filamen carbon fiber |
+| Material | PLA, PETG, ABS, ASA, TPU; material dan warna dipilih terpisah, warna dari stok; **multi-warna lewat AMS maks. 4 slot, hanya PLA & PETG** (keputusan Saf 27 Nov 2026) | Nylon (ditunda, keputusan Saf); material khusus seperti PC dan filamen carbon fiber |
 | Library | Kategori 2 level, tag, filter, pencarian, harga hasil pre-slice untuk kombinasi dikurasi (PLA semua preset + PETG Standar) | Koleksi kurasi, rekomendasi, ulasan pembeli |
 | Checkout | Keranjang campuran (upload + library); checkout wajib akun; Duitku via API langsung (QRIS, VA, e-wallet); ongkir J&T via RajaOngkir (Komerce); refund manual; invoice/kwitansi PDF; tombol "Pesan lagi" | Refund otomatis, termin/invoice B2B, voucher |
 | Storage | Driver `fs` saat development, Cloudflare R2 (`s3`) saat live | — |
@@ -373,7 +373,7 @@ Risiko teknis terbesar ada di file kiriman pelanggan: file itu tidak tepercaya, 
 
 ### Identitas visual & stabilitas antarmuka
 
-Identitas visual **ditetapkan di milestone M1** dan dicatat di `docs/DESIGN.md` (arah comp, token `@theme`, tipografi, primitif UI dan motion). Arah diturunkan, bukan disalin, dari referensi Saf: **createwithaihub.com** untuk arah UI dan micro-motion, **makerworld.com** untuk listing library, dan **printables.com/slice** untuk workspace upload. Kepribadiannya: bengkel kurasi yang presisi. Palet draf lama dibatalkan dan bukan lagi persyaratan.
+Identitas visual **ditetapkan di milestone M1** dan dicatat di `DESIGN.md` (root) (arah comp, token `@theme`, tipografi, primitif UI dan motion). Arah diturunkan, bukan disalin, dari referensi Saf: **createwithaihub.com** untuk arah UI dan micro-motion, **makerworld.com** untuk listing library, dan **printables.com/slice** untuk workspace upload. Kepribadiannya: bengkel kurasi yang presisi. Palet draf lama dibatalkan dan bukan lagi persyaratan.
 
 Prinsip yang sudah diputuskan dan tidak bergantung pada comp:
 
@@ -566,7 +566,7 @@ Dua risiko terbesar tetap pada akurasi estimasi harga dan keabsahan hak atas mod
 | Storage file | `fs` lokal saat development; **Cloudflare R2** (`s3` + bucket CORS, zero egress) saat live (menggantikan Dalang T4) |
 | File digital | Mulai dijual di Fase 2 |
 | Nylon | Ditunda |
-| Identitas visual | Ditetapkan di M1 (`docs/DESIGN.md`) dari referensi createwithaihub.com, makerworld.com, printables.com/slice; mode terang saja. *Catatan riwayat: palet Solarpunk draf lama dibatalkan.* |
+| Identitas visual | Ditetapkan di M1 (`DESIGN.md` (root)) dari referensi createwithaihub.com, makerworld.com, printables.com/slice; mode terang saja. *Catatan riwayat: palet Solarpunk draf lama dibatalkan.* |
 | Akun & checkout | Upload/quote/keranjang anonim; checkout wajib akun dengan email terverifikasi |
 | Pembayaran | Duitku API langsung, HMAC-SHA256; biaya pembayaran lewat `paymentFeeReservePct` |
 | Pembulatan harga | Ke atas ke kelipatan `roundingStepIdr` |

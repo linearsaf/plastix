@@ -1,0 +1,188 @@
+'use client';
+
+import { Menu, Search, ShoppingBag, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useEffect, useId, useRef, useState } from 'react';
+import { SearchField } from '@/components/ui/search-field.tsx';
+import { Link } from '@/i18n/navigation.ts';
+import { CommandDialog } from './command-dialog.tsx';
+import { LocaleSwitch } from './locale-switch.tsx';
+
+/** What the listener below answers to; announced on every control that opens the dialog. */
+const KEY_SHORTCUTS = 'Control+K Meta+K';
+
+/** Text link look; the display class (`inline-flex` or `hidden lg:inline-flex`) is added per link. */
+const navLink =
+  'h-10 items-center text-[14.5px] font-medium whitespace-nowrap underline decoration-transparent decoration-2 underline-offset-[5px] transition-[text-decoration-color] duration-(--duration-fast) ease-out hover:decoration-cobalt';
+
+/** The links the menu holds below `lg`, where the bar has no room for them. */
+const MENU_LINKS = [
+  { href: '/library', key: 'library' },
+  { href: '/lacak', key: 'track' },
+  { href: '/masuk', key: 'signIn' },
+] as const;
+
+/** Sticky, blurred topbar: wordmark, Ctrl K search, Library, order tracking, sign-in and cart. */
+export function SiteHeader() {
+  const t = useTranslations('home.header');
+  const cartCount = 0;
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [shortcut, setShortcut] = useState('Ctrl K');
+  const openSearch = () => setSearchOpen(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuId = useId();
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const menuPanel = useRef<HTMLElement>(null);
+
+  // Ctrl K / Cmd K toggles the palette from anywhere on the page.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearchOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // The menu below lg: focus lands on its first link; Esc closes it and returns to the button; a press
+  // outside it (or on a link, via onClick) closes it; so does widening to lg, where the bar shows the links.
+  useEffect(() => {
+    if (!menuOpen) return;
+    menuPanel.current?.querySelector('a')?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      menuButton.current?.focus();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (menuPanel.current?.contains(target) || menuButton.current?.contains(target)) return;
+      setMenuOpen(false);
+    };
+    const wide = window.matchMedia?.('(min-width: 1024px)');
+    const onWide = () => wide?.matches && setMenuOpen(false);
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    wide?.addEventListener('change', onWide);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+      wide?.removeEventListener('change', onWide);
+    };
+  }, [menuOpen]);
+
+  // The key cap follows the platform; decided after hydration so server and client markup agree.
+  useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) setShortcut('⌘ K');
+  }, []);
+
+  return (
+    <header className="sticky top-0 z-40 border-line border-b bg-paper/80 backdrop-blur-md">
+      <div className="mx-auto flex h-[60px] max-w-[1440px] items-center gap-3 px-4 sm:px-10 md:gap-6">
+        <Link href="/" aria-label={t('homeLink')} className="flex shrink-0 items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className="gloss grid size-[30px] place-items-center rounded-tile bg-chartreuse font-display text-[16px] font-black leading-none font-stretch-[125%]"
+          >
+            P
+          </span>
+          <span className="display text-[22px] leading-none font-stretch-[122%]">Plastix</span>
+        </Link>
+
+        <div className="hidden min-w-0 max-w-[380px] flex-1 md:block">
+          <SearchField
+            placeholder={t('search')}
+            onOpen={openSearch}
+            shortcut={shortcut}
+            keyShortcuts={KEY_SHORTCUTS}
+          />
+        </div>
+
+        <div className="ml-auto flex items-center gap-2 sm:gap-3 lg:gap-6">
+          <button
+            type="button"
+            onClick={openSearch}
+            aria-label={t('search')}
+            aria-haspopup="dialog"
+            aria-keyshortcuts={KEY_SHORTCUTS}
+            className="grid size-10 cursor-pointer place-items-center border border-line bg-raised text-forest transition-[border-color] duration-(--duration-fast) ease-out hover:border-line-strong focus-visible:outline-cobalt md:hidden"
+          >
+            <Search aria-hidden="true" className="size-4" strokeWidth={1.75} />
+          </button>
+          <button
+            ref={menuButton}
+            type="button"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-label={t('menu')}
+            aria-expanded={menuOpen}
+            aria-controls={menuOpen ? menuId : undefined}
+            className="grid size-10 cursor-pointer place-items-center border border-line bg-raised text-forest transition-[border-color] duration-(--duration-fast) ease-out hover:border-line-strong focus-visible:outline-cobalt lg:hidden"
+          >
+            {menuOpen ? (
+              <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
+            ) : (
+              <Menu aria-hidden="true" className="size-4" strokeWidth={1.75} />
+            )}
+          </button>
+          <nav aria-label={t('nav')} className="flex items-center gap-3 sm:gap-4 lg:gap-6">
+            <Link href="/library" className={`hidden lg:inline-flex ${navLink}`}>
+              {t('library')}
+            </Link>
+            <Link href="/lacak" className={`hidden lg:inline-flex ${navLink}`}>
+              {t('track')}
+            </Link>
+            <Link href="/masuk" className={`hidden sm:inline-flex ${navLink}`}>
+              {t('signIn')}
+            </Link>
+            {/* Below sm the language switch lives in the menu, so the bar keeps its gutter. */}
+            <div className="hidden sm:block">
+              <LocaleSwitch className="-mx-1.5" />
+            </div>
+            <Link
+              href="/keranjang"
+              className="gloss inline-flex h-10 items-center gap-2 bg-forest pr-2 pl-3 text-[14.5px] font-semibold leading-none text-paper transition-[translate,box-shadow] duration-(--duration-fast) ease-out hover:-translate-y-px hover:shadow-pop active:translate-y-0 sm:pl-3.5"
+            >
+              <ShoppingBag aria-hidden="true" className="size-4 sm:hidden" strokeWidth={1.75} />
+              <span className="sr-only sm:not-sr-only">{t('cart')}</span>
+              <span
+                aria-hidden="true"
+                className="grid h-6 min-w-6 place-items-center bg-chartreuse px-1.5 font-mono text-[13px] text-forest"
+              >
+                {cartCount}
+              </span>
+              <span className="sr-only">{t('cartCount', { count: cartCount })}</span>
+            </Link>
+          </nav>
+        </div>
+      </div>
+      {menuOpen && (
+        <nav
+          ref={menuPanel}
+          id={menuId}
+          aria-label={t('menuNav')}
+          className="border-line border-t bg-paper lg:hidden"
+        >
+          <ul className="mx-auto flex max-w-[1440px] flex-col px-4 sm:px-10">
+            {MENU_LINKS.map(({ href, key }) => (
+              <li key={key} className="border-line border-t first:border-t-0">
+                <Link
+                  href={href}
+                  onClick={() => setMenuOpen(false)}
+                  className="flex h-12 items-center text-[16px] font-medium text-forest hover:text-cobalt focus-visible:outline-cobalt"
+                >
+                  {t(key)}
+                </Link>
+              </li>
+            ))}
+            <li className="border-line border-t py-1 sm:hidden">
+              <LocaleSwitch />
+            </li>
+          </ul>
+        </nav>
+      )}
+      <CommandDialog open={searchOpen} onOpenChange={setSearchOpen} />
+    </header>
+  );
+}
