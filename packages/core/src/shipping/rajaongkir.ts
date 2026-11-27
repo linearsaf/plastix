@@ -32,8 +32,7 @@ const costRow = z.object({
   cost: z.number().nonnegative(),
   etd: z.string().default(''),
 });
-const envelope = <T extends z.ZodType>(data: T) =>
-  z.object({ meta: z.object({ message: z.string(), code: z.number() }), data });
+const envelope = z.object({ meta: z.object({ message: z.string(), code: z.number() }), data: z.unknown() });
 
 /** Komerce RajaOngkir v1: destination search + domestic cost. Shipping from Tuban is J&T only (PRD §8). */
 export class RajaOngkirClient {
@@ -103,8 +102,9 @@ export class RajaOngkirClient {
         res.status,
       );
     }
-    const parsed = envelope(data).safeParse(json);
-    if (!parsed.success) throw new RajaOngkirError('Unexpected RajaOngkir response shape', res.status);
-    return parsed.data.data;
+    const outer = envelope.safeParse(json);
+    const inner = outer.success ? data.safeParse(outer.data.data) : undefined;
+    if (!inner?.success) throw new RajaOngkirError('Unexpected RajaOngkir response shape', res.status);
+    return inner.data as z.output<T>;
   }
 }
