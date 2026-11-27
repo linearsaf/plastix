@@ -6,7 +6,7 @@ Toko jasa cetak 3D (FDM) di `plastix.id`: upload file atau pilih dari library, h
 
 - `PRD-website-toko-3d-print.md`: spesifikasi yang mengikat (tetap di root).
 - `docs/plans/00-master-plan.md`: keputusan Q1–Q30, stack, peta port, milestone. Rencana tiap milestone ada di `docs/plans/M<n>-*.md`.
-- `docs/adr/`: alasan keputusan teknis. Baca sebelum mengubah transport slicer (0001), Duitku (0002), pre-slice (0003), berat kirim (0004), toolchain (0005).
+- `docs/adr/`: alasan keputusan teknis. Baca sebelum mengubah transport slicer (0001), Duitku (0002), pre-slice (0003), berat kirim (0004), toolchain (0005), runtime sandbox slicer (0006).
 - `DESIGN.md` (root): identitas visual, dibuat di M1. Tidak ada keputusan visual sebelum file ini ada.
 
 ## Perintah
@@ -15,12 +15,16 @@ Toko jasa cetak 3D (FDM) di `plastix.id`: upload file atau pilih dari library, h
 - `pnpm fix`: `biome check --write .` memperbaiki format dan lint/organizeImports otomatis (yang ditegakkan `pnpm lint`). `pnpm format` hanya memformat. Markdown tidak diformat Biome.
 - `pnpm infra:up` / `pnpm infra:down`: Docker Compose (project `plastix-v1`: postgres 18, valkey 9, meilisearch 1.58). Secret wajib ada di `.env`; tidak ada default. Port host bisa diganti lewat `PG_PORT`, `VALKEY_PORT`, `MEILI_PORT`, dan URL di `.env` harus mengikuti. `POSTGRES_PASSWORD` hanya berlaku saat volume pertama kali dibuat; menggantinya butuh `docker compose down -v`.
 - `pnpm --filter @plastix/db db:generate | db:migrate | db:seed`: migrasi Drizzle dibuat dengan `generate` (tidak pernah `push`); script dijalankan Node langsung dengan `--env-file-if-exists=../../.env`. Seed idempoten dan tidak menimpa data yang sudah ada.
+- Sandbox slicer: `docker build -t plastix-slicer-sandbox services/slicer-sandbox` lalu `docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL plastix-slicer-sandbox pytest -q` (di Git Bash Windows awali dengan `MSYS_NO_PATHCONV=1`). Gerbang waktu: `node --env-file-if-exists=../../.env src/scripts/slice-sample.ts` di `apps/worker`. Worker: `pnpm --filter @plastix/worker start`.
 - Test integrasi (Testcontainers, `*.integration.test.ts`) butuh Docker: dilewati dengan peringatan bila daemon mati, gagal bila `REQUIRE_DOCKER=1` (CI).
 
 ## Struktur
 
 - `packages/env` (`@plastix/env`): `loadEnv`, `EnvError`, `secret()`, `isPlaceholder`, skema `baseEnv`, `databaseEnv` (menolak password placeholder), `valkeyEnv`, `meilisearchEnv`, `authEnv`, `storageEnv` (`fs` | `s3`).
 - `packages/db` (`@plastix/db`): skema Drizzle, migrasi di `drizzle/`, `createDb`, `runMigrations`, `seed`.
+- `packages/queue` (`@plastix/queue`): antrean `slice`, prioritas (upload 1, pre-slice 10), skema job, id job deterministik, cache key.
+- `apps/worker` (`@plastix/worker`): `SlicerTransport` (socket | docker exec, `slicerEnv`), `processSlice`, `enqueuePreslice`.
+- `services/slicer-sandbox`: Python + Bambu Studio CLI, satu request JSON per koneksi/proses.
 - `packages/storage` (`@plastix/storage`): driver `fs` / R2, `createStorage(env)`, `verifyUploadSize` (wajib sebelum file upload dipakai; presigned PUT tidak membatasi ukuran).
 - Package internal dikonsumsi sebagai source TS (`exports` → `./src/index.ts`). Import relatif memakai ekstensi `.ts` (`./x.ts`; `allowImportingTsExtensions`). Tanpa enum, namespace, atau parameter property (`erasableSyntaxOnly`), supaya Node dapat menjalankan source TS langsung.
 - Peta lengkap `apps/`, `packages/`, `services/` ada di master plan.
