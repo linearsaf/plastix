@@ -10,9 +10,13 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@plastix/auth": "workspace:*",
+    "@plastix/db": "workspace:*",
     "@plastix/env": "workspace:*",
+    "@plastix/mail": "workspace:*",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
+    "better-auth": "1.7.28",
     "lucide-react": "1.81.0",
     "next": "16.4.6",
     "next-intl": "4.16.2",

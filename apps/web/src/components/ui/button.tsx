@@ -2,7 +2,7 @@
 
 import { LoaderCircle } from 'lucide-react';
 import type { ButtonHTMLAttributes, ComponentProps, MouseEvent, ReactNode } from 'react';
-import { Link } from '@/i18n/navigation.ts';
+import { type AppHref, Link } from '@/i18n/navigation.ts';
 import { cx } from '@/lib/cx.ts';
 import { focusRing, type Tone } from './tone.ts';
 
@@ -25,7 +25,7 @@ type LinkProps = Omit<ComponentProps<typeof Link>, keyof ButtonBaseProps | 'href
 
 export type ButtonProps =
   | (ButtonBaseProps & NativeButtonProps & { href?: undefined })
-  | (ButtonBaseProps & LinkProps & { href: string });
+  | (ButtonBaseProps & LinkProps & { href: AppHref });
 
 const sizes: Record<ButtonSize, string> = {
   md: 'h-10 gap-2 px-4 text-[14.5px] font-semibold [&_svg]:size-4',

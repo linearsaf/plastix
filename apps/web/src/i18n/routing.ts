@@ -6,4 +6,24 @@ export const routing = defineRouting({
   localePrefix: 'as-needed',
   // `/` is always Indonesian: many Indonesian phones run an English OS. English lives at `/en`.
   localeDetection: false,
+  // Internal names are the Indonesian paths; English gets its own words (Q22).
+  pathnames: {
+    '/': '/',
+    '/library': '/library',
+    '/unggah': { id: '/unggah', en: '/upload' },
+    '/lacak': { id: '/lacak', en: '/track' },
+    '/cara-kerja': { id: '/cara-kerja', en: '/how-it-works' },
+    '/keranjang': { id: '/keranjang', en: '/cart' },
+    '/kebijakan': { id: '/kebijakan', en: '/policies' },
+    '/masuk': { id: '/masuk', en: '/sign-in' },
+    '/daftar': { id: '/daftar', en: '/sign-up' },
+    '/lupa-sandi': { id: '/lupa-sandi', en: '/forgot-password' },
+    '/atur-ulang-sandi': { id: '/atur-ulang-sandi', en: '/reset-password' },
+    '/verifikasi-email': { id: '/verifikasi-email', en: '/verify-email' },
+    '/akun': { id: '/akun', en: '/account' },
+    '/admin': '/admin',
+    '/dev/primitives': '/dev/primitives',
+  },
 });
+
+export type AppPathname = keyof typeof routing.pathnames;

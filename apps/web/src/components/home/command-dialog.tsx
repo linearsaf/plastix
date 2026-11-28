@@ -14,7 +14,7 @@ import {
 } from 'react';
 import { Kbd } from '@/components/ui/kbd.tsx';
 import { cellHover } from '@/components/ui/tone.ts';
-import { Link } from '@/i18n/navigation.ts';
+import { type AppHref, Link } from '@/i18n/navigation.ts';
 import { CATEGORIES, categoryHref } from '@/lib/categories.ts';
 import { cx } from '@/lib/cx.ts';
 
@@ -26,7 +26,7 @@ export interface CommandDialogProps {
 interface Item {
   id: string;
   label: string;
-  href: string;
+  href: AppHref;
   group: 'navigation' | 'categories';
 }
 
