@@ -10,7 +10,7 @@ const rootEnv = resolve(import.meta.dirname, '../../.env');
 if (existsSync(rootEnv) && process.env.CI !== 'true') process.loadEnvFile(rootEnv);
 
 const nextConfig: NextConfig = {
-  transpilePackages: ['@plastix/env', '@plastix/auth', '@plastix/db', '@plastix/mail'],
+  transpilePackages: ['@plastix/env', '@plastix/auth', '@plastix/db', '@plastix/mail', '@plastix/storage'],
   agentRules: false,
 };
 
