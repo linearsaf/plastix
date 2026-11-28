@@ -50,11 +50,41 @@ def test_cube_at_prd_usable_size_is_scaled_to_the_real_bed(jobs_dir: Path) -> No
     assert res["slices"] == [{"part_index": 0, "status": "SKIPPED", "reason": dims["message"]}]
 
 
-def test_effective_volume_is_the_real_printable_area(jobs_dir: Path) -> None:
-    # 256 x 256 bed minus the 18 x 28 corner -> 238 x 256, minus a 5 mm brim per side -> 228 x 246;
-    # height 250 = min(printable_height 250, PRD 256 - 6).
+def test_effective_volumes_are_the_real_printable_area(jobs_dir: Path) -> None:
+    # 256 x 256 bed minus the 18 x 28 corner leaves 238 x 256 beside it and 256 x 228 above it;
+    # minus a 5 mm brim per side -> 228 x 246 and 246 x 218. Height 250 = min(printable_height, PRD 256 - 6).
     res = run(box(jobs_dir, "eff", (20, 20, 20)))
-    assert check(res, "dimensions_vs_printer")["details"]["effective_build_volume_mm"] == [228, 246, 250]
+    details = check(res, "dimensions_vs_printer")["details"]
+    assert details["effective_build_volumes_mm"] == [[228, 246, 250], [246, 218, 250]]
+    assert details["effective_build_volume_mm"] == [228, 246, 250]
+
+
+def test_wide_flat_part_fits_above_the_exclusion_corner_and_slices(jobs_dir: Path) -> None:
+    res = run(box(jobs_dir, "wide", (240, 200, 10)), preset="cepat")
+    dims = check(res, "dimensions_vs_printer")
+    assert dims["status"] == "PASS"
+    assert dims["details"]["effective_build_volume_mm"] == [246, 218, 250]
+    assert res["slices"][0]["status"] == "PASS", res["slices"][0]
+
+
+def test_part_that_fits_neither_rectangle_as_placed_asks_for_reorientation(jobs_dir: Path) -> None:
+    # 240 x 220: too wide for 228 x 246, too deep for 246 x 218, but 220 x 240 fits the first.
+    res = run(box(jobs_dir, "turn", (240, 220, 10)))
+    dims = check(res, "dimensions_vs_printer")
+    assert dims["status"] == "WARN"
+    assert dims["details"]["requires_reorientation"] is True
+    assert dims["details"]["needs_scale"] is False
+    assert res["slices"][0]["status"] == "SKIPPED"
+
+
+def test_max_scale_uses_the_best_real_rectangle(jobs_dir: Path) -> None:
+    # 250 mm cube: 228 / 250 = 0.912 on 228 x 246, only 218 / 250 = 0.872 on 246 x 218.
+    res = run(box(jobs_dir, "sq", (250, 250, 250)))
+    dims = check(res, "dimensions_vs_printer")
+    assert dims["details"]["needs_scale"] is True
+    assert dims["details"]["max_scale"] == pytest.approx(0.912, abs=1e-4)
+    assert dims["details"]["effective_build_volume_mm"] == [228, 246, 250]
+    assert "228 × 246 × 250" in dims["message"]
 
 
 def test_cube_over_the_real_bed_recommends_scale(jobs_dir: Path) -> None:

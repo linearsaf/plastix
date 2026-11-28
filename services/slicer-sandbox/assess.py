@@ -8,14 +8,14 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from bambu_runner import ProfileNotFound, printer_usable_volume, profile_version, run_bambu_slice
+from bambu_runner import ProfileNotFound, printer_usable_volumes, profile_version, run_bambu_slice
 from mesh_analyzer import (
     Check,
     check_detail,
     check_dimensions,
     check_material,
     check_units,
-    effective_volume,
+    effective_volumes,
     load_parts,
     merge,
     orient,
@@ -32,9 +32,9 @@ def _skip_reason(dims: dict[str, Any]) -> str | None:
     return dims["message"] if details.get("needs_scale") or details.get("requires_reorientation") else None
 
 
-def _usable_volume(nozzle_mm: float) -> list[float] | None:
+def _usable_volumes(nozzle_mm: float) -> list[list[float]] | None:
     try:
-        return printer_usable_volume(nozzle_mm)
+        return printer_usable_volumes(nozzle_mm)
     except ProfileNotFound:
         return None  # no machine profile: the PRD rule alone applies, the slicer still has the last word
 
@@ -87,8 +87,8 @@ def assess_and_slice(req: dict[str, Any], resolve_path: Callable[[str], Path]) -
         repaired_meshes.append(mesh)
 
     plate = merge(repaired_meshes)
-    effective = effective_volume(
-        req.get("build_volume_mm", [256, 256, 256]), float(req.get("safety_margin_mm", 6)), _usable_volume(nozzle)
+    effective = effective_volumes(
+        req.get("build_volume_mm", [256, 256, 256]), float(req.get("safety_margin_mm", 6)), _usable_volumes(nozzle)
     )
     dims = check_dimensions(plate, effective)
     checks += [dims, check_units(plate)]
