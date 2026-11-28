@@ -51,6 +51,9 @@ const pipeline = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/workspace/pipeline.ts', () => pipeline);
 
+const authMock = vi.hoisted(() => ({ ensureAnonymousSession: vi.fn(async () => undefined) }));
+vi.mock('@/lib/auth/client.ts', () => authMock);
+
 const CATALOG = {
   materials: [
     {
@@ -713,18 +716,24 @@ describe('UploadWorkspace', () => {
 
   it('adds a priced uploaded model to the cart when modelFileId and sliceResultId exist', async () => {
     const user = userEvent.setup();
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          items: [],
-          itemCount: 1,
-          subtotalIdr: 38_500,
-          provisional: true,
-          checkoutBlockedReasons: [],
-        }),
-        { status: 201 },
-      ),
-    );
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url === '/api/cart') {
+        return new Response(
+          JSON.stringify({
+            items: [],
+            itemCount: 1,
+            subtotalIdr: 38_500,
+            provisional: true,
+            checkoutBlockedReasons: [],
+          }),
+          { status: 201 },
+        );
+      }
+      return new Response(JSON.stringify({ user: { id: 'anon-1', isAnonymous: true } }), {
+        status: 200,
+      });
+    });
     await startQuote(user);
     act(() =>
       lastStream()?.handlers.onDone(

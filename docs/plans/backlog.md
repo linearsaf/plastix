@@ -15,10 +15,9 @@ Sumber: review per task + review akhir M0 (PR #1).
 - `apps/web/src/lib/demo-filaments.ts` dan `packages/db/src/seed-data.ts` memegang daftar filamen yang sama; ganti demo dengan data DB begitu homepage beranda membaca stok nyata, lalu hapus salinannya.
 - Verifikasi konvensi pembelahan segitiga painting (sisi khusus & urutan anak) di `read-3mf.ts` dengan 3MF nyata yang memakai kuas lingkaran.
 
-## M8 — keranjang & checkout
+## M8 — keranjang & checkout (selesai)
 
-- Checkout memakai `requireSession('/checkout', { verified: true })`; penggabungan keranjang belum menyatukan item duplikat (model + preset + material sama) menjadi satu baris dengan quantity.
-- Tombol "Tambah ke keranjang" di workspace `/unggah` untuk menghubungkan hasil quote M6 ke keranjang campuran.
+- Diselesaikan di M8 (`requireSession('/checkout', { verified: true })`, deduplikasi item saat merge keranjang, CTA keranjang di `/unggah`, ongkir J&T volumetrik, checkout & Duitku webhook, PDF invoice, serta scheduler kedaluwarsa 24 jam).
 
 ## M9 — admin & operasional
 

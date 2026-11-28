@@ -99,8 +99,8 @@ export default async function TrackOrdersPage({ params }: PageProps) {
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
-                <span className="font-mono text-[16px] font-extrabold text-ink">
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 sm:justify-end sm:gap-4">
+                <span className="whitespace-nowrap font-mono text-[16px] font-extrabold text-ink">
                   Rp {formatIdr(order.totalIdr)}
                 </span>
                 <Link
@@ -109,7 +109,7 @@ export default async function TrackOrdersPage({ params }: PageProps) {
                     params: { orderNumber: order.orderNumber },
                   }}
                   data-squircle={12}
-                  className="sq-control inline-flex h-10 items-center gap-1.5 border border-line-strong bg-paper px-3.5 text-[13.5px] font-semibold text-ink transition hover:border-glacier-deep hover:bg-glacier"
+                  className="sq-control inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap border border-line-strong bg-paper px-3.5 text-[13.5px] font-semibold text-ink transition hover:border-glacier-deep hover:bg-glacier"
                 >
                   <span>{t('openDetail')}</span>
                   <ArrowRight className="size-4" aria-hidden="true" />
