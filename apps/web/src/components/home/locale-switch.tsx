@@ -15,8 +15,11 @@ export function LocaleSwitch({ className }: { className?: string }) {
   const t = useTranslations('home.header');
   const current = useLocale();
   const pathname = usePathname();
-  const params = useParams<{ slug?: string }>();
-  const href = resolveCurrentHref(pathname, typeof params?.slug === 'string' ? params.slug : undefined);
+  const params = useParams<{ slug?: string; orderNumber?: string }>();
+  const href = resolveCurrentHref(pathname, {
+    slug: typeof params?.slug === 'string' ? params.slug : undefined,
+    orderNumber: typeof params?.orderNumber === 'string' ? params.orderNumber : undefined,
+  });
 
   return (
     <fieldset

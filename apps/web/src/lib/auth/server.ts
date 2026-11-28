@@ -5,8 +5,9 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getLocale } from 'next-intl/server';
 import { getPathname, redirect } from '@/i18n/navigation.ts';
-import type { StaticPathname } from '@/i18n/routing.ts';
 import { type GuardOptions, guardDecision } from './guard.ts';
+
+type GuardHref = Parameters<typeof getPathname>[0]['href'];
 
 // One instance per server process (also across dev hot reloads), built on first use so that
 // `next build` never needs runtime secrets. Same factory as the CLI scripts (shared tokens).
@@ -35,7 +36,7 @@ export type AppSession = NonNullable<Awaited<ReturnType<typeof getSession>>>;
  * Server-side gate for a page at `here`. Visitors go to sign in (and back afterwards), unverified
  * emails go to the verification page, and staff pages are a 404 for everyone else.
  */
-export async function requireSession(here: StaticPathname, options: GuardOptions = {}): Promise<AppSession> {
+export async function requireSession(here: GuardHref, options: GuardOptions = {}): Promise<AppSession> {
   const session = await getSession();
   const decision = guardDecision(session, options);
   if (decision === 'ok' && session) return session;

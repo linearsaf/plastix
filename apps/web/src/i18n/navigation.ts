@@ -8,9 +8,17 @@ export const { Link, redirect, usePathname, useRouter, getPathname } = createNav
 export type AppHref = ComponentProps<typeof Link>['href'];
 
 /** Resolve `usePathname()` (including dynamic routes) into a concrete `AppHref`. */
-export function resolveCurrentHref(pathname: AppPathname, slug?: string): AppHref {
+export function resolveCurrentHref(
+  pathname: AppPathname,
+  params?: string | { slug?: string | undefined; orderNumber?: string | undefined },
+): AppHref {
+  const slug = typeof params === 'string' ? params : params?.slug;
+  const orderNumber = typeof params === 'string' ? undefined : params?.orderNumber;
   if (pathname === '/library/[slug]') {
     return slug ? { pathname, params: { slug } } : '/library';
+  }
+  if (pathname === '/pesanan/[orderNumber]') {
+    return orderNumber ? { pathname, params: { orderNumber } } : '/lacak';
   }
   return pathname satisfies StaticPathname;
 }

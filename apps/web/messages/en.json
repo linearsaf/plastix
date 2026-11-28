@@ -258,7 +258,10 @@
     "newPassword": "New password",
     "changePassword": "Change password",
     "passwordChanged": "Password changed. Other devices were signed out.",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "orders": "Orders & payments",
+    "ordersHint": "View your order history, QRIS/VA payment codes, J&T tracking numbers and PDF invoices.",
+    "viewOrders": "View all orders"
   },
   "footer": {
     "label": "Site links",
@@ -696,5 +699,129 @@
       "lastSeen": "Last searched",
       "empty": "No zero-result searches logged yet."
     }
+  },
+  "checkout": {
+    "title": "Checkout & Payment",
+    "lede": "Set your J&T shipping address, pick a Duitku payment method and lock in your print price.",
+    "backToCart": "Back to cart",
+    "blockedTitle": "Checkout is not ready",
+    "blockedBody": "Your cart is empty or contains items needing review or a refreshed quote.",
+    "softLaunchBanner": "Checkout during soft launch is open to invited emails only.",
+    "address": {
+      "title": "Shipping address",
+      "saved": "Saved addresses",
+      "new": "Add new address",
+      "useSaved": "Pick from saved addresses",
+      "label": "Address label",
+      "recipientName": "Recipient name",
+      "phone": "WhatsApp / phone",
+      "street": "Street address",
+      "destinationSearch": "Search destination city or district",
+      "destinationPlaceholder": "Type a city name, e.g. Surabaya",
+      "provinceName": "Province",
+      "cityName": "City / Regency",
+      "districtName": "District",
+      "postalCode": "Postal code",
+      "saveAddress": "Save as default address",
+      "noDestination": "Pick a destination city from the list to calculate J&T shipping rates.",
+      "searching": "Searching destinations..."
+    },
+    "shipping": {
+      "title": "J&T Shipping",
+      "loading": "Fetching J&T shipping rates...",
+      "empty": "Select a destination first.",
+      "parcelNote": "Actual weight {actual} g · Volumetric billable weight {billable} g",
+      "etd": "Est. {etd}"
+    },
+    "payment": {
+      "title": "Payment method",
+      "loading": "Loading Duitku channels...",
+      "simulatorBadge": "Sandbox Mode",
+      "freeFee": "No extra fee",
+      "fee": "Fee +{fee}"
+    },
+    "notes": {
+      "label": "Order notes (optional)",
+      "placeholder": "Example: screw clearance note or courier instructions"
+    },
+    "summary": {
+      "title": "Order summary",
+      "items": "{count} items",
+      "subtotal": "Print subtotal",
+      "shipping": "J&T shipping",
+      "total": "Total due",
+      "eta": "Estimated dispatch",
+      "submit": "Place order & pay",
+      "submitting": "Creating order..."
+    },
+    "errors": {
+      "email_unverified": "Please verify your account email before checking out.",
+      "soft_launch_restricted": "Your account is not on the soft-launch allowlist yet.",
+      "cart_blocked": "Your cart is not ready for checkout.",
+      "invalid_shipping": "The selected J&T shipping service is unavailable.",
+      "invalid_address": "Please fill in all required shipping address fields.",
+      "generic": "Unable to complete checkout right now. Please try again."
+    }
+  },
+  "order": {
+    "title": "Order {orderNumber}",
+    "createdAt": "Created {date}",
+    "etaLabel": "Estimated ship {date}",
+    "downloadInvoice": "Download Invoice PDF",
+    "checkStatus": "Refresh payment status",
+    "checking": "Checking...",
+    "status": {
+      "awaiting_payment": "Awaiting payment",
+      "paid": "Paid",
+      "queued": "Queued for print",
+      "printing": "Printing",
+      "qc": "Quality check",
+      "packed": "Packed",
+      "shipped": "Shipped with J&T",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "payment": {
+      "title": "Complete payment before the deadline expires",
+      "expiresIn": "Time remaining",
+      "expired": "Payment window expired",
+      "qrisHint": "Scan this QRIS code using any Indonesian banking app or e-wallet.",
+      "vaLabel": "Virtual Account number",
+      "copyVa": "Copy VA",
+      "copied": "Copied!",
+      "openDuitku": "Open Duitku payment page",
+      "pollingHint": "This page refreshes automatically once payment is confirmed.",
+      "paidBanner": "Payment confirmed! Your order is now queued for printing on our Bambu Lab P1S.",
+      "cancelledBanner": "This order was cancelled or its 24-hour payment window expired."
+    },
+    "tracker": {
+      "title": "Production & delivery progress"
+    },
+    "items": {
+      "title": "Items & price breakdown",
+      "qty": "{qty} pcs",
+      "subtotal": "Subtotal",
+      "shipping": "Shipping",
+      "total": "Total"
+    },
+    "shipping": {
+      "title": "Shipping address & tracking",
+      "service": "{courier} · Service {service}",
+      "weights": "Actual {actual} g · Volumetric {volumetric} g",
+      "awb": "J&T Tracking Number",
+      "awbPending": "Tracking number will appear once the parcel is handed to J&T."
+    }
+  },
+  "track": {
+    "title": "Track orders",
+    "lede": "Follow your payment status, Bambu Lab P1S print queue, J&T waybills and PDF invoices.",
+    "signInTitle": "Sign in to view your orders",
+    "signInBody": "Order history and payment instructions are visible only to the account owner.",
+    "signInCta": "Sign in",
+    "emptyTitle": "No orders yet",
+    "emptyBody": "Upload a 3D model or pick a ready-to-print item from Library to place your first order.",
+    "browseLibrary": "Browse Library",
+    "uploadModel": "Upload model",
+    "openDetail": "Open order & payment"
   }
 }

@@ -16,6 +16,7 @@ export const routing = defineRouting({
     '/cara-kerja': { id: '/cara-kerja', en: '/how-it-works' },
     '/keranjang': { id: '/keranjang', en: '/cart' },
     '/checkout': '/checkout',
+    '/pesanan/[orderNumber]': { id: '/pesanan/[orderNumber]', en: '/orders/[orderNumber]' },
     '/kebijakan': { id: '/kebijakan', en: '/policies' },
     '/masuk': { id: '/masuk', en: '/sign-in' },
     '/daftar': { id: '/daftar', en: '/sign-up' },
@@ -30,4 +31,4 @@ export const routing = defineRouting({
 });
 
 export type AppPathname = keyof typeof routing.pathnames;
-export type StaticPathname = Exclude<AppPathname, '/library/[slug]'>;
+export type StaticPathname = Exclude<AppPathname, '/library/[slug]' | '/pesanan/[orderNumber]'>;
