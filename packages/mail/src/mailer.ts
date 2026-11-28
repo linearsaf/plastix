@@ -1,11 +1,18 @@
 import type { MailEnv } from '@plastix/env';
 import nodemailer from 'nodemailer';
 
+export interface MailAttachment {
+  filename: string;
+  content: Buffer | Uint8Array;
+  contentType?: string;
+}
+
 export interface MailMessage {
   to: string;
   subject: string;
   text: string;
   html: string;
+  attachments?: MailAttachment[];
 }
 
 export interface Mailer {
@@ -25,7 +32,19 @@ export function createMailer(env: MailEnv): Mailer {
   );
   return {
     async send(message) {
-      await transport.sendMail(message);
+      await transport.sendMail({
+        to: message.to,
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+        ...(message.attachments && {
+          attachments: message.attachments.map((a) => ({
+            filename: a.filename,
+            content: Buffer.from(a.content),
+            ...(a.contentType && { contentType: a.contentType }),
+          })),
+        }),
+      });
     },
   };
 }

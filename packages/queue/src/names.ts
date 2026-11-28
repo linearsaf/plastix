@@ -5,6 +5,7 @@ import { connectionFromUrl } from './connection.ts';
 import { type SliceJobData, sliceJobData } from './jobs.ts';
 
 export const QUEUE_SLICE = 'slice';
+export const QUEUE_MAINTENANCE = 'maintenance';
 /** Lower runs first: a customer waiting on a quote beats catalog pre-slicing. */
 export const PRIORITY = { upload: 1, preslice: 10 } as const;
 

@@ -51,6 +51,9 @@ const pipeline = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/workspace/pipeline.ts', () => pipeline);
 
+const authMock = vi.hoisted(() => ({ ensureAnonymousSession: vi.fn(async () => undefined) }));
+vi.mock('@/lib/auth/client.ts', () => authMock);
+
 const CATALOG = {
   materials: [
     {
@@ -330,7 +333,7 @@ describe('UploadWorkspace', () => {
     expect(inResults('Harga sementara')).toBeTruthy();
     // The date is the price's validity, not the link's.
     expect(inResults(/^Harga berlaku sampai/)).toBeTruthy();
-    expect(screen.getByText(/tetap terbuka di browser ini untuk sementara/)).toBeTruthy();
+    expect(screen.getByText(/Tambahkan item ini ke keranjang/)).toBeTruthy();
     expect(within(results()).getByRole('status').textContent).toBe(
       'Berat 41 gram, waktu mesin 2 jam 18 menit, harga Rp 38.500',
     );
@@ -709,5 +712,43 @@ describe('UploadWorkspace', () => {
     expect(await findInResults(/Terlalu banyak permintaan dalam satu jam/)).toBeTruthy();
     await user.click(within(results()).getByRole('button', { name: 'Coba lagi' }));
     await waitFor(() => expect(api.uploadModel).toHaveBeenCalledTimes(2));
+  });
+
+  it('adds a priced uploaded model to the cart when modelFileId and sliceResultId exist', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url === '/api/cart') {
+        return new Response(
+          JSON.stringify({
+            items: [],
+            itemCount: 1,
+            subtotalIdr: 38_500,
+            provisional: true,
+            checkoutBlockedReasons: [],
+          }),
+          { status: 201 },
+        );
+      }
+      return new Response(JSON.stringify({ user: { id: 'anon-1', isAnonymous: true } }), {
+        status: 200,
+      });
+    });
+    await startQuote(user);
+    act(() =>
+      lastStream()?.handlers.onDone(
+        result({
+          modelFileId: '00000000-0000-4000-8000-000000000001',
+          sliceResultId: '00000000-0000-4000-8000-000000000002',
+        }),
+      ),
+    );
+
+    const addBtn = await screen.findByRole('button', { name: 'Tambah ke keranjang' });
+    await user.click(addBtn);
+    await waitFor(() => expect(screen.getByText('Masuk ke keranjang.')).toBeTruthy());
+    expect(fetchMock).toHaveBeenCalledWith('/api/cart', expect.objectContaining({ method: 'POST' }));
+    expect(screen.getByRole('link', { name: 'Lihat keranjang' }).getAttribute('href')).toBe('/keranjang');
+    fetchMock.mockRestore();
   });
 });

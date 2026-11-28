@@ -13,6 +13,7 @@ export {
   createSliceQueueEvents,
   enqueueSlice,
   PRIORITY,
+  QUEUE_MAINTENANCE,
   QUEUE_SLICE,
   type SliceQueue,
   type SliceQueueEvents,

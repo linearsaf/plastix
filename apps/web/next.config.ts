@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
     '@plastix/auth',
     '@plastix/core',
     '@plastix/db',
+    '@plastix/duitku',
     '@plastix/mail',
     '@plastix/queue',
     '@plastix/search',

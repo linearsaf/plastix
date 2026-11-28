@@ -7,7 +7,7 @@ import { routing, type StaticPathname } from './i18n/routing.ts';
 const handleI18n = createMiddleware(routing);
 
 /** Pages that need an account. The page itself checks the session; this only saves a round trip. */
-const PROTECTED: StaticPathname[] = ['/akun', '/admin'];
+const PROTECTED: StaticPathname[] = ['/akun', '/admin', '/checkout'];
 
 function protectedLocale(pathname: string): (typeof routing.locales)[number] | null {
   for (const locale of routing.locales) {
@@ -16,6 +16,8 @@ function protectedLocale(pathname: string): (typeof routing.locales)[number] | n
       if (pathname === external || pathname.startsWith(`${external}/`)) return locale;
     }
   }
+  if (pathname === '/pesanan' || pathname.startsWith('/pesanan/')) return 'id';
+  if (pathname === '/en/orders' || pathname.startsWith('/en/orders/')) return 'en';
   return null;
 }
 

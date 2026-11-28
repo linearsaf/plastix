@@ -20,6 +20,7 @@ export {
   type LicenseRecord,
 } from './catalog/license.ts';
 export { estimateShipDate, type ShipDateInput } from './eta/ship-date.ts';
+export { generateInvoicePdf, type InvoiceData, type InvoiceLineItem } from './invoice/pdf.ts';
 export {
   IllegalTransitionError,
   ORDER_EVENTS,

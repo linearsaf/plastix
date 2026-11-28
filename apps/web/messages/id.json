@@ -258,7 +258,10 @@
     "newPassword": "Kata sandi baru",
     "changePassword": "Ganti kata sandi",
     "passwordChanged": "Kata sandi diganti. Sesi di perangkat lain sudah dikeluarkan.",
-    "signOut": "Keluar"
+    "signOut": "Keluar",
+    "orders": "Pesanan & pembayaran",
+    "ordersHint": "Lihat daftar pesanan, instruksi QRIS/VA, resi J&T, dan invoice PDF.",
+    "viewOrders": "Lihat semua pesanan"
   },
   "footer": {
     "label": "Tautan situs",
@@ -439,7 +442,15 @@
       "expired": "Hasil ini tidak tersedia lagi. Pilih file lagi untuk menghitung ulang.",
       "pickAgain": "Pilih file lagi untuk melihat model",
       "validUntil": "Harga berlaku sampai {date}",
-      "orderSoon": "Pemesanan dibuka segera. Hasil ini tetap terbuka di browser ini untuk sementara; setelah itu, pilih file lagi untuk menghitung ulang."
+      "orderSoon": "Siap dipesan? Tambahkan item ini ke keranjang lalu lanjut ke checkout."
+    },
+    "cart": {
+      "add": "Tambah ke keranjang",
+      "adding": "Menambahkan...",
+      "added": "Masuk ke keranjang.",
+      "viewCart": "Lihat keranjang",
+      "error": "Gagal menambahkan ke keranjang. Coba lagi.",
+      "needsReviewNote": "Item perlu review tetap bisa masuk keranjang; checkout menunggu hasil review."
     },
     "checks": {
       "label": "Pemeriksaan",
@@ -609,8 +620,16 @@
     "weight": "{weight} g",
     "duration": "{hours} j {minutes} m",
     "subtotal": "Subtotal sementara",
-    "provisionalNote": "Harga bersifat sementara sebelum tarif final diaktifkan dan checkout Duitku + J&T dibuka di M8.",
-    "checkoutSoon": "Checkout & pembayaran Duitku akan aktif di tahap berikutnya (M8)."
+    "provisionalNote": "Harga bersifat sementara sebelum tarif final diaktifkan; ongkir J&T dihitung di checkout.",
+    "checkout": "Lanjut ke checkout",
+    "blockedNeedsReview": "Ada item yang masih perlu ditinjau admin sebelum checkout dibuka.",
+    "blockedQuoteExpired": "Ada item dengan quote kedaluwarsa; hitung ulang di halaman unggah sebelum checkout.",
+    "needsReviewBadge": "Perlu ditinjau",
+    "expiredBadge": "Quote kedaluwarsa",
+    "uploadLabel": "File unggahan",
+    "libraryLabel": "Model Library",
+    "reviewPricePending": "Menunggu review",
+    "checkoutSoon": "Checkout & pembayaran Duitku tersedia setelah seluruh item siap."
   },
   "adminCatalog": {
     "title": "Katalog Library",
@@ -680,5 +699,129 @@
       "lastSeen": "Terakhir dicari",
       "empty": "Belum ada pencarian tanpa hasil."
     }
+  },
+  "checkout": {
+    "title": "Checkout & Pembayaran",
+    "lede": "Tentukan alamat kirim J&T, pilih metode pembayaran Duitku, lalu kunci harga cetakmu.",
+    "backToCart": "Kembali ke keranjang",
+    "blockedTitle": "Checkout belum siap",
+    "blockedBody": "Keranjang masih kosong atau ada item yang butuh peninjauan maupun quote ulang.",
+    "softLaunchBanner": "Checkout saat soft launch hanya dibuka untuk email undangan.",
+    "address": {
+      "title": "Alamat pengiriman",
+      "saved": "Alamat tersimpan",
+      "new": "Tambah alamat baru",
+      "useSaved": "Pilih dari alamat tersimpan",
+      "label": "Label alamat",
+      "recipientName": "Nama penerima",
+      "phone": "Nomor WhatsApp / HP",
+      "street": "Alamat lengkap",
+      "destinationSearch": "Cari kota atau kecamatan tujuan",
+      "destinationPlaceholder": "Ketik nama kota, mis. Surabaya",
+      "provinceName": "Provinsi",
+      "cityName": "Kota / Kabupaten",
+      "districtName": "Kecamatan",
+      "postalCode": "Kode pos",
+      "saveAddress": "Simpan sebagai alamat utama",
+      "noDestination": "Pilih kota tujuan dari daftar untuk menghitung ongkir J&T.",
+      "searching": "Mencari tujuan..."
+    },
+    "shipping": {
+      "title": "Pengiriman J&T",
+      "loading": "Menghitung ongkir J&T...",
+      "empty": "Pilih tujuan pengiriman terlebih dahulu.",
+      "parcelNote": "Berat aktual {actual} g · Berat tagih volumetrik {billable} g",
+      "etd": "Estimasi {etd}"
+    },
+    "payment": {
+      "title": "Metode pembayaran",
+      "loading": "Memuat kanal Duitku...",
+      "simulatorBadge": "Mode Sandbox",
+      "freeFee": "Tanpa biaya admin",
+      "fee": "Biaya +{fee}"
+    },
+    "notes": {
+      "label": "Catatan pesanan (opsional)",
+      "placeholder": "Contoh: toleransi lubang sekrup atau catatan kurir"
+    },
+    "summary": {
+      "title": "Ringkasan pesanan",
+      "items": "{count} item",
+      "subtotal": "Subtotal cetak",
+      "shipping": "Ongkir J&T",
+      "total": "Total bayar",
+      "eta": "Estimasi selesai & kirim",
+      "submit": "Buat pesanan & bayar",
+      "submitting": "Membuat pesanan..."
+    },
+    "errors": {
+      "email_unverified": "Verifikasi email akun kamu sebelum melanjutkan checkout.",
+      "soft_launch_restricted": "Akun ini belum masuk daftar undangan soft launch.",
+      "cart_blocked": "Keranjang tidak siap untuk checkout.",
+      "invalid_shipping": "Layanan pengiriman J&T yang dipilih tidak tersedia.",
+      "invalid_address": "Lengkapi seluruh kolom alamat pengiriman.",
+      "generic": "Gagal memproses checkout. Coba beberapa saat lagi."
+    }
+  },
+  "order": {
+    "title": "Pesanan {orderNumber}",
+    "createdAt": "Dibuat {date}",
+    "etaLabel": "Estimasi kirim {date}",
+    "downloadInvoice": "Unduh Invoice PDF",
+    "checkStatus": "Cek status pembayaran",
+    "checking": "Memeriksa...",
+    "status": {
+      "awaiting_payment": "Menunggu pembayaran",
+      "paid": "Dibayar",
+      "queued": "Masuk antrean cetak",
+      "printing": "Sedang dicetak",
+      "qc": "Pemeriksaan kualitas",
+      "packed": "Dikemas",
+      "shipped": "Dikirim J&T",
+      "completed": "Selesai",
+      "cancelled": "Dibatalkan"
+    },
+    "payment": {
+      "title": "Selesaikan pembayaran sebelum batas waktu berakhir",
+      "expiresIn": "Sisa waktu bayar",
+      "expired": "Waktu bayar berakhir",
+      "qrisHint": "Pindai kode QRIS ini dari aplikasi bank atau e-wallet mana pun.",
+      "vaLabel": "Nomor Virtual Account",
+      "copyVa": "Salin VA",
+      "copied": "Disalin!",
+      "openDuitku": "Buka halaman pembayaran Duitku",
+      "pollingHint": "Halaman ini otomatis memperbarui status setelah pembayaran terkonfirmasi.",
+      "paidBanner": "Pembayaran diterima! Pesananmu sudah masuk antrean cetak Bambu Lab P1S.",
+      "cancelledBanner": "Pesanan dibatalkan atau batas waktu pembayaran 24 jam telah berakhir."
+    },
+    "tracker": {
+      "title": "Progres produksi & pengiriman"
+    },
+    "items": {
+      "title": "Rincian item & biaya",
+      "qty": "{qty} pcs",
+      "subtotal": "Subtotal",
+      "shipping": "Ongkir",
+      "total": "Total dibayar"
+    },
+    "shipping": {
+      "title": "Alamat & resi pengiriman",
+      "service": "{courier} · Layanan {service}",
+      "weights": "Berat aktual {actual} g · Volumetrik {volumetric} g",
+      "awb": "Nomor Resi J&T",
+      "awbPending": "Nomor resi akan muncul setelah paket diserahkan ke J&T."
+    }
+  },
+  "track": {
+    "title": "Lacak pesanan",
+    "lede": "Pantau status pembayaran, antrean cetak Bambu Lab P1S, resi J&T, dan invoice PDF pesananmu.",
+    "signInTitle": "Masuk untuk melihat pesanan",
+    "signInBody": "Riwayat pesanan dan kode pembayaran hanya ditampilkan kepada pemilik akun.",
+    "signInCta": "Masuk sekarang",
+    "emptyTitle": "Belum ada pesanan",
+    "emptyBody": "Unggah model 3D atau pilih desain siap cetak di Library untuk membuat pesanan pertamamu.",
+    "browseLibrary": "Buka Library",
+    "uploadModel": "Unggah model",
+    "openDetail": "Buka detail & pembayaran"
   }
 }

@@ -26,6 +26,8 @@ describe('routing', () => {
       '/unggah',
       '/lacak',
       '/keranjang',
+      '/checkout',
+      '/pesanan/[orderNumber]',
       '/kebijakan',
       '/cara-kerja',
       '/daftar',

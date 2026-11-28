@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, LoaderCircle, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { AlertTriangle, Box, LoaderCircle, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
@@ -29,10 +29,26 @@ export function CartView({ initialCart }: CartViewProps) {
       })
       .then((data) => {
         if (!active) return;
-        setCart(data ?? { items: [], itemCount: 0, subtotalIdr: 0, provisional: true });
+        setCart(
+          data ?? {
+            items: [],
+            itemCount: 0,
+            subtotalIdr: 0,
+            provisional: true,
+            checkoutBlockedReasons: ['empty'],
+          },
+        );
       })
       .catch(() => {
-        if (active) setCart({ items: [], itemCount: 0, subtotalIdr: 0, provisional: true });
+        if (active) {
+          setCart({
+            items: [],
+            itemCount: 0,
+            subtotalIdr: 0,
+            provisional: true,
+            checkoutBlockedReasons: ['empty'],
+          });
+        }
       });
     return () => {
       active = false;
@@ -68,6 +84,10 @@ export function CartView({ initialCart }: CartViewProps) {
       setBusyId(null);
     }
   }
+
+  const blocked = Boolean(cart && cart.checkoutBlockedReasons.length > 0);
+  const hasReviewHold = cart?.checkoutBlockedReasons.includes('needs_review') ?? false;
+  const hasExpiredHold = cart?.checkoutBlockedReasons.includes('quote_expired') ?? false;
 
   return (
     <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-8 sm:px-10">
@@ -126,15 +146,31 @@ export function CartView({ initialCart }: CartViewProps) {
                   </div>
 
                   <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="sq-badge border border-line bg-paper px-1.5 py-0.5 font-mono text-[10.5px] text-ink-soft uppercase">
+                        {item.itemType === 'UPLOAD_PRINT' ? t('uploadLabel') : t('libraryLabel')}
+                      </span>
+                      {item.needsReview && (
+                        <span className="sq-badge border border-fail/30 bg-fail/10 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-fail">
+                          {t('needsReviewBadge')}
+                        </span>
+                      )}
+                      {item.quoteExpired && (
+                        <span className="sq-badge border border-fail/30 bg-fail/10 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-fail">
+                          {t('expiredBadge')}
+                        </span>
+                      )}
+                    </div>
+
                     {item.slug ? (
                       <Link
                         href={{ pathname: '/library/[slug]', params: { slug: item.slug } }}
-                        className="text-[16px] font-semibold text-ink hover:text-racing"
+                        className="mt-1 inline-block text-[16px] font-semibold text-ink hover:text-racing"
                       >
                         {title}
                       </Link>
                     ) : (
-                      <p className="text-[16px] font-semibold text-ink">{title}</p>
+                      <p className="mt-1 text-[16px] font-semibold text-ink">{title}</p>
                     )}
 
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-ink-soft">
@@ -158,15 +194,17 @@ export function CartView({ initialCart }: CartViewProps) {
                       )}
                     </div>
 
-                    <div className="mt-1.5 flex flex-wrap items-center gap-3 font-mono text-[12px] text-ink-soft">
-                      <span>{t('weight', { weight: Math.round(item.weightG * item.quantity) })}</span>
-                      <span>{t('duration', dur)}</span>
-                    </div>
+                    {!item.needsReview && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-3 font-mono text-[12px] text-ink-soft">
+                        <span>{t('weight', { weight: Math.round(item.weightG * item.quantity) })}</span>
+                        <span>{t('duration', dur)}</span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
                     <p className="font-mono text-[16px] font-bold text-ink">
-                      Rp {formatIdr(item.linePriceIdr)}
+                      {item.needsReview ? t('reviewPricePending') : `Rp ${formatIdr(item.linePriceIdr)}`}
                     </p>
 
                     <div className="flex items-center gap-2">
@@ -212,7 +250,7 @@ export function CartView({ initialCart }: CartViewProps) {
 
           <aside
             data-squircle={24}
-            className="sq-tile h-fit border border-line bg-raised p-5 lg:sticky lg:top-20"
+            className="sq-tile flex h-fit flex-col gap-4 border border-line bg-raised p-5 lg:sticky lg:top-20"
           >
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-mono text-[12px] tracking-[0.06em] text-ink-soft uppercase">
@@ -222,12 +260,33 @@ export function CartView({ initialCart }: CartViewProps) {
                 Rp {formatIdr(cart.subtotalIdr)}
               </span>
             </div>
+
             {cart.provisional && (
-              <p className="mt-3 text-[12.5px] leading-relaxed text-ink-soft">{t('provisionalNote')}</p>
+              <p className="text-[12.5px] leading-relaxed text-ink-soft">{t('provisionalNote')}</p>
             )}
-            <p className="mt-4 border border-line bg-paper px-3 py-2.5 text-[13px] text-ink-soft">
-              {t('checkoutSoon')}
-            </p>
+
+            {(hasReviewHold || hasExpiredHold) && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 border border-fail/30 bg-fail/10 px-3 py-2.5 text-[12.5px] leading-relaxed text-fail"
+              >
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <div className="flex flex-col gap-1">
+                  {hasReviewHold && <p>{t('blockedNeedsReview')}</p>}
+                  {hasExpiredHold && <p>{t('blockedQuoteExpired')}</p>}
+                </div>
+              </div>
+            )}
+
+            {blocked ? (
+              <Button type="button" variant="primary" size="lg" disabled className="w-full">
+                {t('checkout')}
+              </Button>
+            ) : (
+              <Button href="/checkout" variant="primary" size="lg" className="w-full">
+                {t('checkout')}
+              </Button>
+            )}
           </aside>
         </div>
       )}

@@ -32,6 +32,10 @@ describe('proxy auth redirect (optimistic)', () => {
     ['/en/account', '/en/sign-in?next=%2Fen%2Faccount'],
     ['/admin', '/masuk?next=%2Fadmin'],
     ['/en/admin?x=1', '/en/sign-in?next=%2Fen%2Fadmin%3Fx%3D1'],
+    ['/checkout', '/masuk?next=%2Fcheckout'],
+    ['/en/checkout', '/en/sign-in?next=%2Fen%2Fcheckout'],
+    ['/pesanan/PLX-1', '/masuk?next=%2Fpesanan%2FPLX-1'],
+    ['/en/orders/PLX-1', '/en/sign-in?next=%2Fen%2Forders%2FPLX-1'],
   ])('sends %s without a session cookie to %s', async (path, target) => {
     const res = await proxy(request(path));
     expect(res.status).toBe(307);

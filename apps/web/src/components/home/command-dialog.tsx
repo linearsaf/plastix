@@ -55,11 +55,11 @@ export function CommandDialog({ open, onOpenChange, account = null }: CommandDia
   const library = useTranslations('library');
   const locale = useLocale();
   const pathname = usePathname();
-  const params = useParams<{ slug?: string }>();
-  const currentHref = resolveCurrentHref(
-    pathname,
-    typeof params?.slug === 'string' ? params.slug : undefined,
-  );
+  const params = useParams<{ slug?: string; orderNumber?: string }>();
+  const currentHref = resolveCurrentHref(pathname, {
+    slug: typeof params?.slug === 'string' ? params.slug : undefined,
+    orderNumber: typeof params?.orderNumber === 'string' ? params.orderNumber : undefined,
+  });
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);

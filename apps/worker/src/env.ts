@@ -2,6 +2,7 @@ import {
   baseEnv,
   databaseEnv,
   loadEnv,
+  mailEnv,
   meilisearchEnv,
   slicerEnv,
   storageEnv,
@@ -17,6 +18,7 @@ export function loadWorkerEnv(source: Record<string, string | undefined> = proce
     storage: loadEnv(storageEnv, source),
     slicer: loadEnv(slicerEnv, source),
     meilisearch: source.MEILISEARCH_URL ? loadEnv(meilisearchEnv, source) : undefined,
+    mail: source.SMTP_HOST ? loadEnv(mailEnv, source) : undefined,
   };
 }
 

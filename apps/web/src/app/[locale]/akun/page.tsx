@@ -55,6 +55,14 @@ export default async function AccountPage({ params }: PageProps) {
       <Section title={t('security')}>
         <PasswordForm />
       </Section>
+      <Section title={t('orders')}>
+        <p className="text-[14.5px] text-ink-soft">{t('ordersHint')}</p>
+        <div>
+          <Link href="/lacak" className={`text-[14.5px] ${linkClass}`}>
+            {t('viewOrders')}
+          </Link>
+        </div>
+      </Section>
       <div className="border-t border-line pt-6">
         <SignOutButton />
       </div>
