@@ -16,6 +16,8 @@ Toko jasa cetak 3D (FDM) di `plastix.id`: upload file atau pilih dari library, h
 - `pnpm infra:up` / `pnpm infra:down`: Docker Compose (project `plastix-v1`: postgres 18, valkey 9, meilisearch 1.58). Secret wajib ada di `.env`; tidak ada default. Port host bisa diganti lewat `PG_PORT`, `VALKEY_PORT`, `MEILI_PORT`, dan URL di `.env` harus mengikuti. `POSTGRES_PASSWORD` hanya berlaku saat volume pertama kali dibuat; menggantinya butuh `docker compose down -v`.
 - `pnpm --filter @plastix/db db:generate | db:migrate | db:seed`: migrasi Drizzle dibuat dengan `generate` (tidak pernah `push`); script dijalankan Node langsung dengan `--env-file-if-exists=../../.env`. Seed idempoten dan tidak menimpa data yang sudah ada.
 - Sandbox slicer: `docker build -t plastix-slicer-sandbox services/slicer-sandbox` lalu `docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL plastix-slicer-sandbox pytest -q` (di Git Bash Windows awali dengan `MSYS_NO_PATHCONV=1`). Gerbang waktu: `node --env-file-if-exists=../../.env src/scripts/slice-sample.ts` di `apps/worker`. Worker: `pnpm --filter @plastix/worker start`.
+- Owner pertama: `pnpm --filter @plastix/auth create-owner -- --email … --name …` (email atur ulang kata sandi dikirim; tidak ada kata sandi yang dicetak).
+- Web: halaman privat memanggil `requireSession('/path', { verified?, staff?, permission? })` di server; `proxy.ts` hanya redirect optimistik. Path internal = path Bahasa Indonesia (`/masuk`, `/akun`); link memakai `AppHref`.
 - Test integrasi (Testcontainers, `*.integration.test.ts`) butuh Docker: dilewati dengan peringatan bila daemon mati, gagal bila `REQUIRE_DOCKER=1` (CI).
 
 ## Struktur
@@ -25,6 +27,8 @@ Toko jasa cetak 3D (FDM) di `plastix.id`: upload file atau pilih dari library, h
 - `packages/queue` (`@plastix/queue`): antrean `slice`, prioritas (upload 1, pre-slice 10), skema job, id job deterministik, cache key.
 - `apps/worker` (`@plastix/worker`): `SlicerTransport` (socket | docker exec, `slicerEnv`), `processSlice`, `enqueuePreslice`.
 - `services/slicer-sandbox`: Python + Bambu Studio CLI, satu request JSON per koneksi/proses.
+- `packages/mail` (`@plastix/mail`): `createMailer(mailEnv)` (nodemailer SMTP). Dev: Mailpit di compose, UI http://localhost:8025.
+- `packages/auth` (`@plastix/auth`): Better Auth. Bangun instance hanya lewat `createAuthFromEnv()` (web dan skrip memakai storage yang sama; instance berbeda konfigurasi menolak token satu sama lain). `roles`/`can` untuk peran owner/operator/curator, `policy` untuk aturan kata sandi (aman untuk browser).
 - `packages/storage` (`@plastix/storage`): driver `fs` / R2, `createStorage(env)`, `verifyUploadSize` (wajib sebelum file upload dipakai; presigned PUT tidak membatasi ukuran).
 - Package internal dikonsumsi sebagai source TS (`exports` → `./src/index.ts`). Import relatif memakai ekstensi `.ts` (`./x.ts`; `allowImportingTsExtensions`). Tanpa enum, namespace, atau parameter property (`erasableSyntaxOnly`), supaya Node dapat menjalankan source TS langsung.
 - Peta lengkap `apps/`, `packages/`, `services/` ada di master plan.

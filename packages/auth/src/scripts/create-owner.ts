@@ -1,11 +1,10 @@
 // First owner account (PRD §9: never through public sign-up).
 // Run: pnpm --filter @plastix/auth create-owner -- --email saf@plastix.id --name Saf
 import { parseArgs } from 'node:util';
-import { createDb, type Database, user } from '@plastix/db';
-import { authEnv, databaseEnv, loadEnv, mailEnv } from '@plastix/env';
-import { createMailer } from '@plastix/mail';
+import { type Database, user } from '@plastix/db';
 import { eq } from 'drizzle-orm';
-import { type Auth, createAuth } from '../create-auth.ts';
+import type { Auth } from '../create-auth.ts';
+import { createAuthFromEnv } from '../from-env.ts';
 
 /**
  * Creates a verified owner without a password and mails a reset link so they choose one; no password
@@ -32,16 +31,14 @@ export async function createOwner(
 }
 
 if (import.meta.main) {
-  const { values } = parseArgs({ options: { email: { type: 'string' }, name: { type: 'string' } } });
+  // `pnpm … create-owner -- --email …` forwards the `--`, which would end option parsing.
+  const args = process.argv.slice(2).filter((arg) => arg !== '--');
+  const { values } = parseArgs({ args, options: { email: { type: 'string' }, name: { type: 'string' } } });
   if (!values.email || !values.name) {
     console.error('usage: create-owner --email <address> --name <name>');
     process.exit(2);
   }
-  const { DATABASE_URL } = loadEnv(databaseEnv);
-  const { BETTER_AUTH_SECRET, BETTER_AUTH_URL } = loadEnv(authEnv);
-  const { db, close } = createDb(DATABASE_URL, { max: 1 });
-  const mailer = createMailer(loadEnv(mailEnv));
-  const auth = createAuth({ db, mailer, secret: BETTER_AUTH_SECRET, baseURL: BETTER_AUTH_URL });
+  const { auth, db, close } = createAuthFromEnv(process.env, { poolSize: 1 });
   const result = await createOwner(auth, db, { email: values.email, name: values.name });
   console.log(
     result.created

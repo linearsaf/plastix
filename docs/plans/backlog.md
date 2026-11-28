@@ -17,10 +17,20 @@ Sumber: review per task + review akhir M0 (PR #1).
 - Preview GLB dari sandbox (`preview_storage_key`), bila preview klien tidak cukup.
 - Pemeriksaan dimensi memakai area cetak nyata dari profil mesin (`printable_area`, `bed_exclude_area`, `printable_height`, brim) supaya part 240–250 mm mendapat saran skala, bukan review manual (ADR 0006).
 
-## M5 — kerangka app
+## M6 — dari M5 (auth)
 
-- Muat `.env` root untuk Next.js (dari `apps/web` Next hanya membaca `.env` di folder app): `loadEnvConfig(repoRoot)` dari `@next/env` di `next.config.ts`. Script Node memakai `--env-file-if-exists=../../.env` (sudah di `@plastix/db`).
-- Route `/api/storage/upload` dan `/download` untuk driver `fs`: `verifyFsToken`, tegakkan `maxBytes` saat streaming dan `Content-Type` dari token.
+- Panggil `ensureAnonymousSession()` sebelum upload pertama; model_files.owner_id = user anonim.
+- Sambungkan link Google: uji klik nyata oleh Saf (redirect URI dev sudah benar), lalu tambahkan origin produksi di Google Console.
+
+## M8 — dari M5 (auth)
+
+- Checkout memakai `requireSession('/checkout', { verified: true })`; penggabungan keranjang belum menyatukan item duplikat (model + preset + material sama) menjadi satu baris dengan quantity.
+
+## M10 — dari M5 (auth)
+
+- API Better Auth sign-up masih membedakan email terdaftar lewat status (UI sudah netral); tinjau saat security review.
+- Tanda "G" Google monokrom (aturan tanpa hex); cek pedoman merek Google sebelum peluncuran.
+- SMTP Zoho produksi + SPF/DKIM/DMARC untuk domain pengirim; rate limit auth aktif hanya di production (Better Auth default).
 
 ## M7 — library
 

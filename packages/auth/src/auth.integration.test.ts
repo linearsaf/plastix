@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { GenericContainer, type StartedTestContainer } from 'testcontainers';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type Auth, createAuth } from './create-auth.ts';
+import { createAuthFromEnv } from './from-env.ts';
 import { createOwner } from './scripts/create-owner.ts';
 import { createValkeyStorage } from './valkey-storage.ts';
 
@@ -262,6 +263,38 @@ describe.skipIf(!dockerAvailable)('auth', () => {
       const rows = await ctx.db.select().from(user).where(eq(user.email, 'calon-owner@example.com'));
       expect(rows).toHaveLength(1);
       expect(rows[0]?.role).toBe('owner');
+    });
+  });
+
+  describe('instances built from the same env', () => {
+    it('agree on tokens: a reset link issued by the CLI works on the web server', async () => {
+      const env = {
+        DATABASE_URL: ctx.connectionUri,
+        VALKEY_URL: `redis://${valkey.getHost()}:${valkey.getMappedPort(6379)}`,
+        BETTER_AUTH_SECRET: 'a3f9c1d27e8b4a60b5d2e9f17c3a8b04a3f9c1d27e8b4a60',
+        BETTER_AUTH_URL: BASE,
+        SMTP_HOST: 'localhost',
+        SMTP_PORT: '1025',
+        SMTP_SECURE: 'false',
+        MAIL_FROM: 'Plastix <halo@plastix.id>',
+      };
+      const cli = createAuthFromEnv(env, { mailer });
+      const web = createAuthFromEnv(env, { mailer });
+      await createOwner(cli.auth, cli.db, { email: 'lintas@plastix.id', name: 'Lintas' });
+      const link = mailer.lastUrl('lintas@plastix.id');
+      const redirect = await web.auth.handler(new Request(link, { redirect: 'manual' }));
+      const token = new URL(redirect.headers.get('location') ?? '', BASE).searchParams.get('token');
+      expect(token).toBeTruthy();
+      const reset = await web.auth.handler(
+        new Request(`${BASE}/api/auth/reset-password`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', origin: BASE },
+          body: JSON.stringify({ token, newPassword: 'lintas-sandi-baru-1' }),
+        }),
+      );
+      expect(reset.status).toBe(200);
+      await cli.close();
+      await web.close();
     });
   });
 });
