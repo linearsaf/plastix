@@ -20,8 +20,9 @@ Customers upload their own 3D models (`STL`, `3MF`, `OBJ`) or configure ready-to
 - **Curated 3D Library (`/library`)**
   - SSR catalog backed by **Meilisearch v1.58** (typo-tolerant full-text search, bilingual ID↔EN synonyms, faceted filters, segmented sorting, SQL fallback, and zero-hit search-miss telemetry).
   - Product pages (`/library/[slug]`) with photo galleries, lightweight Three.js `.glb` preview viewer (`Light Studio` / `Cool Dark` stages), curated pre-sliced combinations with instant `computeLinePrice` updates, queue-based shipping ETA, non-food-safe notices, and CC BY attribution.
-- **Cart, Auth & Admin Operations**
-  - Seamless anonymous-to-authenticated session flow via Better Auth (`anonymous` plugin with `onLinkAccount` cart/upload merge), email verification, Google OAuth support, and `Ctrl+K` command palette.
+- **Cart, Checkout, Payments, Auth & Admin**
+  - Seamless anonymous-to-authenticated session flow via Better Auth (`anonymous` plugin with `onLinkAccount` cart/upload deduplication & merge), email verification, Google OAuth support, and `Ctrl+K` command palette.
+  - Mixed cart (`/keranjang`) combining upload quotes and curated library items with `needs_review` / `quote_expired` holds, volumetric J&T shipping calculation + destination search (`/checkout`), direct Duitku QRIS SVG / Virtual Account / e-wallet checkout, verified HMAC-SHA256 webhooks that enqueue `productionJobs`, live order tracking (`/lacak`, `/pesanan/[orderNumber]`), bilingual transactional emails + generated PDF invoices, and an automated 24-hour expiry scheduler.
   - Staff RBAC (`owner`, `operator`, `curator`) guarding `/admin` and `/admin/catalog` (CRUD, publish gates for IP clearance & license provenance, ZIP+CSV bulk import, pre-slice triggering, and search-miss review).
 
 ---
@@ -52,14 +53,14 @@ Plastix is structured as a `pnpm` workspace orchestrated with Turborepo. Interna
 | Path | Package / Service | Responsibility |
 |---|---|---|
 | [`apps/web`](apps/web) | `@plastix/web` | Next.js 16.4 storefront, API routes, SSE quote stream, admin UI, Playwright E2E |
-| [`apps/worker`](apps/worker) | `@plastix/worker` | BullMQ worker (`slice`, `preslice`, GLB preview export, Meilisearch sync) |
+| [`apps/worker`](apps/worker) | `@plastix/worker` | BullMQ worker (`slice`, `preslice`, GLB preview export, Meilisearch sync, 24h unpaid-order expiry maintenance) |
 | [`services/slicer-sandbox`](services/slicer-sandbox) | `plastix-slicer-sandbox` | Hardened Ubuntu container wrapping Python mesh checks, GLB preview export, and Bambu Studio CLI |
-| [`packages/core`](packages/core) | `@plastix/core` | Domain logic: pricing (`ceil` rounding), volumetric shipping weight, order state machine, ETA, bulk CSV parser, license gates, calibration report, RajaOngkir client |
+| [`packages/core`](packages/core) | `@plastix/core` | Domain logic: pricing (`ceil` rounding), volumetric shipping weight, PDF invoice generator, order state machine, ETA, bulk CSV parser, license gates, calibration report, RajaOngkir client |
 | [`packages/db`](packages/db) | `@plastix/db` | Drizzle ORM schema, generated SQL migrations, and idempotent seed script |
 | [`packages/auth`](packages/auth) | `@plastix/auth` | Better Auth factory (`createAuthFromEnv`), RBAC permissions (`owner` / `operator` / `curator`), anonymous session merge |
 | [`packages/search`](packages/search) | `@plastix/search` | Meilisearch v1.58 client, ID↔EN synonym sync, faceted query & index helpers |
 | [`packages/storage`](packages/storage) | `@plastix/storage` | Storage abstraction for Local FS (HMAC-signed URLs) and Cloudflare R2 (`@aws-sdk/client-s3`), `HeadObject` size verification |
-| [`packages/queue`](packages/queue) | `@plastix/queue` | Shared BullMQ `slice` queue contract, priorities (`upload = 1`, `preslice = 10`), deterministic job IDs & cache keys |
+| [`packages/queue`](packages/queue) | `@plastix/queue` | Shared BullMQ `slice` & `maintenance` queue contracts, priorities (`upload = 1`, `preslice = 10`), deterministic job IDs & cache keys |
 | [`packages/env`](packages/env) | `@plastix/env` | Strict Zod environment schemas (rejects missing or placeholder secrets on startup) |
 | [`packages/duitku`](packages/duitku) | `@plastix/duitku` | Duitku API v2 client, HMAC-SHA256 signatures, webhook callback verification & IP allowlist |
 | [`packages/mail`](packages/mail) | `@plastix/mail` | Nodemailer SMTP transport (`Mailpit` locally, Zoho SMTP in production) |
@@ -148,7 +149,7 @@ This creates the initial `owner` user and sends a password-reset email to Mailpi
 | `pnpm fix` | Auto-formats and applies safe Biome lint/import fixes (`biome check --write .`) |
 | `pnpm dev` | Starts workspace dev tasks via Turborepo |
 | `pnpm build` | Builds all packages and the production Next.js bundle (`next build`) |
-| `pnpm e2e` | Runs Playwright E2E suites (`upload-to-price.spec.ts` & `library-to-cart.spec.ts`) against the running local stack |
+| `pnpm e2e` | Runs Playwright E2E suites (`upload-to-price.spec.ts`, `library-to-cart.spec.ts` & `checkout-to-paid.spec.ts`) against the running local stack |
 | `pnpm infra:up` / `pnpm infra:down` | Starts / stops Docker Compose services (`postgres`, `valkey`, `meilisearch`, `mailpit`, `slicer-sandbox`) |
 
 ### Sandbox & Integration Tests
@@ -170,7 +171,7 @@ This creates the initial `owner` user and sends a password-reset email to Mailpi
 - **Isolated Slicer Sandbox:** `services/slicer-sandbox` runs unprivileged (`10001:10001`), `--network none`, `--read-only`, `--cap-drop ALL`, `no-new-privileges`, memory/PID caps, and processes one JSON request per connection/invocation.
 - **Upload Integrity:** Client uploads use presigned `PUT` URLs followed by mandatory `HeadObject` size verification (`<= 100 MB`) before queueing any slice job.
 - **Strict Path & Secret Guards:** Catalog media proxy (`/api/catalog/media`) allows only safe storage keys under `catalog/` and `previews/`; `@plastix/env` rejects default or weak secrets at startup.
-- **Role-Guarded Routes:** `proxy.ts` provides optimistic locale + cookie routing while every private route (`/akun`, `/admin`, `/admin/catalog`, and API handlers) enforces `requireSession` / RBAC on the server.
+- **Role-Guarded Routes & Verified Webhooks:** `proxy.ts` provides optimistic locale + cookie routing while every private route (`/akun`, `/checkout`, `/pesanan/[orderNumber]`, `/admin`, `/admin/catalog`, and API handlers) enforces `requireSession` / RBAC on the server; `/api/webhooks/duitku` validates source IP, HMAC-SHA256 signature, and Duitku status API before queueing production.
 
 ---
 
@@ -184,7 +185,7 @@ This creates the initial `owner` user and sends a password-reset email to Mailpi
 - [x] **M5** — Better Auth (email verification, Google OAuth, anonymous merge, RBAC), bilingual i18n (`id`/`en`), `Ctrl+K` palette
 - [x] **M6 & M6b** — Upload workspace (`/unggah`), R3F P1S build plate, 6 printability checks, multi-colour AMS slicing & E2E #1
 - [x] **M7** — Public 3D Library (`/library`), Meilisearch full-text search, product detail + GLB viewer, `/keranjang`, `/admin/catalog` CRUD + bulk ZIP/CSV & E2E #2
-- [ ] **M8** — Mixed cart checkout, J&T RajaOngkir shipping, Duitku direct QR/VA/e-wallet payment & webhook, bilingual Zoho emails & PDF invoices (E2E #3)
+- [x] **M8** — Mixed cart checkout, J&T volumetric RajaOngkir shipping, Duitku direct QR/VA/e-wallet payment & webhook, bilingual order emails, 24h expiry scheduler & PDF invoices (E2E #3)
 - [ ] **M9** — Mobile-first `/admin/orders` & `/admin/production`, manual review price override, stock management, funnel & calibration reports, retention jobs, self-service data deletion
 - [ ] **M10** — Production hardening, Nginx + R2 migration, physical P1S print calibration gate, soft launch
 
