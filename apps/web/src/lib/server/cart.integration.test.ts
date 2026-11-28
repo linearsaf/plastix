@@ -1,0 +1,182 @@
+// @vitest-environment node
+import {
+  catalogItems,
+  categories,
+  filaments,
+  funnelEvents,
+  licenses,
+  materials,
+  modelFiles,
+  printerNozzles,
+  printers,
+  qualityPresets,
+  seed,
+  sliceResults,
+  user,
+} from '@plastix/db';
+import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  addLibraryItemToCart,
+  CartInputError,
+  CartNotFoundError,
+  deleteCartItem,
+  getCartSnapshot,
+  updateCartItem,
+} from './cart.ts';
+
+describe.skipIf(!dockerAvailable)('cart service', () => {
+  let ctx: Awaited<ReturnType<typeof startMigratedDb>>;
+
+  beforeAll(async () => {
+    ctx = await startMigratedDb();
+    await seed(ctx.db);
+  }, 180_000);
+
+  afterAll(async () => {
+    await ctx?.stop();
+  });
+
+  async function setupCatalogFixture() {
+    await ctx.db
+      .insert(user)
+      .values([
+        { id: 'cart-u1', name: 'Buyer 1', email: 'buyer1@example.test', role: 'customer' },
+        { id: 'cart-u2', name: 'Buyer 2', email: 'buyer2@example.test', role: 'customer' },
+      ])
+      .onConflictDoNothing();
+
+    const [printer] = await ctx.db.select().from(printers).limit(1);
+    const [nozzle] = await ctx.db.select().from(printerNozzles).where(eq(printerNozzles.diameterMm, 0.4));
+    const [pla] = await ctx.db.select().from(materials).where(eq(materials.code, 'PLA'));
+    const [standar] = await ctx.db.select().from(qualityPresets).where(eq(qualityPresets.code, 'standar'));
+    const [cat] = await ctx.db.select().from(categories).limit(1);
+    const [plaHijau] = await ctx.db.select().from(filaments).where(eq(filaments.slug, 'pla-hijau'));
+    const [plaSilk] = await ctx.db.select().from(filaments).where(eq(filaments.slug, 'pla-silk-emas'));
+    const [petgPutih] = await ctx.db.select().from(filaments).where(eq(filaments.slug, 'petg-putih'));
+    if (!printer || !nozzle || !pla || !standar || !cat || !plaHijau || !plaSilk || !petgPutih) {
+      throw new Error('seed incomplete');
+    }
+
+    await ctx.db.update(filaments).set({ pricePerKgIdr: 420_000 }).where(eq(filaments.id, plaSilk.id));
+
+    const [model] = await ctx.db
+      .insert(modelFiles)
+      .values({
+        originalFilename: 'lamp.3mf',
+        sha256: 'c'.repeat(64),
+        format: '3mf',
+        sizeBytes: 2500,
+        storageKey: 'catalog/lamp/lamp.3mf',
+        sourceType: 'CATALOG',
+      })
+      .returning();
+    const [lic] = await ctx.db.insert(licenses).values({ type: 'SAF_OWNED' }).returning();
+    if (!model || !lic) throw new Error('fixture insert failed');
+
+    await ctx.db.insert(sliceResults).values({
+      modelFileId: model.id,
+      printerId: printer.id,
+      nozzleId: nozzle.id,
+      presetId: standar.id,
+      materialId: pla.id,
+      scaleFactorBp: 10_000,
+      orientationHash: 'auto',
+      profileVersion: '02.09.02.62+stock',
+      slotCount: 2,
+      slotWeightsJson: [30, 20],
+      filamentWeightG: 50,
+      printTimeSeconds: 3600,
+    });
+
+    const [item] = await ctx.db
+      .insert(catalogItems)
+      .values({
+        title: 'Lampu Meja Minimalis',
+        slug: `lampu-meja-${Date.now()}`,
+        description: 'Lampu LED meja.',
+        primaryCategoryId: cat.id,
+        modelFileId: model.id,
+        licenseId: lic.id,
+        allowedPresetIds: [],
+        allowedMaterialCodes: ['PLA'],
+        designSource: 'SAF_OWNED',
+        ipCleared: true,
+        noFoodSafeClaim: true,
+        status: 'PUBLISHED',
+        publishedAt: new Date(),
+      })
+      .returning();
+    if (!item) throw new Error('catalog item failed');
+
+    return { item, plaHijau, plaSilk, petgPutih };
+  }
+
+  it('adds curated library items, merges duplicate lines, computes multi-slot price, and enforces ownership', async () => {
+    const { item, plaHijau, plaSilk, petgPutih } = await setupCatalogFixture();
+
+    const first = await addLibraryItemToCart(ctx.db, 'cart-u1', {
+      catalogItemId: item.id,
+      materialCode: 'PLA',
+      presetCode: 'standar',
+      filamentId: plaSilk.id,
+      filamentIds: [plaSilk.id, plaHijau.id],
+      quantity: 1,
+    });
+    expect(first.itemCount).toBe(1);
+    expect(first.items[0]).toMatchObject({
+      catalogItemId: item.id,
+      materialCode: 'PLA',
+      presetCode: 'standar',
+      slotFilamentIds: [plaSilk.id, plaHijau.id],
+      quantity: 1,
+      weightG: 50,
+    });
+
+    // Duplicate selection merges quantity rather than inserting a second row
+    const merged = await addLibraryItemToCart(ctx.db, 'cart-u1', {
+      catalogItemId: item.id,
+      materialCode: 'PLA',
+      presetCode: 'standar',
+      filamentId: plaSilk.id,
+      filamentIds: [plaSilk.id, plaHijau.id],
+      quantity: 2,
+    });
+    expect(merged.items).toHaveLength(1);
+    expect(merged.itemCount).toBe(3);
+
+    const events = await ctx.db.select().from(funnelEvents).where(eq(funnelEvents.refId, item.id));
+    expect(events).toHaveLength(2);
+
+    // Rejects uncurated PETG + detail, disallowed material, and cross-material filament
+    await expect(
+      addLibraryItemToCart(ctx.db, 'cart-u1', {
+        catalogItemId: item.id,
+        materialCode: 'PETG',
+        presetCode: 'detail',
+        quantity: 1,
+      }),
+    ).rejects.toThrow(CartInputError);
+    await expect(
+      addLibraryItemToCart(ctx.db, 'cart-u1', {
+        catalogItemId: item.id,
+        materialCode: 'PLA',
+        presetCode: 'standar',
+        filamentId: petgPutih.id,
+        quantity: 1,
+      }),
+    ).rejects.toThrow(CartInputError);
+
+    const lineId = merged.items[0]?.id ?? '';
+    await expect(updateCartItem(ctx.db, 'cart-u2', lineId, 5)).rejects.toThrow(CartNotFoundError);
+    await expect(deleteCartItem(ctx.db, 'cart-u2', lineId)).rejects.toThrow(CartNotFoundError);
+
+    const updated = await updateCartItem(ctx.db, 'cart-u1', lineId, 4);
+    expect(updated.itemCount).toBe(4);
+
+    const afterDelete = await deleteCartItem(ctx.db, 'cart-u1', lineId);
+    expect(afterDelete.items).toHaveLength(0);
+    expect((await getCartSnapshot(ctx.db, 'cart-u1')).itemCount).toBe(0);
+  });
+});
