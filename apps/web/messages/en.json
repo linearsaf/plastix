@@ -420,10 +420,10 @@
       "reject": "Cannot be printed",
       "reupload": "Upload again",
       "retry": "Try again",
-      "expired": "This result has expired. Choose the file again to recalculate.",
+      "expired": "This result is no longer available. Choose the file again to recalculate.",
       "pickAgain": "Choose the file again to see the model",
-      "validUntil": "Valid until {date}",
-      "orderSoon": "Ordering opens soon. Meanwhile, keep this page's link: the result opens again from it."
+      "validUntil": "Price valid until {date}",
+      "orderSoon": "Ordering opens soon. This result stays open in this browser for a while; after that, choose the file again to recalculate."
     },
     "checks": {
       "label": "Checks",

@@ -283,7 +283,7 @@ describe('UploadWorkspace', () => {
     await waitFor(() => expect(api.uploadModel).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(api.requestQuote).toHaveBeenCalledTimes(2));
     // Both jobs are in the URL, in item order.
-    await waitFor(() => expect(window.location.search).toBe(`?q=${JOB_A},${JOB_B}`));
+    await waitFor(() => expect(window.location.search).toBe(`?q=${JOB_A},${JOB_B}&o=:1,:1`));
   });
 
   it('asks about the unit of a 2 mm model before quoting, and scales by the answer', async () => {
@@ -328,10 +328,13 @@ describe('UploadWorkspace', () => {
     expect(inResults('2 j 18 m')).toBeTruthy();
     expect(inResults('Rp 38.500')).toBeTruthy();
     expect(inResults('Harga sementara')).toBeTruthy();
+    // The date is the price's validity, not the link's.
+    expect(inResults(/^Harga berlaku sampai/)).toBeTruthy();
+    expect(screen.getByText(/tetap terbuka di browser ini untuk sementara/)).toBeTruthy();
     expect(within(results()).getByRole('status').textContent).toBe(
       'Berat 41 gram, waktu mesin 2 jam 18 menit, harga Rp 38.500',
     );
-    expect(window.location.search).toBe(`?q=${JOB_A}`);
+    expect(window.location.search).toBe(`?q=${JOB_A}&o=:1`);
   });
 
   it('asks for a new slice when the preset changes, without the result block changing size', async () => {
@@ -378,6 +381,8 @@ describe('UploadWorkspace', () => {
         expect.anything(),
       ),
     );
+    // Colour and quantity travel in the URL next to the job, for a reload.
+    await waitFor(() => expect(window.location.search).toBe(`?q=${JOB_A}&o=f-merah:2`));
     expect(api.requestQuote).toHaveBeenCalledTimes(1);
   });
 
@@ -486,7 +491,56 @@ describe('UploadWorkspace', () => {
 
     act(() => lastStream()?.handlers.onDone(result()));
     expect(inResults('Rp 38.500')).toBeTruthy();
-    expect(window.location.search).toBe(`?q=${JOB_A}`);
+    expect(window.location.search).toBe(`?q=${JOB_A}&o=:1`);
+  });
+
+  it('restores the colour, quantity and slice settings after a reload, and re-quotes them on a re-pick', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', `/unggah?q=${JOB_A}&o=f-bening:3`);
+    const request = {
+      materialCode: 'PETG',
+      presetCode: 'detail',
+      scaleFactorBp: 15_000,
+      rotationDeg: [90, 0, 0],
+    };
+    api.readQuote.mockResolvedValue({ state: 'done', result: result({ priceIdr: 99_000 }), request });
+    const { input } = renderWorkspace();
+
+    // The price the customer chose: their colour and quantity, not the cheapest colour x 1.
+    expect(await findInResults('Rp 99.000')).toBeTruthy();
+    expect(api.readQuote).toHaveBeenCalledWith(
+      JOB_A,
+      { filamentId: 'f-bening', quantity: 3 },
+      expect.anything(),
+    );
+    expect(inResults('untuk 3 pcs')).toBeTruthy();
+    expect(window.location.search).toBe(`?q=${JOB_A}&o=f-bening:3`);
+
+    await tickRights(user);
+    vi.spyOn(input, 'click').mockImplementation(() => {});
+    await user.click(screen.getByRole('button', { name: 'Pilih file lagi untuk melihat model' }));
+    fireEvent.change(input, { target: { files: [new File(['solid'], 'kubus.stl')] } });
+
+    await waitFor(() => expect(api.requestQuote).toHaveBeenCalledTimes(1));
+    expect(api.requestQuote.mock.calls[0]?.[0]).toMatchObject(request);
+    expect(screen.getByRole('radio', { name: 'PETG' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: /Detail/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: 'Bening' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('lets "Coba lagi" read a restored job again when reading it failed', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', `/unggah?q=${JOB_A}`);
+    api.readQuote
+      .mockRejectedValueOnce(new api.WorkspaceError('unknown', 500))
+      .mockResolvedValue({ state: 'done', result: result() });
+    renderWorkspace();
+
+    await user.click(await within(results()).findByRole('button', { name: 'Coba lagi' }));
+
+    await waitFor(() => expect(api.readQuote).toHaveBeenCalledTimes(2));
+    expect(await findInResults('Rp 38.500')).toBeTruthy();
+    expect(api.requestQuote).not.toHaveBeenCalled();
   });
 
   it('asks for the same quote again when a finished job has expired and the file is still here', async () => {
@@ -500,12 +554,12 @@ describe('UploadWorkspace', () => {
     expect(api.requestQuote.mock.calls[1]?.[0]).toEqual(api.requestQuote.mock.calls[0]?.[0]);
   });
 
-  it('says a result has expired after a reload when the file is gone', async () => {
+  it('says a result is no longer available after a reload when the file is gone', async () => {
     window.history.replaceState(null, '', `/unggah?q=${JOB_A}`);
     api.readQuote.mockResolvedValue(null);
     renderWorkspace();
 
-    expect(await findInResults(/sudah kedaluwarsa/)).toBeTruthy();
+    expect(await findInResults(/Hasil ini tidak tersedia lagi/)).toBeTruthy();
     expect(api.requestQuote).not.toHaveBeenCalled();
   });
 

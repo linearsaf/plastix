@@ -102,6 +102,11 @@ export function useItemDriver(item: Item, dispatch: Dispatch<Action>): void {
         return;
       }
       if (!alive) return;
+      // After a reload: the job tells what it sliced, so a re-pick asks for the same slice.
+      const current = latest.current;
+      if (snapshot?.request && !current.source && !current.fromQuote) {
+        dispatch({ type: 'restore', key, request: snapshot.request });
+      }
       if (!snapshot) {
         if (latest.current.modelFileId) dispatch({ type: 'requote', key });
         else dispatch({ type: 'expired', key, jobId });

@@ -481,6 +481,22 @@ describe.skipIf(!dockerAvailable)('quotes', () => {
     expect(await sse.next()).toBe('closed');
   });
 
+  it("returns the job's slice settings, so a reloaded page can restore the item", async () => {
+    const owner = await newUser();
+    const settings = {
+      materialCode: 'PETG',
+      presetCode: 'detail',
+      scaleFactorBp: 15_000,
+      rotationDeg: [90, 0, 0],
+    };
+    const jobId = await enqueue(owner, await newModel(owner), settings);
+
+    const { status, json } = await get(owner, jobId);
+    expect(status).toBe(200);
+    expect(json.state).toBe('queued');
+    expect(json.request).toEqual(settings);
+  });
+
   it('refuses a filament of another material, an inactive one and a bad quantity', async () => {
     const owner = await newUser();
     const jobId = await enqueue(owner, await newModel(owner));
@@ -538,7 +554,9 @@ describe.skipIf(!dockerAvailable)('quotes', () => {
     } finally {
       await worker.close();
     }
-    expect((await get(owner, jobId)).json).toEqual({ state: 'failed', reason: 'slicing_failed' });
+    // Only the reason code and the job's own request settings: no worker error.
+    const { request: _settings, ...failed } = (await get(owner, jobId)).json;
+    expect(failed).toEqual({ state: 'failed', reason: 'slicing_failed' });
   });
 
   it('sends keepalive comments and removes its listeners when the client goes away', async () => {

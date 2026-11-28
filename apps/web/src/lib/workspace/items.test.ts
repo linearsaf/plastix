@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { type Item, itemsReducer, newItem, restoredItem, sliceKey, totalScaleBp } from './items.ts';
+import {
+  type Item,
+  itemsReducer,
+  newItem,
+  restoredItem,
+  sliceKey,
+  splitScale,
+  totalScaleBp,
+} from './items.ts';
 
 const DEFAULTS = { materialCode: 'PLA', presetCode: 'standar' };
 const source = (sizeMm: [number, number, number]) => ({
@@ -66,5 +74,64 @@ describe('items', () => {
       progress: { phase: 'analyze', pct: 30 },
     });
     expect(late[0]?.quote).toMatchObject({ state: 'slicing', progress: { phase: 'queued' } });
+  });
+
+  it('splits a restored total scale into the unit factor and the customer scale without changing it', () => {
+    expect(splitScale(15_000)).toEqual({ scaleBp: 15_000, unitFactor: 1 });
+    expect(splitScale(100_000)).toEqual({ scaleBp: 10_000, unitFactor: 10 });
+    expect(splitScale(254_000)).toEqual({ scaleBp: 10_000, unitFactor: 25.4 });
+    expect(splitScale(500)).toEqual({ scaleBp: 5_000, unitFactor: 0.1 });
+    // No clean split: kept whole, so the slice asked for again is the same one.
+    expect(splitScale(500_003)).toEqual({ scaleBp: 500_003, unitFactor: 1 });
+    for (const bp of [15_000, 100_000, 254_000, 500, 500_003, 41_000, 1_016_000]) {
+      expect(totalScaleBp(splitScale(bp))).toBe(bp);
+    }
+  });
+
+  it('restores a job with its settings and keeps them, and the unit answer, when the file is picked again', () => {
+    const jobId = `slice-${'a'.repeat(40)}`;
+    let item = restoredItem(jobId, DEFAULTS, { filamentId: 'f', quantity: 3 });
+    expect(item).toMatchObject({ filamentId: 'f', quantity: 3 });
+    item = itemsReducer([item], {
+      type: 'restore',
+      key: item.key,
+      request: {
+        materialCode: 'PETG',
+        presetCode: 'detail',
+        scaleFactorBp: 100_000,
+        rotationDeg: [90, 0, 0],
+      },
+    })[0] as Item;
+    expect(item).toMatchObject({
+      materialCode: 'PETG',
+      presetCode: 'detail',
+      scaleBp: 10_000,
+      unitFactor: 10,
+    });
+    item = itemsReducer([item], {
+      type: 'source',
+      key: item.key,
+      source: source([2, 2, 2]),
+      name: 'a.stl',
+    })[0] as Item;
+    item = itemsReducer([item], { type: 'uploaded', key: item.key, modelFileId: 'm1' })[0] as Item;
+    // A 2 mm file again: the unit was answered before the reload, so no prompt and the same scale.
+    expect(item.unitAnswered).toBe(true);
+    expect(totalScaleBp(item)).toBe(100_000);
+    expect(item).toMatchObject({
+      materialCode: 'PETG',
+      presetCode: 'detail',
+      rotation: [90, 0, 0],
+      filamentId: 'f',
+      quantity: 3,
+    });
+  });
+
+  it('puts a restored job whose read failed back to reading it', () => {
+    const jobId = `slice-${'a'.repeat(40)}`;
+    const item = restoredItem(jobId, DEFAULTS);
+    const failed = itemsReducer([item], { type: 'failed', key: item.key, jobId, code: 'network' });
+    const again = itemsReducer(failed, { type: 'retryRead', key: item.key });
+    expect(again[0]?.quote).toMatchObject({ state: 'slicing', jobId });
   });
 });

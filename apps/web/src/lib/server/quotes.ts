@@ -70,6 +70,16 @@ export interface QuoteSnapshot {
   progress?: SliceProgress;
   result?: QuoteResult;
   reason?: string;
+  /** What was sliced (GET only), so a reloaded page can restore the item's settings. */
+  request?: QuoteRequestSettings;
+}
+
+/** The slice settings of a job, as the customer asked for them. */
+export interface QuoteRequestSettings {
+  materialCode: string;
+  presetCode: string;
+  scaleFactorBp: number;
+  rotationDeg: [number, number, number] | null;
 }
 
 export interface QuoteDeps {
@@ -284,7 +294,9 @@ export async function getQuote(deps: QuoteDeps, jobId: string, url: string): Pro
   if (!pricing) return fail(400, 'invalid_request');
   const snap = await snapshot(deps.db, deps.queue, jobId, pricing);
   if (!snap) return fail(404, 'not_found');
-  return Response.json(snap, { headers: { 'Cache-Control': 'private, no-store' } });
+  const { materialCode, presetCode, scaleFactorBp, rotationDeg } = job.data;
+  const request: QuoteRequestSettings = { materialCode, presetCode, scaleFactorBp, rotationDeg };
+  return Response.json({ ...snap, request }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
 /**

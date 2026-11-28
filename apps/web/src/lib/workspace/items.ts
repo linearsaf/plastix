@@ -1,7 +1,11 @@
 import type { BufferGeometry } from 'three';
 import type { Rotation, Vec3 } from '@/lib/model/orient.ts';
 import { unitSuspicion } from '@/lib/model/units.ts';
+import type { QuoteRequestSettings } from '@/lib/server/quotes.ts';
 import type { QuoteResult, SliceProgress } from './api.ts';
+import { clampScaleBp, splitScale, totalScaleBp } from './scale.ts';
+
+export { clampScaleBp, MAX_SCALE_BP, MIN_SCALE_BP, splitScale, totalScaleBp } from './scale.ts';
 
 /*
  * The upload workspace's items as plain data plus one reducer. Each item is one thing to print: a
@@ -59,10 +63,13 @@ export interface Item {
   quote: QuoteState;
   /** Bumped to ask for the same quote again (an expired job, a retry). */
   requote: number;
+  /**
+   * The settings came from a real quote after a reload: the unit question was answered then, so
+   * picking the file again keeps the unit factor instead of asking again.
+   */
+  fromQuote?: boolean;
 }
 
-export const MIN_SCALE_BP = 1_000;
-export const MAX_SCALE_BP = 40_000;
 export const MAX_QUANTITY = 100;
 export const NOZZLE_MM = 0.4;
 
@@ -92,8 +99,15 @@ export function newItem(source: ItemSource, name: string, defaults: Defaults): I
   };
 }
 
-/** An item rebuilt from `?q=` after a reload: its quote only, no file. */
-export function restoredItem(jobId: string, defaults: Defaults): Item {
+/**
+ * An item rebuilt from `?q=` after a reload: its quote, and the colour and quantity the URL kept
+ * (`o=`), no file. Its slice settings follow from the job itself (`restore`).
+ */
+export function restoredItem(
+  jobId: string,
+  defaults: Defaults,
+  pricing: { filamentId?: string | undefined; quantity?: number | undefined } = {},
+): Item {
   return {
     key: nextKey(),
     name: '',
@@ -104,17 +118,12 @@ export function restoredItem(jobId: string, defaults: Defaults): Item {
     unitAnswered: true,
     materialCode: defaults.materialCode,
     presetCode: defaults.presetCode,
-    quantity: 1,
+    filamentId: pricing.filamentId,
+    quantity: Math.min(MAX_QUANTITY, Math.max(1, Math.round(pricing.quantity ?? 1))),
     quote: { state: 'slicing', jobId, progress: { phase: 'queued', pct: 0 } },
     requote: 0,
   };
 }
-
-/** Scale sent to slicing: the unit correction times the customer's scale. */
-export const totalScaleBp = (item: Pick<Item, 'scaleBp' | 'unitFactor'>) =>
-  Math.round(item.scaleBp * item.unitFactor);
-
-export const clampScaleBp = (bp: number) => Math.min(MAX_SCALE_BP, Math.max(MIN_SCALE_BP, Math.round(bp)));
 
 /** What a new slice depends on; colour and quantity only re-read the price. Null: not ready. */
 export function sliceKey(item: Item): string | null {
@@ -142,6 +151,8 @@ export type Action =
   | { type: 'set'; key: string; settings: Settings }
   | { type: 'unit'; key: string; factor: number }
   | { type: 'source'; key: string; source: ItemSource; name: string }
+  | { type: 'restore'; key: string; request: QuoteRequestSettings }
+  | { type: 'retryRead'; key: string }
   | { type: 'uploading'; key: string; fraction: number }
   | { type: 'uploaded'; key: string; modelFileId: string }
   | { type: 'uploadFailed'; key: string; code: string }
@@ -195,9 +206,34 @@ export function itemsReducer(items: Item[], action: Action): Item[] {
         source: action.source,
         modelFileId: undefined,
         upload: { state: 'idle' },
-        unitAnswered: item.unitAnswered && unitSuspicion(action.source.sizeMm) === null,
+        unitAnswered: item.fromQuote
+          ? item.unitAnswered
+          : item.unitAnswered && unitSuspicion(action.source.sizeMm) === null,
         quote: { state: 'idle' },
       }));
+    case 'restore':
+      // A restored job's own settings: what it sliced is what a re-pick asks for again.
+      return update(items, action.key, (item) =>
+        item.source
+          ? item
+          : {
+              ...item,
+              materialCode: action.request.materialCode,
+              presetCode: action.request.presetCode,
+              rotation: action.request.rotationDeg ?? [0, 0, 0],
+              ...splitScale(action.request.scaleFactorBp),
+              unitAnswered: true,
+              fromQuote: true,
+            },
+      );
+    case 'retryRead':
+      // No file here (after a reload): "Coba lagi" reads the same job again instead of re-slicing.
+      return update(items, action.key, (item) => {
+        const jobId = jobIdOf(item);
+        return !item.modelFileId && jobId
+          ? { ...item, quote: { state: 'slicing', jobId, progress: { phase: 'queued', pct: 0 } } }
+          : item;
+      });
     case 'uploading':
       return update(items, action.key, (item) => ({
         ...item,

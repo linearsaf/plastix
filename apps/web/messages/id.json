@@ -420,10 +420,10 @@
       "reject": "Tidak bisa dicetak",
       "reupload": "Unggah ulang",
       "retry": "Coba lagi",
-      "expired": "Hasil ini sudah kedaluwarsa. Pilih file lagi untuk menghitung ulang.",
+      "expired": "Hasil ini tidak tersedia lagi. Pilih file lagi untuk menghitung ulang.",
       "pickAgain": "Pilih file lagi untuk melihat model",
-      "validUntil": "Berlaku sampai {date}",
-      "orderSoon": "Pemesanan dibuka segera. Sementara ini, simpan tautan halaman ini: hasilnya bisa dibuka lagi."
+      "validUntil": "Harga berlaku sampai {date}",
+      "orderSoon": "Pemesanan dibuka segera. Hasil ini tetap terbuka di browser ini untuk sementara; setelah itu, pilih file lagi untuk menghitung ulang."
     },
     "checks": {
       "label": "Pemeriksaan",

@@ -10,6 +10,7 @@ import {
   type Defaults,
   type Item,
   itemsReducer,
+  jobIdOf,
   newItem,
   type Settings,
   totalScaleBp,
@@ -205,7 +206,14 @@ export function UploadWorkspace() {
             onRetry={() =>
               selected &&
               dispatch({
-                type: selected.upload.state === 'error' ? 'retryUpload' : 'requote',
+                // A failed upload uploads again; a restored job without its file is read again
+                // (it cannot be re-sliced); anything else asks for the slice again.
+                type:
+                  selected.upload.state === 'error'
+                    ? 'retryUpload'
+                    : !selected.modelFileId && jobIdOf(selected)
+                      ? 'retryRead'
+                      : 'requote',
                 key: selected.key,
               })
             }
