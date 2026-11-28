@@ -7,6 +7,12 @@ export {
   type Thresholds,
 } from './calibration/report.ts';
 export {
+  type BulkImportCsvRow,
+  bulkImportRowSchema,
+  parseBulkImportCsv,
+  slugifyTitle,
+} from './catalog/bulk-csv.ts';
+export {
   type Attribution,
   checkLicense,
   type LicenseCheck,

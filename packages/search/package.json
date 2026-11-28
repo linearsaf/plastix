@@ -1,0 +1,27 @@
+{
+  "name": "@plastix/search",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@plastix/core": "workspace:*",
+    "@plastix/db": "workspace:*",
+    "@plastix/env": "workspace:*",
+    "@plastix/queue": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "meilisearch": "^0.63.0"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.2",
+    "@types/node": "^26.6.11",
+    "testcontainers": "^12.2.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
