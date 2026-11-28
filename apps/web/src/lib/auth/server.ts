@@ -20,7 +20,10 @@ export const getAuth = (): Auth => instance().auth;
 export const googleEnabled = (): boolean => instance().googleEnabled;
 
 export async function getSession() {
-  return getAuth().api.getSession({ headers: await headers() });
+  // headers() first: it marks the page dynamic before any env is read, so `next build` never
+  // tries to prerender a session-dependent page (and never needs runtime secrets).
+  const requestHeaders = await headers();
+  return getAuth().api.getSession({ headers: requestHeaders });
 }
 
 export type AppSession = NonNullable<Awaited<ReturnType<typeof getSession>>>;
