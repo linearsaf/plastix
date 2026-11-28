@@ -19,18 +19,18 @@ export interface SettingsPanelProps {
   sizeMm?: Vec3 | undefined;
 }
 
-const section = 'border-paper/16 border-b px-[18px] py-3.5';
-const caption = 'text-[12px] font-medium leading-4 text-on-dark-soft';
+const section = 'border-ink/10 border-b px-5 py-4';
+const caption = 'text-[12px] font-semibold leading-4 tracking-[0.06em] text-glacier-ink uppercase';
 const field = cx(
-  'h-11 min-w-0 border border-paper/40 bg-transparent px-3 font-mono text-[16px] text-paper',
-  'transition-[border-color] duration-(--duration-fast) ease-out hover:border-paper',
-  'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-chartreuse',
+  'sq-control h-11 min-w-0 border border-ink/20 bg-raised/70 px-3 font-mono text-[16px] text-ink',
+  'transition-[border-color,background-color] duration-(--duration-fast) ease-out hover:border-ink/45 focus-visible:bg-raised',
+  'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink',
 );
 const square = cx(
-  'grid size-11 shrink-0 cursor-pointer place-items-center border border-paper/40 text-paper',
-  'transition-[border-color,background-color] duration-(--duration-fast) ease-out hover:border-paper hover:bg-paper/8 active:scale-[0.97]',
+  'sq-control grid size-11 shrink-0 cursor-pointer place-items-center border border-ink/20 bg-raised/55 text-ink',
+  'transition-[border-color,background-color] duration-(--duration-fast) ease-out hover:border-ink/45 hover:bg-raised active:scale-[0.97]',
   'disabled:cursor-not-allowed disabled:opacity-45',
-  focusRing.dark,
+  focusRing.glacier,
 );
 
 function presetSub(preset: CatalogPreset, presets: readonly CatalogPreset[], format: (n: number) => string) {
@@ -38,7 +38,7 @@ function presetSub(preset: CatalogPreset, presets: readonly CatalogPreset[], for
   return preset.infillPercent !== base ? `${preset.infillPercent} %` : format(preset.layerHeightMm);
 }
 
-/** Filament colours as data swatches (3 px corners, like the slicer's colour chips). */
+/** Filament colours as data swatches (squircle chips inside the Glacier Blue configurator). */
 function ColorPicker({
   filaments,
   value,
@@ -65,21 +65,23 @@ function ColorPicker({
             <button
               key={filament.id}
               type="button"
+              data-squircle={10}
               {...itemProps(filament.id)}
               aria-label={filament.colorName}
               title={filament.colorName}
               className={cx(
-                'grid size-11 cursor-pointer place-items-center border transition-[border-color,box-shadow] duration-(--duration-fast) ease-out',
+                'sq-mark grid size-11 cursor-pointer place-items-center border transition-[border-color,background-color,box-shadow] duration-(--duration-fast) ease-out',
                 on
-                  ? 'border-chartreuse inset-ring-1 inset-ring-chartreuse'
-                  : 'border-transparent hover:border-paper/70',
-                focusRing.dark,
+                  ? 'border-ink bg-raised/70 shadow-sm inset-ring-1 inset-ring-ink'
+                  : 'border-transparent hover:border-ink/35 hover:bg-raised/40',
+                focusRing.glacier,
               )}
             >
               <span
                 aria-hidden="true"
+                data-squircle={7}
                 className={cx(
-                  'block h-[26px] w-8 rounded-[3px] border border-paper/30',
+                  'sq-swatch block h-[26px] w-8 border border-ink/20',
                   filament.translucent && 'opacity-60',
                 )}
                 // The plastic's own colour is data (Filament.colorHex), not a UI token.
@@ -94,8 +96,8 @@ function ColorPicker({
 }
 
 /**
- * Material, colour, preset, scale and quantity of one item, on the cobalt panel. Controlled; the
- * workspace decides what re-slices (material, preset, scale) and what only re-prices (colour,
+ * Material, colour, preset, scale and quantity of one item, on the Glacier Blue panel. Controlled;
+ * the workspace decides what re-slices (material, preset, scale) and what only re-prices (colour,
  * quantity). The scale field commits on blur or Enter, so typing "150" does not slice "1" first.
  */
 export function SettingsPanel({ item, catalog, onChange, sizeMm }: SettingsPanelProps) {
@@ -120,10 +122,10 @@ export function SettingsPanel({ item, catalog, onChange, sizeMm }: SettingsPanel
   const layer = (n: number) => format.number(n, { minimumFractionDigits: 2 });
 
   return (
-    <div className="border-paper/16 border-t *:last:border-b-0">
+    <div className="border-ink/10 border-t *:last:border-b-0">
       <div className={section}>
         <Segmented
-          tone="dark"
+          tone="glacier"
           label={t('material')}
           options={catalog.materials.map((m) => ({ id: m.code, label: m.name }))}
           value={item.materialCode}
@@ -137,15 +139,17 @@ export function SettingsPanel({ item, catalog, onChange, sizeMm }: SettingsPanel
             value={item.filamentId}
             onChange={(filamentId) => onChange({ filamentId })}
           />
-          <p className="mt-2 text-[12.5px] leading-[1.45] text-pretty">
+          <p className="mt-2 text-[12.5px] leading-[1.45] text-pretty text-glacier-ink">
             {item.filamentId ? t('colorChosen') : t('colorDefault', { material: material.name })}
           </p>
-          {item.source?.painted && <p className="mt-1 text-[12.5px] leading-[1.45]">{t('painted')}</p>}
+          {item.source?.painted && (
+            <p className="mt-1 text-[12.5px] leading-[1.45] text-glacier-ink">{t('painted')}</p>
+          )}
         </div>
       )}
       <div className={section}>
         <Segmented
-          tone="dark"
+          tone="glacier"
           label={t('preset')}
           options={catalog.presets.map((p) => ({
             id: p.code,
@@ -159,12 +163,13 @@ export function SettingsPanel({ item, catalog, onChange, sizeMm }: SettingsPanel
       <div className={cx(section, 'grid grid-cols-2 gap-x-4 gap-y-2')}>
         <div className="flex min-w-0 flex-col gap-2">
           <label htmlFor={scaleId} className={caption}>
-            {t('scale')} <span className="font-mono">({t('scaleHint')})</span>
+            {t('scale')} <span className="font-mono normal-case">({t('scaleHint')})</span>
           </label>
           <div className="flex items-center gap-2">
             <input
               id={scaleId}
               type="text"
+              data-squircle={12}
               inputMode="decimal"
               enterKeyHint="done"
               autoComplete="off"
@@ -179,11 +184,11 @@ export function SettingsPanel({ item, catalog, onChange, sizeMm }: SettingsPanel
               data-max={MAX_SCALE_BP / 100}
               className={cx(field, 'w-full max-w-28')}
             />
-            <span className="font-mono text-[13px]">%</span>
+            <span className="font-mono text-[13px] text-ink">%</span>
           </div>
           <p
             id={`${scaleId}-size`}
-            className="font-mono text-[12px] leading-4 whitespace-nowrap [word-spacing:-0.3em]"
+            className="font-mono text-[12px] leading-4 whitespace-nowrap text-glacier-ink [word-spacing:-0.3em]"
           >
             {sizeMm ? t('size', { x: mm(sizeMm[0]), y: mm(sizeMm[1]), z: mm(sizeMm[2]) }) : ' '}
           </p>
@@ -192,9 +197,10 @@ export function SettingsPanel({ item, catalog, onChange, sizeMm }: SettingsPanel
           <label htmlFor={quantityId} className={caption}>
             {t('quantity')}
           </label>
-          <div className="flex items-center">
+          <div className="flex items-center gap-1">
             <button
               type="button"
+              data-squircle={12}
               aria-label={t('decrease')}
               className={square}
               disabled={item.quantity <= 1}
@@ -205,6 +211,7 @@ export function SettingsPanel({ item, catalog, onChange, sizeMm }: SettingsPanel
             <input
               id={quantityId}
               type="number"
+              data-squircle={12}
               inputMode="numeric"
               min={1}
               max={MAX_QUANTITY}
@@ -215,11 +222,12 @@ export function SettingsPanel({ item, catalog, onChange, sizeMm }: SettingsPanel
               }}
               className={cx(
                 field,
-                '-mx-px w-16 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none',
+                'w-16 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none',
               )}
             />
             <button
               type="button"
+              data-squircle={12}
               aria-label={t('increase')}
               className={square}
               disabled={item.quantity >= MAX_QUANTITY}

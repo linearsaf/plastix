@@ -13,7 +13,7 @@ import { GoogleButton, OrDivider } from './google-button.tsx';
 import { field, useSubmit } from './use-submit.ts';
 
 export const linkClass =
-  'font-medium text-forest underline decoration-line-strong decoration-1 underline-offset-4 transition-[text-decoration-color] duration-(--duration-fast) hover:decoration-cobalt focus-visible:outline-cobalt';
+  'font-medium text-ink underline decoration-line-strong decoration-1 underline-offset-4 transition-[text-decoration-color] duration-(--duration-fast) hover:decoration-glacier-deep focus-visible:outline-glacier-deep';
 
 export function SignInForm({
   next,

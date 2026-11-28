@@ -35,14 +35,14 @@ interface View {
 }
 
 const MARKER: Record<Marker, string> = {
-  ok: 'bg-chartreuse',
-  working: 'border border-chartreuse',
-  fail: 'bg-coral',
-  none: 'border border-paper/40',
+  ok: 'rounded-[3px] bg-ok',
+  working: 'rounded-[3px] border border-ink',
+  fail: 'rounded-[3px] bg-fail',
+  none: 'rounded-[3px] border border-ink/35',
 };
 
 /**
- * The fixed-height result block: a status line with the cobalt panel's chartreuse bar, the weight
+ * The fixed-height result block: a status line with the Print Ready slicing bar, the weight
  * · time · price cells, and one note area. Every state (empty, uploading, each slicing phase, a
  * price, review, rejection, an error) fills the same rows, so nothing around it moves when a quote
  * changes. Long notes are clamped, never allowed to grow the block.
@@ -171,10 +171,12 @@ export function ResultPanel({ item, reading = false, onRetry, onReupload, onPick
       data-testid="result-panel"
       className="flex h-[300px] flex-col overflow-hidden @md:h-[228px]"
     >
-      <div className="flex h-12 shrink-0 items-center gap-2.5 px-[18px]">
-        <span aria-hidden="true" className={cx('size-[7px] shrink-0', MARKER[view.marker])} />
-        <p className="min-w-0 flex-1 truncate text-[13.5px] leading-5 font-semibold">{view.title}</p>
-        {view.figure && <span className="shrink-0 font-mono text-[12px]">{view.figure}</span>}
+      <div className="flex h-12 shrink-0 items-center gap-2.5 px-5">
+        <span aria-hidden="true" className={cx('size-2 shrink-0', MARKER[view.marker])} />
+        <p className="min-w-0 flex-1 truncate text-[13.5px] leading-5 font-semibold text-ink">{view.title}</p>
+        {view.figure && (
+          <span className="shrink-0 font-mono text-[12px] text-glacier-ink">{view.figure}</span>
+        )}
       </div>
       <Progress
         value={view.bar ?? null}
@@ -182,9 +184,14 @@ export function ResultPanel({ item, reading = false, onRetry, onReupload, onPick
         label={view.bar === undefined ? t('progress') : view.title}
       />
 
-      <CellGrid tone="dark" framed={false} cols={2} className="shrink-0 @md:grid-cols-[1fr_1fr_1.4fr]">
+      <CellGrid
+        tone="glacier"
+        framed={false}
+        cols={2}
+        className="shrink-0 border-ink/10 border-b bg-raised/25 @md:grid-cols-[0.85fr_1fr_1.35fr]"
+      >
         <Figure
-          tone="dark"
+          tone="glacier"
           label={t('weight')}
           value={
             result?.weightG != null ? format.number(result.weightG, { maximumFractionDigits: 1 }) : noValue
@@ -192,12 +199,12 @@ export function ResultPanel({ item, reading = false, onRetry, onReupload, onPick
           {...(result?.weightG != null && { unit: 'g' })}
         />
         <Figure
-          tone="dark"
+          tone="glacier"
           label={t('time')}
           value={time ? t('duration', { hours: time.hours, minutes: time.minutes }) : noValue}
         />
         <Figure
-          tone="dark"
+          tone="glacier"
           emphasis
           label={price && result?.provisional ? t('provisional') : t('price')}
           value={price && result?.priceIdr !== undefined ? `Rp ${rupiah.format(result.priceIdr)}` : noValue}
@@ -205,17 +212,19 @@ export function ResultPanel({ item, reading = false, onRetry, onReupload, onPick
         />
       </CellGrid>
 
-      <div className="flex min-h-0 flex-1 items-start justify-between gap-3 px-[18px] py-3">
-        <div className="line-clamp-4 min-w-0 flex-1 text-[12.5px] leading-[1.45] text-pretty">
+      <div className="flex min-h-0 flex-1 items-start justify-between gap-3 px-5 py-3">
+        <div className="line-clamp-4 min-w-0 flex-1 text-[12.5px] leading-[1.45] text-pretty text-glacier-ink">
           {price && item && item.quantity > 1 && (
-            <span className="block font-mono text-[12px]">{t('priceFor', { quantity: item.quantity })}</span>
+            <span className="block font-mono text-[12px] font-semibold text-ink">
+              {t('priceFor', { quantity: item.quantity })}
+            </span>
           )}
           {view.note}
         </div>
         {view.action && (
           <Button
             variant="primary"
-            tone="dark"
+            tone="glacier"
             onClick={view.action.onClick}
             className="shrink-0 pointer-coarse:h-11"
           >

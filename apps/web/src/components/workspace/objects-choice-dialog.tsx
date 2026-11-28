@@ -31,13 +31,14 @@ function Option({
   return (
     <button
       type="button"
+      data-squircle={14}
       onClick={onClick}
       // biome-ignore lint/a11y/noAutofocus: the native dialog moves focus to its primary choice.
       autoFocus={autoFocus}
       className={cx(
-        'flex min-h-[72px] w-full cursor-pointer items-start gap-3 border border-line-strong bg-raised px-4 py-3.5 text-left text-forest',
+        'sq-tile flex min-h-[72px] w-full cursor-pointer items-start gap-3 border border-line bg-raised px-4 py-3.5 text-left text-ink',
         'transition-[background-color,box-shadow,border-color] duration-(--duration-fast) ease-out',
-        'hover:border-forest hover:inset-ring-1 hover:inset-ring-cobalt focus-visible:outline-cobalt active:scale-[0.99]',
+        'hover:border-glacier-deep hover:shadow-pop focus-visible:outline-glacier-deep active:scale-[0.99]',
       )}
     >
       <span aria-hidden="true" className="mt-0.5 shrink-0 [&_svg]:size-5">
@@ -88,11 +89,12 @@ export function ObjectsChoiceDialog({ pending, onChoose, onCancel }: ObjectsChoi
   return (
     <dialog
       ref={dialog}
+      data-squircle={26}
       aria-labelledby={titleId}
       onClose={handleClose}
       className={cx(
-        'm-auto w-[min(100vw-32px,460px)] border border-line-strong bg-raised p-0 text-forest shadow-pop',
-        'overscroll-contain backdrop:bg-forest/45 backdrop:backdrop-blur-[2px]',
+        'sq-dialog m-auto w-[min(100vw-32px,460px)] border border-line-strong bg-raised p-0 text-ink shadow-pop',
+        'overscroll-contain backdrop:bg-ink/40 backdrop:backdrop-blur-[4px]',
       )}
     >
       {pending && (
@@ -124,7 +126,7 @@ export function ObjectsChoiceDialog({ pending, onChoose, onCancel }: ObjectsChoi
           <button
             type="button"
             onClick={() => decide('cancel')}
-            className="min-h-11 cursor-pointer self-end px-2 text-[14px] font-semibold text-forest underline decoration-transparent decoration-2 underline-offset-[5px] transition-[text-decoration-color] duration-(--duration-fast) ease-out hover:decoration-cobalt focus-visible:outline-cobalt"
+            className="min-h-11 cursor-pointer self-end px-2 text-[14px] font-semibold text-ink underline decoration-transparent decoration-2 underline-offset-[5px] transition-[text-decoration-color] duration-(--duration-fast) ease-out hover:decoration-glacier-deep focus-visible:outline-glacier-deep"
           >
             {t('cancel')}
           </button>

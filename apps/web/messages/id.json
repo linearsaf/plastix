@@ -83,6 +83,9 @@
       "dropHint": "Tarik STL · 3MF · OBJ ke pelat",
       "dropHintShort": "Pilih file",
       "tryMulticolor": "Coba file contoh multi-warna",
+      "modeLabel": "Mode tampilan pelat",
+      "modeLight": "Light",
+      "modeDark": "Dark",
       "plateAlt": "Pelat Bambu Lab P1S 256 × 256 mm dengan model contoh stand HP meja, 70 × 80 × 77,2 mm",
       "checksLabel": "Pemeriksaan otomatis",
       "checks": {

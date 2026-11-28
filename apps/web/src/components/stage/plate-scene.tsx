@@ -27,14 +27,12 @@ import {
   CAMERA_SIN,
   FIT_MARGIN,
   type Frame,
-  groundMatrix,
   MARGIN,
   PLATE_CENTER,
   PLATE_MM,
   PLATE_OUTLINE,
   PLATE_THICKNESS_MM,
   PRINTABLE,
-  SLOT_ROW_END,
   stageFrame,
   type Vec2,
   type Vec3,
@@ -44,6 +42,7 @@ import { useReducedMotion } from '@/lib/use-motion.ts';
 import { DimensionLabels, DimensionOverlay, type LabelSlot } from './dimension-overlay.tsx';
 import { ModelMesh } from './model-mesh.tsx';
 import { filamentLook, readPalette, type ScenePalette } from './scene-palette.ts';
+import type { StageMode } from './stage-frame.tsx';
 
 const SAMPLE_URL = '/samples/stand-hp-meja.stl';
 const SAMPLE_NAME = 'stand-hp-meja.stl';
@@ -94,7 +93,7 @@ function frameBox(frame: Frame): Box3 {
   return new Box3(center.clone().sub(half), center.clone().add(half));
 }
 
-/** The sheet as a 4 mm slab: top in the plate tone, walls toned by the way they face, as in the SVG. */
+/** The sheet as a 4 mm slab: top in the Carbon-Slate PEI tone, walls toned by the way they face. */
 function plateGeometry(palette: ScenePalette): BufferGeometry {
   const shape = new Shape(PLATE_OUTLINE.outer.map(v2));
   shape.holes = PLATE_OUTLINE.holes.map((hole) => new Path(hole.map(v2)));
@@ -161,7 +160,7 @@ function Plate({ palette }: { palette: ScenePalette }) {
           color={palette.rim}
           lineWidth={1}
           transparent
-          opacity={0.3}
+          opacity={0.22}
           depthWrite={false}
           renderOrder={3}
         />
@@ -169,9 +168,9 @@ function Plate({ palette }: { palette: ScenePalette }) {
       <Line
         points={loop(PRINTABLE, 0.1)}
         color={palette.printable}
-        lineWidth={1.25}
+        lineWidth={1.2}
         transparent
-        opacity={0.45}
+        opacity={0.35}
         depthWrite={false}
         renderOrder={3}
       />
@@ -183,7 +182,7 @@ function Plate({ palette }: { palette: ScenePalette }) {
         dashSize={2.6}
         gapSize={3.1}
         transparent
-        opacity={0.45}
+        opacity={0.55}
         depthWrite={false}
         renderOrder={3}
       />
@@ -191,19 +190,16 @@ function Plate({ palette }: { palette: ScenePalette }) {
   );
 }
 
-function Lights({ palette }: { palette: ScenePalette }) {
+function Lights({ palette, stageMode }: { palette: ScenePalette; stageMode: StageMode }) {
   const [target] = useState(() => new Object3D());
+  const isDark = stageMode === 'dark';
   return (
     <>
       <primitive object={target} position={[PLATE_CENTER[0], PLATE_CENTER[1], 0]} />
-      {/*
-        Paper-white ambient plus one key light from the camera's side, balanced so the model's top,
-        front and left faces step down roughly 1 : 0.85 : 0.7, the three tones of the SVG plate.
-      */}
-      <ambientLight color={palette.light} intensity={1.95} />
+      <ambientLight color={palette.light} intensity={isDark ? 2.1 : 1.95} />
       <directionalLight
         color={palette.light}
-        intensity={2.6}
+        intensity={isDark ? 2.75 : 2.6}
         position={[PLATE_CENTER[0] - 116, PLATE_CENTER[1] - 220, 312]}
         target={target}
         castShadow
@@ -218,6 +214,14 @@ function Lights({ palette }: { palette: ScenePalette }) {
         shadow-camera-near={1}
         shadow-camera-far={1200}
       />
+      {isDark && (
+        <directionalLight
+          color={palette.margin}
+          intensity={0.45}
+          position={[PLATE_CENTER[0] + 180, PLATE_CENTER[1] + 180, 220]}
+          target={target}
+        />
+      )}
     </>
   );
 }
@@ -234,7 +238,6 @@ function Framing({ frame, onFramed }: { frame: Frame; onFramed?: (() => void) | 
   useEffect(() => {
     if (!width || !height) return;
     bounds.refresh(frameBox(frame)).reset().fit().clip();
-    // Bounds lands the camera on its second frame; report once a framed frame has been drawn.
     settling.current = 4;
     invalidate();
   }, [bounds, frame, width, height, invalidate]);
@@ -284,48 +287,6 @@ function Turntable({
   });
 
   return <group ref={group}>{children}</group>;
-}
-
-const rowOrigin = new Vector3();
-const rowAlong = new Vector3();
-const rowOut = new Vector3();
-
-/**
- * Keeps the DOM row of AMS slot chips lying on the bed in front of the plate's front edge: every
- * frame it projects the row's anchor and the bed's two directions through the camera, so the row
- * turns with the sway and the visitor's drag, and follows every refit and resize.
- */
-function SlotRowAnchor({ row, live }: { row: { current: HTMLElement | null }; live: boolean }) {
-  const anchor = useRef<Object3D>(null);
-  const invalidate = useThree((s) => s.invalidate);
-  const last = useRef('');
-
-  useEffect(() => {
-    last.current = '';
-    if (live) invalidate();
-  }, [live, invalidate]);
-
-  useFrame(({ camera, size }) => {
-    const element = row.current;
-    const point = anchor.current;
-    if (!live || !element || !point) return;
-    point.updateWorldMatrix(true, false);
-    const toScreen = (v: Vector3): [number, number] => {
-      v.applyMatrix4(point.matrixWorld).project(camera);
-      return [((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height];
-    };
-    const [x, y] = toScreen(rowOrigin.set(0, 0, 0));
-    const [ax, ay] = toScreen(rowAlong.set(10, 0, 0));
-    const [ox, oy] = toScreen(rowOut.set(0, -10, 0));
-    const transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) ${groundMatrix([ax - x, ay - y], [ox - x, oy - y])}`;
-    if (transform === last.current) return;
-    last.current = transform;
-    element.style.left = '0px';
-    element.style.top = '0px';
-    element.style.transform = transform;
-  });
-
-  return <object3D ref={anchor} position={[SLOT_ROW_END[0], SLOT_ROW_END[1], SLOT_ROW_END[2]]} />;
 }
 
 /** The sample stand, read from public/ with the same loader a visitor's file goes through. */
@@ -383,10 +344,7 @@ export interface PlateSceneProps {
   model?: LoadedModel | undefined;
   /** One colour for every part, instead of the slots' colours. */
   filament?: DemoFilament | undefined;
-  /** The DOM row of slot chips: the scene lays it on the bed while `chipsLive`. */
-  chipRow?: { current: HTMLElement | null } | undefined;
-  /** The canvas is the visible stage, so the chips follow it (the SVG plate places them otherwise). */
-  chipsLive?: boolean;
+  stageMode?: StageMode;
   /** A colour list is open over the plate: keep the plate still under it. */
   holdSway?: boolean;
   /** Locale number format for the dimension labels (they render outside next-intl's tree). */
@@ -398,9 +356,9 @@ export interface PlateSceneProps {
 }
 
 /**
- * The 3D P1S plate: Bambu smooth PEI sheet (tab, label strip, notches), 32 mm grid and dashed 6 mm
- * margin, the model in its filament with chartreuse dimension lines, an orthographic camera from
- * the front-left fitted by drei Bounds, and a slow idle sway. All colours come from the tokens.
+ * The 3D P1S plate: Bambu smooth Carbon-Slate PEI sheet, 32 mm grid and dashed 6 mm Glacier Blue
+ * margin, the model in its filament with Glacier Blue dimension lines, transparent canvas over the
+ * CSS studio backdrop, and a slow idle sway.
  */
 export function PlateScene({
   material,
@@ -408,8 +366,7 @@ export function PlateScene({
   primary = 0,
   model,
   filament,
-  chipRow,
-  chipsLive = false,
+  stageMode = 'light',
   holdSway = false,
   formatMm,
   onReady,
@@ -501,9 +458,8 @@ export function PlateScene({
           <Framing frame={frame} onFramed={current ? handleFramed : undefined} />
           <Turntable idleSway={idleSway && !holdSway} settleDrag={!reducedMotion} turn={turn}>
             <group rotation={SLICER_ROTATION} position={SLICER_POSITION}>
-              <Lights palette={palette} />
+              <Lights palette={palette} stageMode={stageMode} />
               <Plate palette={palette} />
-              {chipRow && <SlotRowAnchor row={chipRow} live={chipsLive} />}
               {current && parts && (
                 <group key={current.geometry.uuid}>
                   <ModelMesh
@@ -531,6 +487,7 @@ export function PlateScene({
           sizeMm={current.sizeMm}
           values={values}
           slots={labelSlots}
+          stageMode={stageMode}
         />
       )}
     </div>

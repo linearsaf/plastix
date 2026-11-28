@@ -16,10 +16,10 @@ export interface ObjectListProps {
 }
 
 const MARKER: Record<ItemTone, string> = {
-  priced: 'bg-chartreuse',
-  working: 'border border-chartreuse',
-  attention: 'bg-coral',
-  idle: 'border border-paper/50',
+  priced: 'rounded-[3px] bg-ok',
+  working: 'rounded-[3px] border border-ink',
+  attention: 'rounded-[3px] bg-fail',
+  idle: 'rounded-[3px] border border-ink/40',
 };
 
 /** Name shown for an item; restored items (no file after a reload) are numbered. */
@@ -38,7 +38,7 @@ export function ObjectList({ items, selectedKey, onSelect, onRemove, onAdd }: Ob
   const name = useItemName();
 
   return (
-    <div className="border-paper/16 border-b">
+    <div className="border-ink/10 border-b">
       <ul aria-label={t('label')} className="flex flex-col">
         {items.map((item, index) => {
           const selected = item.key === selectedKey;
@@ -50,40 +50,39 @@ export function ObjectList({ items, selectedKey, onSelect, onRemove, onAdd }: Ob
           return (
             <li
               key={item.key}
-              className={cx('flex items-stretch border-paper/16 border-b', selected && 'bg-paper/10')}
+              className={cx('flex items-stretch border-ink/10 border-b', selected && 'bg-raised/45')}
             >
               <button
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onSelect(item.key)}
                 className={cx(
-                  'flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2.5 px-[18px] text-left',
-                  'transition-[background-color] duration-(--duration-fast) ease-out hover:bg-paper/8',
+                  'flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2.5 px-5 text-left text-ink',
+                  'transition-[background-color] duration-(--duration-fast) ease-out hover:bg-raised/35',
                   'focus-visible:-outline-offset-2',
-                  focusRing.dark,
+                  focusRing.glacier,
                 )}
               >
-                <span aria-hidden="true" className={cx('size-[7px] shrink-0', MARKER[tone])} />
+                <span aria-hidden="true" className={cx('size-2 shrink-0', MARKER[tone])} />
                 <span
                   className={cx(
                     'min-w-0 flex-1 truncate font-mono text-[12.5px]',
-                    selected &&
-                      'font-semibold underline decoration-chartreuse decoration-2 underline-offset-4',
+                    selected && 'font-semibold underline decoration-ink decoration-2 underline-offset-4',
                   )}
                 >
                   {name(item, index)}
                 </span>
                 <span className="sr-only">{t(`status.${tone}`)}</span>
-                {price && <span className="shrink-0 font-mono text-[12.5px]">{price}</span>}
+                {price && <span className="shrink-0 font-mono text-[12.5px] font-semibold">{price}</span>}
               </button>
               <button
                 type="button"
                 aria-label={t('remove', { name: name(item, index) })}
                 onClick={() => onRemove(item.key)}
                 className={cx(
-                  'grid w-12 shrink-0 cursor-pointer place-items-center transition-[background-color] duration-(--duration-fast) ease-out hover:bg-paper/8',
+                  'grid w-12 shrink-0 cursor-pointer place-items-center text-glacier-ink transition-[background-color,color] duration-(--duration-fast) ease-out hover:bg-raised/35 hover:text-ink',
                   'focus-visible:-outline-offset-2',
-                  focusRing.dark,
+                  focusRing.glacier,
                 )}
               >
                 <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
@@ -96,10 +95,10 @@ export function ObjectList({ items, selectedKey, onSelect, onRemove, onAdd }: Ob
         type="button"
         onClick={onAdd}
         className={cx(
-          'flex min-h-12 w-full cursor-pointer items-center gap-2 px-[18px] text-[13.5px] font-semibold',
-          'transition-[background-color] duration-(--duration-fast) ease-out hover:bg-paper/8',
+          'flex min-h-12 w-full cursor-pointer items-center gap-2 px-5 text-[13.5px] font-semibold text-ink',
+          'transition-[background-color] duration-(--duration-fast) ease-out hover:bg-raised/35',
           'focus-visible:-outline-offset-2',
-          focusRing.dark,
+          focusRing.glacier,
         )}
       >
         <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />

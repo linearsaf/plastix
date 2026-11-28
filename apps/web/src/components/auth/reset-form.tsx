@@ -25,7 +25,7 @@ export function ResetForm({ token, error }: { token: string | null; error: strin
   if (expired) {
     return (
       <div className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold text-forest">{t('reset.expiredTitle')}</h2>
+        <h2 className="text-xl font-semibold text-ink">{t('reset.expiredTitle')}</h2>
         <p className="text-ink-soft">{t('errors.tokenExpired')}</p>
         <Button variant="primary" size="lg" href="/lupa-sandi" className="w-full">
           {t('reset.requestNew')}

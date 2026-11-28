@@ -13,7 +13,6 @@ import {
   useState,
 } from 'react';
 import { Kbd } from '@/components/ui/kbd.tsx';
-import { cellHover } from '@/components/ui/tone.ts';
 import { type AppHref, Link, usePathname } from '@/i18n/navigation.ts';
 import { isStaffRole } from '@/lib/auth/roles-client.ts';
 import { signOutAndGoHome } from '@/lib/auth/sign-out.ts';
@@ -158,6 +157,7 @@ export function CommandDialog({ open, onOpenChange, account = null }: CommandDia
   return (
     <dialog
       ref={dialog}
+      data-squircle={26}
       aria-label={t('label')}
       onKeyDown={onKeyDown}
       onClick={onBackdrop}
@@ -165,7 +165,7 @@ export function CommandDialog({ open, onOpenChange, account = null }: CommandDia
         event.preventDefault();
         onOpenChange(false);
       }}
-      className="m-0 mx-auto mt-[12vh] max-h-[min(34rem,76vh)] w-[min(36rem,calc(100vw-2rem))] overflow-hidden border border-line-strong bg-raised p-0 text-forest shadow-pop open:flex open:flex-col backdrop:bg-forest/45 backdrop:backdrop-blur-[2px]"
+      className="sq-dialog m-0 mx-auto mt-[12vh] max-h-[min(34rem,76vh)] w-[min(36rem,calc(100vw-2rem))] overflow-hidden border border-line-strong bg-raised p-0 text-ink shadow-pop open:flex open:flex-col backdrop:bg-ink/40 backdrop:backdrop-blur-[4px]"
     >
       <div className="flex shrink-0 items-center gap-3 border-line border-b px-4">
         <Search aria-hidden="true" className="size-4 shrink-0 text-ink-soft" strokeWidth={1.75} />
@@ -185,34 +185,38 @@ export function CommandDialog({ open, onOpenChange, account = null }: CommandDia
             setQuery(event.target.value);
             setActive(0);
           }}
-          className="h-14 min-w-0 flex-1 bg-transparent text-[16px] text-forest outline-none placeholder:text-ink-soft"
+          className="h-14 min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-muted"
         />
         <Kbd aria-hidden="true">Esc</Kbd>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-2">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
         <div id={`${uid}-list`} ref={list} role="listbox" aria-label={t('title')}>
           {groups.map(({ group, rows }) =>
             rows.length === 0 ? null : (
               <div key={group} role="presentation">
                 <p
                   aria-hidden="true"
-                  className="px-4 pt-2 pb-1 font-mono text-[12px] tracking-[0.06em] text-ink-soft uppercase"
+                  className="px-3 pt-2.5 pb-1.5 font-mono text-[11px] tracking-[0.08em] text-ink-soft uppercase"
                 >
                   {t(group)}
                 </p>
                 {rows.map((item) => {
                   const selected = highlighted?.id === item.id;
                   const rowClass = cx(
-                    'flex h-11 w-full cursor-pointer items-center justify-between gap-3 px-4 text-left text-[15px]',
-                    'transition-[background-color] duration-(--duration-fast) ease-out',
-                    selected ? 'bg-forest text-paper' : cx('text-forest', cellHover.paper),
+                    'sq-control flex h-11 w-full cursor-pointer items-center justify-between gap-3 px-3 text-left text-[14.5px]',
+                    'transition-[background-color,color] duration-(--duration-fast) ease-out',
+                    selected ? 'bg-glacier/35 font-semibold text-ink' : 'text-ink hover:bg-paper',
                   );
                   const body = (
                     <>
                       <span className="truncate">{item.label}</span>
                       {selected && (
-                        <CornerDownLeft aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
+                        <CornerDownLeft
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-ink-soft"
+                          strokeWidth={1.75}
+                        />
                       )}
                     </>
                   );
@@ -221,6 +225,7 @@ export function CommandDialog({ open, onOpenChange, account = null }: CommandDia
                     role: 'option',
                     'aria-selected': selected,
                     tabIndex: -1,
+                    'data-squircle': 12,
                     onMouseMove: () => setActive(matches.indexOf(item)),
                     className: rowClass,
                   } as const;
@@ -259,7 +264,7 @@ export function CommandDialog({ open, onOpenChange, account = null }: CommandDia
         )}
       </div>
 
-      <p className="shrink-0 border-line border-t px-4 py-2.5 font-mono text-[12px] text-ink-soft">
+      <p className="shrink-0 border-line border-t bg-paper/60 px-4 py-2.5 font-mono text-[11.5px] text-ink-soft">
         {/* Each key and its label stay together; the line breaks only between groups. */}
         {t('hint')
           .split(' · ')

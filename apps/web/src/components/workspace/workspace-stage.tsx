@@ -82,9 +82,10 @@ export function WorkspaceStage({
   const loadNotice = intake.error && (
     <div
       role="alert"
-      className="flex max-w-[460px] items-start gap-3 border border-coral/70 bg-forest/35 px-3 py-2.5 text-left text-[13px] leading-5 text-paper"
+      data-squircle={12}
+      className="sq-control flex max-w-[460px] items-start gap-3 border border-fail/40 bg-raised px-3.5 py-2.5 text-left text-[13px] leading-5 text-ink shadow-sm"
     >
-      <span aria-hidden="true" className="mt-[6px] size-[7px] shrink-0 bg-coral" />
+      <span aria-hidden="true" className="mt-[6px] size-2 shrink-0 rounded-[2px] bg-fail" />
       <p className="min-w-0 flex-1">
         {tStage(`errors.${LOAD_ERROR_KEY[intake.error.code]}`, {
           name: intake.error.name,
@@ -95,7 +96,7 @@ export function WorkspaceStage({
         type="button"
         onClick={intake.dismissError}
         aria-label={t('drop.dismiss')}
-        className="-my-1 -mr-1 grid size-8 shrink-0 cursor-pointer place-items-center focus-visible:outline-chartreuse"
+        className="-my-1 -mr-1 grid size-8 shrink-0 cursor-pointer place-items-center text-ink-soft hover:text-ink focus-visible:outline-glacier-deep"
       >
         <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
       </button>
@@ -121,21 +122,22 @@ export function WorkspaceStage({
     stage = (
       <section
         aria-label={t('drop.label')}
+        data-squircle={32}
         {...handlers}
         className={cx(
-          'stage-neutral flex min-h-[min(100vw,480px)] flex-col items-center justify-center gap-4 px-4 py-10 text-center text-paper',
+          'sq-stage stage-light relative flex min-h-[min(100vw,480px)] flex-col items-center justify-center gap-4 px-4 py-10 text-center shadow-card',
           'outline-2 outline-transparent -outline-offset-8',
-          dragging && 'outline-dashed outline-chartreuse',
+          dragging && 'outline-dashed outline-racing',
           STAGE_HEIGHT,
         )}
       >
-        <FileUp aria-hidden="true" className="size-8 text-chartreuse" strokeWidth={1.5} />
+        <FileUp aria-hidden="true" className="size-8 text-racing" strokeWidth={1.5} />
         {intake.reading ? (
-          <p className="font-mono text-[12px]">{t('drop.reading', { name: intake.reading })}</p>
+          <p className="font-mono text-[12px] text-ink-soft">{t('drop.reading', { name: intake.reading })}</p>
         ) : (
           <Button
             variant="primary"
-            tone="dark"
+            tone="paper"
             size="lg"
             disabled={!rights}
             onClick={() => onChoose(selected.key)}
@@ -143,7 +145,9 @@ export function WorkspaceStage({
             {t('result.pickAgain')}
           </Button>
         )}
-        {!rights && <p className="max-w-[40ch] text-[12.5px] leading-[1.45]">{t('rights.required')}</p>}
+        {!rights && (
+          <p className="max-w-[40ch] text-[12.5px] leading-[1.45] text-ink-soft">{t('rights.required')}</p>
+        )}
         {loadNotice}
       </section>
     );

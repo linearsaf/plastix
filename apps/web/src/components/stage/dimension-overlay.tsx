@@ -8,6 +8,7 @@ import { type Dimension, dimensions, type Vec3 } from '@/lib/plate-geometry.ts';
 import { momentAt } from '@/lib/stage-motion.ts';
 import { DimensionLabel } from './dimension-label.tsx';
 import { useSceneMoment } from './scene-moment.ts';
+import type { StageMode } from './stage-frame.tsx';
 
 /** Lines sit just above the plate so they never fight its surface. */
 const LIFT_MM = 0.15;
@@ -123,7 +124,7 @@ export interface DimensionOverlayProps {
 }
 
 /**
- * The model's bounding box measured in chartreuse: width, depth and height lines that draw
+ * The model's bounding box measured in Glacier Blue: width, depth and height lines that draw
  * themselves one after another while their numbers count up, on the shared moment timeline.
  */
 export function DimensionOverlay({ sizeMm, color, values, slots, instant }: DimensionOverlayProps) {
@@ -145,7 +146,12 @@ export function DimensionOverlay({ sizeMm, color, values, slots, instant }: Dime
 }
 
 /** The three numbers, laid over the canvas; hidden until the scene places them. */
-export function DimensionLabels({ sizeMm, values, slots }: Omit<DimensionOverlayProps, 'color' | 'instant'>) {
+export function DimensionLabels({
+  sizeMm,
+  values,
+  slots,
+  stageMode = 'light',
+}: Omit<DimensionOverlayProps, 'color' | 'instant'> & { stageMode?: StageMode }) {
   const slot = (axis: number) => {
     slots.current[axis] ??= { box: null, value: null };
     return slots.current[axis];
@@ -163,6 +169,7 @@ export function DimensionLabels({ sizeMm, values, slots }: Omit<DimensionOverlay
           <DimensionLabel
             value={values[dim.axis]}
             placement={dim.placement}
+            stageMode={stageMode}
             valueRef={(value) => {
               slot(dim.axis).value = value;
             }}

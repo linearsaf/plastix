@@ -1,23 +1,21 @@
 /**
- * The surface a primitive sits on. `paper` = paper/raised canvas (forest ink);
- * `dark` = forest or plum panels (paper ink, chartreuse accents and focus ring).
+ * The surface a primitive sits on:
+ * - `paper`: Polar White / Pure Surface canvas (`paper` / `raised`, Carbon `ink`)
+ * - `glacier`: Glacier Blue configurator panel (`glacier`, `ink` / `glacier-ink`)
+ * - `dark`: Cool Dark 3D stage (`stage-dark-edge`–`stage-dark-center`, `paper` ink, `glacier` accents)
  */
-export type Tone = 'paper' | 'dark';
+export type Tone = 'paper' | 'glacier' | 'dark';
 
-/** Focus ring per surface: cobalt reads on paper, but is only 2.3:1 on forest, so dark uses chartreuse. */
 export const focusRing: Record<Tone, string> = {
-  paper: 'focus-visible:outline-cobalt',
-  dark: 'focus-visible:outline-chartreuse',
+  paper: 'focus-visible:outline-glacier-deep',
+  glacier: 'focus-visible:outline-ink',
+  dark: 'focus-visible:outline-glacier',
 };
 
-/**
- * Hover on an interactive cell: a 1px inset accent outline (cobalt on paper; chartreuse on dark,
- * since cobalt is 2.3:1 on forest) over the raised background (a paper tint on dark). Tailwind
- * gates `hover:` behind `(hover: hover)`; the global reduced-motion rule silences the transition.
- */
 export const cellHover: Record<Tone, string> = {
-  paper: 'hover:bg-raised hover:inset-ring-1 hover:inset-ring-cobalt',
-  dark: 'hover:bg-paper/8 hover:inset-ring-1 hover:inset-ring-chartreuse',
+  paper: 'hover:bg-raised hover:border-glacier-deep',
+  glacier: 'hover:bg-raised/45 hover:text-ink',
+  dark: 'hover:bg-paper/10 hover:inset-ring-1 hover:inset-ring-glacier',
 };
 
 /** The transition every hovering cell shares. */

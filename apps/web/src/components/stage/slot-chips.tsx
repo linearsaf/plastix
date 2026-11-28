@@ -3,19 +3,15 @@
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type CSSProperties, type RefObject, useEffect, useId, useRef, useState } from 'react';
-import { cellHover, cellTransition, focusRing } from '@/components/ui/tone.ts';
+import { focusRing } from '@/components/ui/tone.ts';
 import { useRovingRadio } from '@/components/ui/use-roving-radio.ts';
 import { cx } from '@/lib/cx.ts';
 import { DEMO_FILAMENTS, type DemoFilament } from '@/lib/demo-filaments.ts';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
 import { isMulticolor, shownSlots, slotColor } from '@/lib/model-colors.ts';
+import type { StageMode } from './stage-frame.tsx';
 
-/*
- * The colour list opens right-aligned to its chip, below it (toward the viewer, off the plate, so
- * the model stays visible while it recolours), or above it when the window has no room below.
- * Up to four columns on a wide plate, three on a phone.
- */
-const LIST_GAP = 6;
+const LIST_GAP = 8;
 const LIST_PADDING = 24;
 const CELL_WIDTH = 92;
 const CELL_GAP = 6;
@@ -32,6 +28,7 @@ interface ColorListProps {
   slot: number;
   material: DemoMaterial;
   value: string;
+  stageMode: StageMode;
   style: CSSProperties;
   columns: number;
   onPick: (colorId: string) => void;
@@ -40,7 +37,18 @@ interface ColorListProps {
 }
 
 /** The open colour list: a small non-modal dialog holding a radiogroup of the material's sample colours. */
-function ColorList({ id, slot, material, value, style, columns, onPick, onClose, panel }: ColorListProps) {
+function ColorList({
+  id,
+  slot,
+  material,
+  value,
+  stageMode,
+  style,
+  columns,
+  onPick,
+  onClose,
+  panel,
+}: ColorListProps) {
   const t = useTranslations('home.stage.slots');
   const titleId = useId();
   const colours = DEMO_FILAMENTS[material];
@@ -50,9 +58,8 @@ function ColorList({ id, slot, material, value, style, columns, onPick, onClose,
     value,
     onPick,
   );
+  const dark = stageMode === 'dark';
 
-  // The whole list comes into view (clear of the sticky header), then focus lands on the checked
-  // colour, so arrows pick straight away.
   useEffect(() => {
     panel.current?.scrollIntoView?.({ block: 'nearest' });
     panel.current
@@ -65,6 +72,7 @@ function ColorList({ id, slot, material, value, style, columns, onPick, onClose,
       ref={panel}
       id={id}
       role="dialog"
+      data-squircle={14}
       aria-labelledby={titleId}
       style={style}
       onKeyDown={(event) => {
@@ -77,7 +85,10 @@ function ColorList({ id, slot, material, value, style, columns, onPick, onClose,
         if (next && !event.currentTarget.contains(next)) onClose(false);
       }}
       className={cx(
-        'absolute z-20 flex scroll-mt-20 scroll-mb-4 flex-col gap-2.5 border border-paper/20 bg-plum p-3 text-paper shadow-pop-dark',
+        'sq-tile absolute z-20 flex scroll-mt-20 scroll-mb-4 flex-col gap-2.5 border p-3',
+        dark
+          ? 'border-ink-soft/40 bg-stage-dark-badge text-paper shadow-pop-dark'
+          : 'border-line-strong bg-raised text-ink shadow-pop',
         'transition-[opacity,translate] duration-(--duration-fast) ease-out starting:translate-y-1 starting:opacity-0',
       )}
     >
@@ -86,16 +97,20 @@ function ColorList({ id, slot, material, value, style, columns, onPick, onClose,
           <p id={titleId} className="text-[13px] font-semibold leading-5">
             {t('dialog', { slot: slot + 1, material: code })}
           </p>
-          <p className="text-[12px] leading-4 text-on-dark-soft">{t('sample')}</p>
+          <p className={cx('text-[12px] leading-4', dark ? 'text-paper/70' : 'text-ink-soft')}>
+            {t('sample')}
+          </p>
         </div>
         <button
           type="button"
+          data-squircle={8}
           onClick={() => onClose(true)}
           aria-label={t('close')}
           className={cx(
-            '-mt-1.5 -mr-1.5 grid size-8 shrink-0 cursor-pointer place-items-center text-paper/70 pointer-coarse:size-11',
-            'transition-colors duration-(--duration-fast) ease-out hover:text-paper',
-            focusRing.dark,
+            'sq-badge -mt-1 -mr-1 grid size-8 shrink-0 cursor-pointer place-items-center pointer-coarse:size-11',
+            'transition-colors duration-(--duration-fast) ease-out',
+            dark ? 'text-paper/70 hover:text-paper' : 'text-ink-soft hover:text-ink',
+            dark ? focusRing.dark : focusRing.paper,
           )}
         >
           <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
@@ -114,21 +129,32 @@ function ColorList({ id, slot, material, value, style, columns, onPick, onClose,
             <button
               key={colour.id}
               type="button"
+              data-squircle={10}
               {...radio}
               onClick={() => {
                 radio.onClick();
                 onClose(true);
               }}
               className={cx(
-                'flex h-10 min-w-0 cursor-pointer items-center gap-2 border px-2 text-left text-[13px] font-semibold leading-none pointer-coarse:h-11',
-                cellTransition,
-                checked ? 'border-chartreuse bg-chartreuse/10' : cx('border-paper/20', cellHover.dark),
-                focusRing.dark,
+                'sq-mark flex h-10 min-w-0 cursor-pointer items-center gap-2 border px-2 text-left text-[13px] font-semibold leading-none pointer-coarse:h-11',
+                'transition-[background-color,border-color,box-shadow] duration-(--duration-fast) ease-out',
+                checked
+                  ? dark
+                    ? 'border-glacier bg-glacier/20 text-paper'
+                    : 'border-ink bg-glacier/30 text-ink'
+                  : dark
+                    ? 'border-paper/15 text-paper hover:border-glacier hover:bg-paper/10'
+                    : 'border-line text-ink hover:border-glacier-deep hover:bg-paper',
+                dark ? focusRing.dark : focusRing.paper,
               )}
             >
               <span
                 aria-hidden="true"
-                className="size-4 shrink-0 rounded-[3px] border border-paper/30"
+                data-squircle={7}
+                className={cx(
+                  'sq-swatch size-4 shrink-0 border',
+                  dark ? 'border-paper/30' : 'border-line-strong',
+                )}
                 style={swatchStyle(colour)}
               />
               <span className="line-clamp-2 min-w-0 leading-[1.15]">{colour.label}</span>
@@ -146,25 +172,26 @@ export interface SlotChipsProps {
   slots: readonly string[];
   /** Slot a single-colour material prints in: its chip stands for this slot, not slot 1. */
   primary?: number;
+  stageMode?: StageMode;
   onChange: (slot: number, colorId: string) => void;
-  /**
-   * The row the stage lays flat on the plate's bed (position and perspective are written there by
-   * the SVG plate or, while it shows, by the 3D scene every frame).
-   */
-  rowRef?: RefObject<HTMLDivElement | null>;
   /** A colour list opened or closed: the stage keeps the plate still while one is open. */
   onOpenChange?: (open: boolean) => void;
 }
 
 /**
- * Bambu Studio's colour chips on the plate: the material code and one chip per AMS slot, lying on
- * the bed in front of the plate's front edge. A chip opens the material's sample colours; picking
- * one recolours that slot's parts at once and is announced politely.
+ * Upright filament swatch dock in the bottom-right of the stage: `WARNA · {material}` and one
+ * squircle swatch per active AMS slot. A swatch opens the material's sample colours.
  */
-export function SlotChips({ material, slots, primary = 0, onChange, rowRef, onOpenChange }: SlotChipsProps) {
+export function SlotChips({
+  material,
+  slots,
+  primary = 0,
+  stageMode = 'light',
+  onChange,
+  onOpenChange,
+}: SlotChipsProps) {
   const t = useTranslations('home.stage.slots');
-  const ownRow = useRef<HTMLDivElement>(null);
-  const row = rowRef ?? ownRow;
+  const container = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const chips = useRef<(HTMLButtonElement | null)[]>([]);
   const listId = useId();
@@ -173,10 +200,10 @@ export function SlotChips({ material, slots, primary = 0, onChange, rowRef, onOp
   const [columns, setColumns] = useState(2);
   const [announcement, setAnnouncement] = useState('');
   const shown = shownSlots(material, slots, primary);
-  // Chip positions are 0-based within `shown`; a single-colour chip stands for the dominant slot.
   const realSlot = (position: number) => (isMulticolor(material) ? position : primary);
   const code = material.toUpperCase();
   const openSlot = open !== undefined && open < shown.length ? open : undefined;
+  const dark = stageMode === 'dark';
 
   function close(refocus: boolean) {
     const slot = openSlot;
@@ -186,28 +213,24 @@ export function SlotChips({ material, slots, primary = 0, onChange, rowRef, onOp
 
   function placeList(slot: number) {
     const chip = chips.current[slot];
-    const box = row.current?.offsetParent;
+    const box = container.current;
     if (!chip || !box) return;
     const c = chip.getBoundingClientRect();
     const b = box.getBoundingClientRect();
-    // Below the whole row (it slopes down to the left), so no chip hides under the list.
-    const rowBottom = chip.parentElement?.getBoundingClientRect().bottom ?? c.bottom;
+    const stageWidth = box.parentElement?.getBoundingClientRect().width ?? b.width;
     const count = DEMO_FILAMENTS[material].length;
-    const columns = Math.min(count, b.width >= 420 ? 4 : b.width >= 300 ? 3 : 2);
-    const width = LIST_PADDING + columns * CELL_WIDTH + (columns - 1) * CELL_GAP;
-    const height = LIST_HEADER + Math.ceil(count / columns) * ROW_HEIGHT;
-    const left = Math.min(Math.max(c.right - b.left - width, 0), Math.max(0, b.width - width));
-    // Below only while it stays on screen and inside the stage (a phone's stage ends right under the plate).
+    const cols = Math.min(count, stageWidth >= 420 ? 4 : stageWidth >= 300 ? 3 : 2);
+    const width = LIST_PADDING + cols * CELL_WIDTH + (cols - 1) * CELL_GAP;
+    const height = LIST_HEADER + Math.ceil(count / cols) * ROW_HEIGHT;
+    const right = Math.max(0, b.right - c.right);
     const floor = Math.min(
       window.innerHeight,
       box.closest('section')?.getBoundingClientRect().bottom ?? window.innerHeight,
     );
-    const below = rowBottom + LIST_GAP + height <= floor - 8;
-    setColumns(columns);
+    const below = b.bottom + LIST_GAP + height <= floor - 8;
+    setColumns(cols);
     setPlace(
-      below
-        ? { width, left, top: rowBottom - b.top + LIST_GAP }
-        : { width, left, bottom: b.bottom - c.top + LIST_GAP },
+      below ? { width, right, top: b.height + LIST_GAP } : { width, right, bottom: b.height + LIST_GAP },
     );
   }
 
@@ -229,7 +252,6 @@ export function SlotChips({ material, slots, primary = 0, onChange, rowRef, onOp
     onOpenChange?.(isOpen);
   }, [isOpen, onOpenChange]);
 
-  // Light dismiss: a press anywhere outside the list and its chip closes it; so does a resize.
   useEffect(() => {
     if (openSlot === undefined) return;
     const onPointerDown = (event: PointerEvent) => {
@@ -247,24 +269,25 @@ export function SlotChips({ material, slots, primary = 0, onChange, rowRef, onOp
   }, [openSlot]);
 
   return (
-    <>
-      <div ref={row} className="pointer-events-none absolute top-0 left-0 z-[5] origin-top-left">
-        <fieldset
-          aria-label={t('label', { material: code })}
+    <div ref={container} className="relative z-10 mt-3 flex justify-end">
+      <fieldset
+        aria-label={t('label', { material: code })}
+        data-squircle={14}
+        className={cx(
+          'sq-tile inline-flex items-center gap-2 border px-3 py-1.5 shadow-sm',
+          dark ? 'border-ink-soft/40 bg-stage-dark-badge/95 text-paper' : 'border-line bg-raised/95 text-ink',
+        )}
+      >
+        <span
+          aria-hidden="true"
           className={cx(
-            'pointer-events-auto absolute top-0 right-0 flex items-center justify-end gap-0.5',
-            // Touch chips are 44 px; past two they would outrun a phone's plate edge, so slots 3–4
-            // stack on a second row toward the plate, an AMS-like 2 × 2 by the front-right corner.
-            shown.length > 2 &&
-              'pointer-coarse:-mt-11 pointer-coarse:w-[130px] pointer-coarse:flex-wrap-reverse',
+            'font-mono text-[11px] tracking-[0.06em] whitespace-nowrap uppercase',
+            dark ? 'text-paper/70' : 'text-ink-soft',
           )}
         >
-          <span
-            aria-hidden="true"
-            className="pr-1.5 font-mono text-[13px] leading-none tracking-[0.06em] whitespace-nowrap text-paper/80"
-          >
-            {t('caption', { material: code })}
-          </span>
+          {t('caption', { material: code })}
+        </span>
+        <div className="flex items-center gap-1.5">
           {shown.map((_, slot) => {
             const colour = slotColor(material, slots, realSlot(slot), primary);
             const name = t('chip', { slot: realSlot(slot) + 1, color: colour.label });
@@ -278,34 +301,25 @@ export function SlotChips({ material, slots, primary = 0, onChange, rowRef, onOp
                   chips.current[slot] = node;
                 }}
                 type="button"
+                data-squircle={7}
                 aria-label={name}
                 title={name}
                 aria-haspopup="dialog"
                 aria-expanded={expanded}
                 aria-controls={expanded ? listId : undefined}
                 onClick={() => toggle(slot)}
+                style={swatchStyle(colour)}
                 className={cx(
-                  'group/chip grid h-9 w-10 cursor-pointer place-items-center pointer-coarse:size-11',
-                  focusRing.dark,
+                  'sq-swatch size-6 cursor-pointer border transition-transform duration-(--duration-fast) ease-out hover:scale-105 pointer-coarse:size-9',
+                  dark ? 'border-paper/30' : 'border-line-strong',
+                  expanded && (dark ? 'ring-2 ring-glacier ring-offset-1' : 'ring-2 ring-ink ring-offset-1'),
+                  dark ? focusRing.dark : focusRing.paper,
                 )}
-              >
-                {/* Pure colour, as on Bambu Studio's plate: the slot number lives in its name and tooltip. */}
-                <span
-                  aria-hidden="true"
-                  style={swatchStyle(colour)}
-                  className={cx(
-                    'block h-[26px] w-9 rounded-[3px] border pointer-coarse:h-7',
-                    'transition-[border-color,box-shadow,background-color] duration-(--duration-fast) ease-out',
-                    expanded
-                      ? 'border-chartreuse inset-ring inset-ring-chartreuse'
-                      : 'border-paper/35 group-hover/chip:border-paper/80',
-                  )}
-                />
-              </button>
+              />
             );
           })}
-        </fieldset>
-      </div>
+        </div>
+      </fieldset>
 
       {openSlot !== undefined && (
         <ColorList
@@ -313,6 +327,7 @@ export function SlotChips({ material, slots, primary = 0, onChange, rowRef, onOp
           slot={realSlot(openSlot)}
           material={material}
           value={slotColor(material, slots, realSlot(openSlot), primary).id}
+          stageMode={stageMode}
           style={place}
           columns={columns}
           onPick={(colorId) => pick(openSlot, colorId)}
@@ -324,6 +339,6 @@ export function SlotChips({ material, slots, primary = 0, onChange, rowRef, onOp
       <div aria-live="polite" className="sr-only">
         {announcement}
       </div>
-    </>
+    </div>
   );
 }

@@ -83,6 +83,9 @@
       "dropHint": "Drag STL · 3MF · OBJ onto the plate",
       "dropHintShort": "Choose file",
       "tryMulticolor": "Try a multi-colour sample file",
+      "modeLabel": "Plate stage appearance",
+      "modeLight": "Light",
+      "modeDark": "Dark",
       "plateAlt": "Bambu Lab P1S 256 × 256 mm build plate with the sample desk phone stand, 70 × 80 × 77.2 mm",
       "checksLabel": "Automatic checks",
       "checks": {

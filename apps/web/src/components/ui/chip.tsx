@@ -5,7 +5,7 @@ import { Tile, type TileColor } from './tile.tsx';
 import { cellHover, focusRing, type Tone } from './tone.ts';
 
 export interface ChipProps {
-  /** Leading glossy tile in a palette colour (category, filament). */
+  /** Leading glossy squircle badge in a palette colour (category, filament). */
   tileColor?: TileColor;
   /** Makes the chip a locale-aware link that lifts on hover. */
   href?: AppHref;
@@ -15,20 +15,22 @@ export interface ChipProps {
 }
 
 const surface: Record<Tone, string> = {
-  paper: 'border-line-strong bg-raised text-forest',
-  dark: 'border-paper/25 bg-paper/5 text-paper',
+  paper: 'border-line bg-raised text-ink',
+  glacier: 'border-ink/15 bg-raised/70 text-ink',
+  dark: 'border-paper/20 bg-paper/10 text-paper',
 };
 
 const lift: Record<Tone, string> = {
   paper: `hover:-translate-y-px hover:shadow-pop ${cellHover.paper}`,
+  glacier: `hover:-translate-y-px hover:shadow-pop ${cellHover.glacier}`,
   dark: `hover:-translate-y-px hover:shadow-pop-dark ${cellHover.dark}`,
 };
 
-/** Square-cornered label with an optional glossy tile, e.g. a category in the "Belum punya file?" band. */
+/** Squircle label pill with an optional leading badge, e.g. a category in the "Belum punya file?" band. */
 export function Chip({ tileColor, href, tone = 'paper', className, children }: ChipProps) {
   const classes = cx(
-    'inline-flex h-10 items-center gap-2 border text-[14px] font-semibold leading-none whitespace-nowrap',
-    tileColor ? 'pr-3.5 pl-2' : 'px-3.5',
+    'sq-tile inline-flex h-10 items-center gap-2.5 border text-[14px] font-semibold leading-none whitespace-nowrap',
+    tileColor ? 'pr-4 pl-2' : 'px-3.5',
     surface[tone],
     href &&
       cx(
@@ -46,10 +48,12 @@ export function Chip({ tileColor, href, tone = 'paper', className, children }: C
   );
 
   return href ? (
-    <Link href={href} className={classes}>
+    <Link href={href} data-squircle={14} className={classes}>
       {content}
     </Link>
   ) : (
-    <span className={classes}>{content}</span>
+    <span data-squircle={14} className={classes}>
+      {content}
+    </span>
   );
 }

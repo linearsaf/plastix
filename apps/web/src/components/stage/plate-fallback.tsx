@@ -17,12 +17,12 @@ import {
   viewProjector,
 } from '@/lib/plate-geometry.ts';
 import { DimensionLabel } from './dimension-label.tsx';
+import type { StageMode } from './stage-frame.tsx';
 
 /*
  * The plate drawn in SVG: first paint while the 3D stage loads, and the stage itself when WebGL is
  * missing or fails. It uses the 3D scene's own geometry, camera and framing (plate-geometry.ts),
- * so the canvas lands exactly on top of it. Without a visitor model it shows the sample stand
- * (stand-hp-meja.stl) traced from the file; with one, that model's bounding box.
+ * so the canvas lands exactly on top of it.
  */
 
 export const VIEW_W = 640;
@@ -86,7 +86,6 @@ function sampleParts(project: Project): Faces[] {
   const oy = PLATE_MM / 2 - SAMPLE_SIZE_MM[1] / 2;
   const at = (x: number, y: number, z: number): Vec3 => [ox + x, oy + y, z];
   const box = (a: Vec3, b: Vec3) => boxFaces(project, at(...a), at(...b));
-  // Back rest profile (y, z) from the file, extruded across the full width.
   const rest: [number, number][] = [
     [48.65, 5],
     [72.1, 77.18],
@@ -114,17 +113,15 @@ function sampleParts(project: Project): Faces[] {
   ];
 }
 
-const mix = (a: string, pct: number, b: string, space = 'oklab') =>
-  `color-mix(in ${space}, var(--color-${a}) ${pct}%, var(--color-${b}))`;
 const alpha = (a: string, pct: number) => `color-mix(in srgb, var(--color-${a}) ${pct}%, transparent)`;
 
-/** Plate tones, shared in spirit with the 3D scene (plate-scene.tsx mixes the same tokens). */
+/** Textured Carbon-Slate Bambu Lab PEI sheet tones, shared with the 3D scene via CSS tokens. */
 const PLATE_TONE = {
-  top: mix('forest', 38, 'plum', 'srgb'),
-  wallLeft: mix('forest', 58, 'plum', 'srgb'),
-  wallFront: mix('forest', 24, 'plum', 'srgb'),
-  label: `color-mix(in srgb, var(--color-paper) 9%, ${mix('forest', 38, 'plum', 'srgb')})`,
-  rim: alpha('paper', 30),
+  top: 'var(--color-plate-top)',
+  wallLeft: 'var(--color-plate-wall-left)',
+  wallFront: 'var(--color-plate-wall-front)',
+  label: 'color-mix(in srgb, var(--color-paper) 12%, var(--color-plate-top))',
+  rim: 'color-mix(in srgb, var(--color-raised) 20%, transparent)',
 };
 
 /**
@@ -144,10 +141,8 @@ function walls(project: Project) {
   const outer = PLATE_OUTLINE.outer;
   return outer.flatMap((a, i) => {
     const b = outer[(i + 1) % outer.length] as Vec2;
-    // Outward normal of a counter-clockwise ring is the edge direction turned right.
     const nx = b[1] - a[1];
     const ny = a[0] - b[0];
-    // The camera sits at -x, -y: walls facing it have a negative normal sum.
     if (nx + ny >= 0) return [];
     const quad = points(project, [
       [a[0], a[1], 0],
@@ -169,6 +164,7 @@ export interface PlateFallbackProps {
   filament?: DemoFilament;
   /** The visitor's model: drawn as its bounding box. The sample stand when omitted. */
   model?: { name: string; sizeMm: readonly [number, number, number] } | undefined;
+  stageMode?: StageMode;
   /** Sizing from the stage; full width when omitted. The box keeps the drawing's 8:5 ratio. */
   className?: string;
 }
@@ -177,6 +173,7 @@ export interface PlateFallbackProps {
 export function PlateFallback({
   filament = DEMO_FILAMENTS.pla[0] as DemoFilament,
   model,
+  stageMode = 'light',
   className,
 }: PlateFallbackProps) {
   const t = useTranslations('home.stage');
@@ -226,7 +223,12 @@ export function PlateFallback({
         role="img"
         aria-label={label}
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-        className="absolute inset-0 size-full overflow-visible"
+        className={cx(
+          'absolute inset-0 size-full overflow-visible',
+          stageMode === 'light'
+            ? 'drop-shadow-[0_22px_30px_rgba(24,28,32,0.16)]'
+            : 'drop-shadow-[0_22px_30px_rgba(0,0,0,0.45)]',
+        )}
         fill="none"
       >
         <path d={sheetBottom} fillRule="evenodd" style={{ fill: PLATE_TONE.wallFront }} />
@@ -256,7 +258,7 @@ export function PlateFallback({
           )}
           style={{ fill: PLATE_TONE.label }}
         />
-        <g style={{ stroke: alpha('paper', 14) }} strokeWidth={1}>
+        <g style={{ stroke: 'rgba(241, 243, 244, 0.11)' }} strokeWidth={1}>
           {grid.map((l) => (
             <line key={`${l.x1},${l.y1},${l.x2},${l.y2}`} {...l} />
           ))}
@@ -266,9 +268,9 @@ export function PlateFallback({
             project,
             PRINTABLE.map(([x, y]) => [x, y, 0]),
           )}
-          strokeWidth={1.25}
+          strokeWidth={1.2}
           strokeLinejoin="round"
-          style={{ stroke: alpha('paper', 45) }}
+          style={{ stroke: 'rgba(241, 243, 244, 0.34)' }}
         />
         <polygon
           points={points(
@@ -277,9 +279,9 @@ export function PlateFallback({
           )}
           strokeWidth={1}
           strokeDasharray="5 6"
-          style={{ stroke: alpha('chartreuse', 45) }}
+          style={{ stroke: alpha('glacier', 55) }}
         />
-        <polygon points={shadow} style={{ fill: alpha('plum', 55) }} />
+        <polygon points={shadow} style={{ fill: 'rgba(0, 0, 0, 0.42)' }} />
 
         <g strokeWidth={0.7} strokeLinejoin="round">
           {parts.map((part) => (
@@ -291,12 +293,12 @@ export function PlateFallback({
           ))}
         </g>
 
-        <g style={{ stroke: 'var(--color-chartreuse)' }} strokeWidth={1}>
+        <g style={{ stroke: 'var(--color-glacier)' }} strokeWidth={1.25}>
           {dims.map((dim) => (
             <g key={dim.axis}>
               {dim.extensions.map((ext) => {
                 const l = segment(project, ext);
-                return <line key={`${l.x1},${l.y1}`} {...l} style={{ stroke: alpha('chartreuse', 45) }} />;
+                return <line key={`${l.x1},${l.y1}`} {...l} style={{ stroke: alpha('glacier', 50) }} />;
               })}
               <line {...segment(project, [dim.from, dim.to])} />
               {dim.ticks.map((tick) => {
@@ -309,7 +311,7 @@ export function PlateFallback({
       </svg>
       {dims.map((dim) => (
         <span key={dim.axis} className="absolute" style={pct(project(dim.label))}>
-          <DimensionLabel value={mm(dim.value)} placement={dim.placement} />
+          <DimensionLabel value={mm(dim.value)} placement={dim.placement} stageMode={stageMode} />
         </span>
       ))}
     </div>

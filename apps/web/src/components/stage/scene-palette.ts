@@ -5,17 +5,24 @@ import { edgeColorFor } from '@/lib/edge-color.ts';
 
 /*
  * The scene's colours, read at runtime from the design tokens in globals.css: no colour literal
- * lives in the scene. Mixes happen in sRGB, as CSS `color-mix(in srgb, …)` does, so the 3D plate
- * matches the SVG fallback drawn with the same mixes. The model itself is drawn in its filament's
- * stock colour, which is data (lib/demo-filaments.ts), not a token.
+ * lives in the scene. The model itself is drawn in its filament's stock colour, which is data
+ * (lib/demo-filaments.ts), not a token.
  */
 
-const TOKENS = ['paper', 'forest', 'plum', 'chartreuse'] as const;
+const TOKENS = [
+  'paper',
+  'raised',
+  'glacier',
+  'plate-top',
+  'plate-wall-left',
+  'plate-wall-front',
+  'plate-shadow',
+] as const;
 type Token = (typeof TOKENS)[number];
 
 function token(name: Token): Color {
   const value = getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim();
-  return new Color(value);
+  return new Color(value || 'white');
 }
 
 /** `color-mix(in srgb, a pct%, b)`. */
@@ -58,23 +65,28 @@ export interface ScenePalette {
 }
 
 export function readPalette(): ScenePalette {
-  const [paper, forest, plum, chartreuse] = TOKENS.map(token) as [Color, Color, Color, Color];
-  const plateTop = mixSrgb(forest, 38, plum);
+  const [paper, raised, glacier, plateTop, wallLeft, wallFront, shadow] = TOKENS.map(token) as [
+    Color,
+    Color,
+    Color,
+    Color,
+    Color,
+    Color,
+    Color,
+  ];
   return {
     plateTop,
-    wallLeft: mixSrgb(forest, 58, plum),
-    wallFront: mixSrgb(forest, 24, plum),
-    label: mixSrgb(paper, 9, plateTop),
-    rim: paper,
+    wallLeft,
+    wallFront,
+    label: mixSrgb(paper, 12, plateTop),
+    rim: raised,
     printable: paper,
-    // drei's Grid draws lines at 75 % alpha: this tint lands on the fallback's paper 14 % over the plate.
-    grid: mixSrgb(paper, 18.7, plateTop),
-    margin: chartreuse,
-    dimension: chartreuse,
-    // A shadow is the one place a darker shade than the palette is allowed: forest, deepened.
-    shadow: forest.clone().multiplyScalar(0.3),
-    light: paper,
-    edge: chartreuse,
+    grid: mixSrgb(paper, 14, plateTop),
+    margin: glacier,
+    dimension: glacier,
+    shadow,
+    light: raised,
+    edge: glacier,
     clearEdge: paper,
   };
 }

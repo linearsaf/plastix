@@ -23,7 +23,7 @@ export function LocaleSwitch({ className }: { className?: string }) {
       {LANGS.map(({ locale, code, label }, index) => (
         <span key={locale} className="flex items-center">
           {index > 0 && (
-            <span aria-hidden="true" className="text-ink-soft">
+            <span aria-hidden="true" className="text-ink-muted">
               ·
             </span>
           )}
@@ -35,10 +35,10 @@ export function LocaleSwitch({ className }: { className?: string }) {
             aria-label={t(label)}
             aria-current={current === locale ? 'true' : undefined}
             className={cx(
-              'grid h-10 min-w-8 place-items-center px-1.5 underline decoration-2 underline-offset-[5px] transition-[text-decoration-color] duration-(--duration-fast) ease-out',
+              'grid h-10 min-w-8 place-items-center px-1.5 underline decoration-2 underline-offset-[5px] transition-[color,text-decoration-color] duration-(--duration-fast) ease-out',
               current === locale
-                ? 'font-semibold text-forest decoration-forest'
-                : 'text-ink-soft decoration-transparent hover:text-forest hover:decoration-cobalt',
+                ? 'font-semibold text-ink decoration-ink'
+                : 'text-ink-soft decoration-transparent hover:text-ink hover:decoration-glacier-deep',
             )}
           >
             {code}

@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { SiteHeader } from '@/components/home/site-header.tsx';
 import { SiteFooter } from '@/components/shell/site-footer.tsx';
+import { SquircleProvider } from '@/components/ui/squircle-provider.tsx';
 import { routing } from '@/i18n/routing.ts';
 import { archivo, fragmentMono } from '@/lib/fonts.ts';
 import '@/styles/globals.css';
@@ -58,9 +59,11 @@ export default async function LocaleLayout({
     <html lang={locale} className={`${archivo.variable} ${fragmentMono.variable}`}>
       <body className="flex min-h-dvh flex-col">
         <NextIntlClientProvider>
+          <SquircleProvider />
           <a
             href="#main"
-            className="sr-only bg-forest px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
+            data-squircle={12}
+            className="sq-control sr-only bg-ink px-4 py-2 text-raised focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
           >
             {skip}
           </a>

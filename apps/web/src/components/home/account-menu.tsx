@@ -11,7 +11,7 @@ import type { Account } from '@/lib/auth/use-account.ts';
 import { cx } from '@/lib/cx.ts';
 
 const row =
-  'flex h-11 w-full cursor-pointer items-center gap-2.5 px-4 text-left text-[15px] text-forest transition-[background-color] duration-(--duration-fast) ease-out hover:bg-paper focus-visible:outline-cobalt';
+  'sq-control flex h-10 w-full cursor-pointer items-center gap-2.5 px-3 text-left text-[14.5px] text-ink transition-[background-color] duration-(--duration-fast) ease-out hover:bg-paper focus-visible:outline-glacier-deep';
 
 /**
  * Disclosure for a signed-in person: their name opens Akun, Admin (staff only; the server still
@@ -56,7 +56,7 @@ export function AccountMenu({ account, className }: { account: Account; classNam
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((v) => !v)}
         className={cx(
-          'inline-flex h-10 max-w-[12rem] cursor-pointer items-center gap-1.5 text-[14.5px] font-medium text-forest',
+          'inline-flex h-10 max-w-[12rem] cursor-pointer items-center gap-1.5 text-[14.5px] font-medium text-ink transition-colors hover:text-ink-soft',
           focusRing.paper,
         )}
       >
@@ -64,7 +64,7 @@ export function AccountMenu({ account, className }: { account: Account; classNam
         <ChevronDown
           aria-hidden="true"
           className={cx(
-            'size-4 shrink-0 transition-[rotate] duration-(--duration-fast)',
+            'size-4 shrink-0 text-ink-soft transition-[rotate] duration-(--duration-fast)',
             open && 'rotate-180',
           )}
           strokeWidth={1.75}
@@ -74,28 +74,34 @@ export function AccountMenu({ account, className }: { account: Account; classNam
         <nav
           ref={panel}
           id={panelId}
+          data-squircle={14}
           aria-label={t('accountMenu')}
-          className="absolute top-full right-0 z-50 mt-2 w-56 border border-line-strong bg-raised py-1 shadow-pop"
+          className="sq-tile absolute top-full right-0 z-50 mt-2 w-56 border border-line-strong bg-raised p-1 shadow-pop"
         >
-          <p className="truncate border-line border-b px-4 pt-2 pb-2.5 font-mono text-[12px] text-ink-soft">
+          <p className="truncate border-line border-b px-3 pt-2 pb-2.5 font-mono text-[12px] text-ink-soft">
             {account.email}
           </p>
-          <Link href="/akun" className={row} onClick={() => setOpen(false)}>
-            {t('account')}
-          </Link>
-          {isStaffRole(account.role) && (
-            <Link href="/admin" className={row} onClick={() => setOpen(false)}>
-              {t('admin')}
+          <div className="py-1">
+            <Link href="/akun" data-squircle={12} className={row} onClick={() => setOpen(false)}>
+              {t('account')}
             </Link>
-          )}
-          <button
-            type="button"
-            className={cx(row, 'border-line border-t')}
-            onClick={() => void signOutAndGoHome(locale)}
-          >
-            <LogOut aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            {t('signOut')}
-          </button>
+            {isStaffRole(account.role) && (
+              <Link href="/admin" data-squircle={12} className={row} onClick={() => setOpen(false)}>
+                {t('admin')}
+              </Link>
+            )}
+          </div>
+          <div className="border-line border-t pt-1">
+            <button
+              type="button"
+              data-squircle={12}
+              className={row}
+              onClick={() => void signOutAndGoHome(locale)}
+            >
+              <LogOut aria-hidden="true" className="size-4 text-ink-soft" strokeWidth={1.75} />
+              {t('signOut')}
+            </button>
+          </div>
         </nav>
       )}
     </div>
