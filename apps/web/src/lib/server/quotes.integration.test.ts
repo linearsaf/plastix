@@ -31,7 +31,7 @@ import {
 } from '@plastix/queue';
 import { FsStorageDriver } from '@plastix/storage';
 import { type Job, Worker } from 'bullmq';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { Redis } from 'ioredis';
 import { GenericContainer, type StartedTestContainer } from 'testcontainers';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -51,7 +51,7 @@ const SECRET = 'b7e2c94f1a3d58e60c2f9b7a14d3e8c5b7e2c94f1a3d58e6';
 const BASE = 'http://localhost:3000';
 const PREFIX = 'quotes';
 
-type Behaviour = 'pass' | 'reject' | 'manual' | 'crash';
+type Behaviour = 'pass' | 'warn' | 'unfit' | 'reject' | 'manual' | 'crash';
 
 interface SseEvent {
   event: string;
@@ -144,11 +144,40 @@ describe.skipIf(!dockerAvailable)('quotes', () => {
     if (root) await rm(root, { recursive: true, force: true });
   });
 
-  /** Stands in for apps/worker: writes what processSlice writes and returns a SliceOutcome. */
+  /**
+   * Stands in for apps/worker like processSlice: a cached slice returns PASS without a new
+   * assessment; otherwise the assessment and the slice are saved in one transaction.
+   */
   async function fakeSlice(job: Job<SliceJobData, SliceOutcome>): Promise<SliceOutcome> {
     const data = job.data;
-    const behaviour = behaviours.get(data.modelFileId) ?? 'pass';
+    const orientationHash = normalizeRotation(data.rotationDeg);
+    const behaviour =
+      behaviours.get(`${data.modelFileId}:${orientationHash}`) ?? behaviours.get(data.modelFileId) ?? 'pass';
     if (behaviour === 'crash') throw new Error('sandbox unreachable at /internal/socket');
+    const key = {
+      modelFileId: data.modelFileId,
+      printerId: combo.printerId,
+      nozzleId: combo.nozzleId,
+      presetId: combo.presetId,
+      materialId: combo.materialId,
+      scaleFactorBp: data.scaleFactorBp,
+      orientationHash,
+      profileVersion: 'test',
+    };
+    const [cached] = await ctx.db
+      .select({ id: sliceResults.id })
+      .from(sliceResults)
+      .where(
+        and(
+          eq(sliceResults.modelFileId, key.modelFileId),
+          eq(sliceResults.scaleFactorBp, key.scaleFactorBp),
+          eq(sliceResults.orientationHash, key.orientationHash),
+        ),
+      );
+    if (cached) {
+      await job.updateProgress(progressOf('done'));
+      return { status: 'PASS', sliceResultIds: [cached.id], cacheHit: true };
+    }
     await job.updateProgress(progressOf('download'));
     await job.updateProgress(progressOf('analyze'));
     const assessment = {
@@ -169,9 +198,14 @@ describe.skipIf(!dockerAvailable)('quotes', () => {
         status: 'PASS',
       },
     ];
-    if (behaviour === 'reject' || behaviour === 'manual') {
-      const status = behaviour === 'reject' ? 'REJECT' : 'MANUAL_REVIEW';
-      const message = behaviour === 'reject' ? 'Model melebihi area cetak.' : 'Mesh perlu diperiksa manual.';
+    const unsliced = { reject: 'REJECT', manual: 'MANUAL_REVIEW', unfit: 'WARN' } as const;
+    if (behaviour === 'reject' || behaviour === 'manual' || behaviour === 'unfit') {
+      const status = unsliced[behaviour];
+      const message = {
+        reject: 'Model melebihi area cetak.',
+        manual: 'Mesh perlu diperiksa manual.',
+        unfit: 'Model tidak muat; putar atau skalakan.',
+      }[behaviour];
       await ctx.db.insert(assessments).values({
         ...assessment,
         status,
@@ -187,36 +221,31 @@ describe.skipIf(!dockerAvailable)('quotes', () => {
       await job.updateProgress(progressOf('done'));
       return { status, sliceResultIds: [], cacheHit: false };
     }
-    await ctx.db.insert(assessments).values({
-      ...assessment,
-      status: 'PASS',
-      checksJson: {
-        checks: [{ code: 'file_valid', status: 'PASS', message: 'ok', details: {} }],
-        parts,
-        slices: [],
-      },
-    });
+    const status = behaviour === 'warn' ? 'WARN' : 'PASS';
+    const checks =
+      behaviour === 'warn'
+        ? [{ code: 'thin_walls', status: 'WARN', message: 'Dinding tipis.', details: {} }]
+        : [{ code: 'file_valid', status: 'PASS', message: 'ok', details: {} }];
     await job.updateProgress(progressOf('upload'));
-    const [row] = await ctx.db
-      .insert(sliceResults)
-      .values({
-        modelFileId: data.modelFileId,
-        printerId: combo.printerId,
-        nozzleId: combo.nozzleId,
-        presetId: combo.presetId,
-        materialId: combo.materialId,
-        scaleFactorBp: data.scaleFactorBp,
-        orientationHash: normalizeRotation(data.rotationDeg),
-        profileVersion: 'test',
-        filamentWeightG: 50,
-        printTimeSeconds: 3600,
-        partsJson: [
-          { partIndex: 0, weightG: 50, printTimeSeconds: 3600, layerCount: 100, outputStorageKey: 'k' },
-        ],
-      })
-      .returning({ id: sliceResults.id });
+    const id = await ctx.db.transaction(async (tx) => {
+      await tx
+        .insert(assessments)
+        .values({ ...assessment, status, checksJson: { checks, parts, slices: [] } });
+      const [row] = await tx
+        .insert(sliceResults)
+        .values({
+          ...key,
+          filamentWeightG: 50,
+          printTimeSeconds: 3600,
+          partsJson: [
+            { partIndex: 0, weightG: 50, printTimeSeconds: 3600, layerCount: 100, outputStorageKey: 'k' },
+          ],
+        })
+        .returning({ id: sliceResults.id });
+      return row?.id ?? '';
+    });
     await job.updateProgress(progressOf('done'));
-    return { status: 'PASS', sliceResultIds: [row?.id ?? ''], cacheHit: false };
+    return { status, sliceResultIds: [id], cacheHit: false };
   }
 
   function startWorker() {
@@ -585,6 +614,85 @@ describe.skipIf(!dockerAvailable)('quotes', () => {
     expect(await quotePrice(ctx.db, { sliceResultId, filamentId: black.id, quantity: 2 })).toEqual({
       priceIdr: await expectedPrice(black.pricePerKgIdr, 2),
       provisional: true,
+    });
+  });
+
+  it('reports a job that finished after it was looked up as done, not failed', async () => {
+    const owner = await newUser();
+    const jobId = await enqueue(owner, await newModel(owner));
+    const stale = await queue.getJob(jobId);
+    const worker = startWorker();
+    try {
+      await settle(jobId);
+    } finally {
+      await worker.close();
+    }
+    expect(stale?.returnvalue).toBeFalsy();
+    // The first two lookups see the job as it was before it completed.
+    const racy = () => {
+      let calls = 0;
+      return Object.assign(Object.create(queue), {
+        getJob: async (id: string) => {
+          calls += 1;
+          return calls <= 2 ? stale : queue.getJob(id);
+        },
+      }) as SliceQueue;
+    };
+
+    const res = await getQuote(
+      { db: ctx.db, queue: racy(), session: owner },
+      jobId,
+      `${BASE}/api/quotes/${jobId}`,
+    );
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as QuoteSnapshot;
+    expect(json.state).toBe('done');
+    expect(json.result?.priceIdr).toBeGreaterThan(0);
+
+    const sse = sseReader(
+      await streamQuote(
+        { db: ctx.db, queue: racy(), events, session: owner },
+        jobId,
+        new Request(`${BASE}/api/quotes/${jobId}/events`),
+      ),
+    );
+    expect(await sse.next()).toMatchObject({ event: 'done', data: { status: 'PASS' } });
+  });
+
+  it('serves a cached slice with the status and checks saved with it, not a later rotation', async () => {
+    const owner = await newUser();
+    const modelFileId = await newModel(owner, { behaviour: 'warn' });
+    behaviours.set(`${modelFileId}:90,0,0`, 'unfit');
+    const run = async (rotationDeg: [number, number, number] | null) => {
+      const jobId = await enqueue(owner, modelFileId, { rotationDeg });
+      const worker = startWorker();
+      try {
+        await settle(jobId);
+      } finally {
+        await worker.close();
+      }
+      const outcome = (await queue.getJob(jobId))?.returnvalue as SliceOutcome;
+      return { outcome, result: (await get(owner, jobId)).json.result };
+    };
+
+    const first = await run(null);
+    expect(first.result).toMatchObject({ status: 'WARN', checks: [{ code: 'thin_walls' }] });
+    expect(first.result?.priceIdr).toBeGreaterThan(0);
+
+    const rotated = await run([90, 0, 0]);
+    expect(rotated.result).toMatchObject({
+      status: 'WARN',
+      reason: 'Model tidak muat; putar atau skalakan.',
+    });
+    expect(rotated.result).not.toHaveProperty('priceIdr');
+
+    const again = await run(null);
+    expect(again.outcome.cacheHit).toBe(true);
+    expect(again.result).toMatchObject({
+      status: 'WARN',
+      checks: [{ code: 'thin_walls' }],
+      priceIdr: first.result?.priceIdr,
+      weightG: 50,
     });
   });
 });

@@ -12,7 +12,7 @@ import {
   sliceProgress,
 } from '@plastix/queue';
 import type { StorageDriver } from '@plastix/storage';
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { latestPricingConfig, MAX_QUANTITY, pickFilament, quotePrice } from './price.ts';
 import type { RateLimiter } from './rate-limit.ts';
@@ -178,8 +178,12 @@ function reasonOf(outcome: SliceOutcome, checks: QuoteCheck[]): string {
   );
 }
 
-async function buildResult(db: Database, job: SliceJob, pricing: Pricing): Promise<QuoteResult> {
-  const outcome = sliceOutcome.parse(job.returnvalue);
+async function buildResult(
+  db: Database,
+  job: SliceJob,
+  outcome: SliceOutcome,
+  pricing: Pricing,
+): Promise<QuoteResult> {
   const data = job.data;
   const config = await latestPricingConfig(db);
   const sliceId = outcome.sliceResultIds[0];
@@ -194,9 +198,11 @@ async function buildResult(db: Database, job: SliceJob, pricing: Pricing): Promi
         .from(sliceResults)
         .where(eq(sliceResults.id, sliceId))
     : [];
-  // Assessments carry no orientation or preset: the newest one for this file and setup is this job's.
+  // Assessments carry no orientation or preset. A slice is saved in one transaction with its
+  // assessment (same now()), so the newest assessment not after the slice is its own, even when a
+  // later job (another rotation) assessed the same file. Compared in SQL: Date drops the microseconds.
   const [assessment] = await db
-    .select({ checksJson: assessments.checksJson })
+    .select({ status: assessments.status, checksJson: assessments.checksJson })
     .from(assessments)
     .where(
       and(
@@ -205,6 +211,12 @@ async function buildResult(db: Database, job: SliceJob, pricing: Pricing): Promi
         eq(assessments.materialCode, data.materialCode),
         eq(assessments.scaleFactor, data.scaleFactorBp / 10_000),
         slice ? eq(assessments.printerId, slice.printerId) : undefined,
+        slice
+          ? lte(
+              assessments.createdAt,
+              sql`(select ${sliceResults.createdAt} from ${sliceResults} where ${sliceResults.id} = ${slice.id})`,
+            )
+          : undefined,
       ),
     )
     .orderBy(desc(assessments.createdAt), desc(assessments.id))
@@ -212,8 +224,10 @@ async function buildResult(db: Database, job: SliceJob, pricing: Pricing): Promi
   const parsed = checksJson.safeParse(assessment?.checksJson);
   const checks = parsed.success ? parsed.data.checks : [];
 
+  // A cache hit reports PASS and writes no assessment: the stored one has the real status (WARN).
+  const status = outcome.cacheHit && slice && assessment ? assessment.status : outcome.status;
   const result: QuoteResult = {
-    status: outcome.status,
+    status,
     checks,
     parts: parsed.success ? parsed.data.parts : [],
     weightG: slice?.weightG ?? null,
@@ -221,7 +235,7 @@ async function buildResult(db: Database, job: SliceJob, pricing: Pricing): Promi
     provisional: !config.isConfigured,
     expiresAt: quoteExpiresAt(new Date(job.finishedOn ?? Date.now()), config.quoteValidityDays).toISOString(),
   };
-  const sliced = slice && (outcome.status === 'PASS' || outcome.status === 'WARN');
+  const sliced = slice && (status === 'PASS' || status === 'WARN');
   if (!sliced) result.reason = reasonOf(outcome, checks);
   else if (pricing.filamentId) {
     const price = await quotePrice(db, {
@@ -235,10 +249,24 @@ async function buildResult(db: Database, job: SliceJob, pricing: Pricing): Promi
   return result;
 }
 
-/** Current state of the job; null when it vanished between lookup and read. */
-async function snapshot(db: Database, job: SliceJob, pricing: Pricing): Promise<QuoteSnapshot | null> {
+/** Current state of the job, read fresh from the queue; null when it is gone. */
+async function snapshot(
+  db: Database,
+  queue: SliceQueue,
+  jobId: string,
+  pricing: Pricing,
+): Promise<QuoteSnapshot | null> {
+  let job = await queue.getJob(jobId);
+  if (!job) return null;
   const state = await job.getState();
-  if (state === 'completed') return { state: 'done', result: await buildResult(db, job, pricing) };
+  if (state === 'completed') {
+    // The job may have completed after it was read: read it again for returnvalue and finishedOn.
+    if (job.finishedOn === undefined) job = await queue.getJob(jobId);
+    const outcome = sliceOutcome.safeParse(job?.returnvalue);
+    // Not readable as finished: it was replaced by a fresh run of the same work in between.
+    if (!job || !outcome.success) return { state: 'queued', progress: progressOf('queued') };
+    return { state: 'done', result: await buildResult(db, job, outcome.data, pricing) };
+  }
   if (state === 'failed') return { state: 'failed', reason: SLICING_FAILED };
   if (state === 'unknown') return null;
   const progress = sliceProgress.safeParse(job.progress);
@@ -254,7 +282,7 @@ export async function getQuote(deps: QuoteDeps, jobId: string, url: string): Pro
   if (!job) return fail(404, 'not_found');
   const pricing = await readPricing(deps.db, job, url);
   if (!pricing) return fail(400, 'invalid_request');
-  const snap = await snapshot(deps.db, job, pricing);
+  const snap = await snapshot(deps.db, deps.queue, jobId, pricing);
   if (!snap) return fail(404, 'not_found');
   return Response.json(snap, { headers: { 'Cache-Control': 'private, no-store' } });
 }
@@ -303,8 +331,7 @@ export async function streamQuote(deps: QuoteStreamDeps, jobId: string, request:
       /** Sends `done`/`failed` and closes if the job has finished; returns whether it did. */
       const finish = async (known?: QuoteSnapshot | null): Promise<boolean> => {
         try {
-          const fresh = known === undefined ? await queue.getJob(jobId) : undefined;
-          const snap = known === undefined ? (fresh ? await snapshot(db, fresh, pricing) : null) : known;
+          const snap = known === undefined ? await snapshot(db, queue, jobId, pricing) : known;
           if (closed) return true;
           if (snap?.state === 'done') send('done', snap.result);
           else if (!snap || snap.state === 'failed') send('failed', { reason: SLICING_FAILED });
@@ -348,7 +375,7 @@ export async function streamQuote(deps: QuoteStreamDeps, jobId: string, request:
 
       try {
         await events.waitUntilReady();
-        const first = await snapshot(db, job, pricing);
+        const first = await snapshot(db, queue, jobId, pricing);
         if (!(await finish(first)) && first) sendProgress(first.progress ?? progressOf('queued'));
       } catch (err) {
         console.error('[quotes] starting stream', jobId, err);
