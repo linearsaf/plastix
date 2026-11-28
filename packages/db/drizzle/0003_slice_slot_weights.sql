@@ -1,0 +1,1 @@
+ALTER TABLE "slice_results" ADD COLUMN "slot_weights_json" jsonb DEFAULT '[]'::jsonb NOT NULL;
