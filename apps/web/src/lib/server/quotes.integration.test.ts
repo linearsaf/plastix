@@ -364,7 +364,7 @@ describe.skipIf(!dockerAvailable)('quotes', () => {
 
     expect((await post(null, body(modelFileId))).status).toBe(401);
     expect((await post(owner, body(modelFileId, { materialCode: 'WOOD' }))).status).toBe(400);
-    expect((await post(owner, body(modelFileId, { scaleFactorBp: 999 }))).status).toBe(400);
+    expect((await post(owner, body(modelFileId, { scaleFactorBp: 99 }))).status).toBe(400);
     expect((await post(owner, 'garbage')).status).toBe(400);
 
     const first = await enqueue(owner, modelFileId);

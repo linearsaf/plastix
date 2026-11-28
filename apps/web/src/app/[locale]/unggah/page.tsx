@@ -1,14 +1,18 @@
 import { getTranslations } from 'next-intl/server';
-import { PlaceholderPage } from '@/components/shell/placeholder-page.tsx';
+import { UploadWorkspace } from '@/components/workspace/upload-workspace.tsx';
 import { type PageProps, pageLocale } from '@/lib/page-params.ts';
 
 export async function generateMetadata({ params }: PageProps) {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: 'placeholder' });
-  return { title: `${t('upload.title')} · Plastix` };
+  const t = await getTranslations({ locale, namespace: 'workspace' });
+  return { title: `${t('title')} · Plastix`, description: t('lede') };
 }
 
 export default async function Page({ params }: PageProps) {
   await pageLocale(params);
-  return <PlaceholderPage page="upload" />;
+  return (
+    <main id="main">
+      <UploadWorkspace />
+    </main>
+  );
 }

@@ -2,11 +2,13 @@
 
 import { type ChangeEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { PlateStage } from '@/components/stage/plate-stage.tsx';
+import { useRouter } from '@/i18n/navigation.ts';
 import type { DemoMaterial, DemoPreset } from '@/lib/demo-quote.ts';
 import { disposeModel } from '@/lib/dispose-model.ts';
 import type { LoadedModel, LoadPhase, ModelLoadErrorCode } from '@/lib/load-model.ts';
 import { createSlotChoices, dominantSlot, pickColor, slotsFor, switchMaterial } from '@/lib/model-colors.ts';
 import type { ModelErrorInfo, ModelLoading } from '@/lib/model-state.ts';
+import { handOffFiles } from '@/lib/workspace/file-store.ts';
 import { ConfiguratorPanel, type UserModel } from './configurator-panel.tsx';
 
 export const MODEL_FILE_ACCEPT = '.stl,.3mf,.obj';
@@ -37,9 +39,11 @@ export interface HomeWorkbenchProps {
 
 /**
  * The homepage workbench and the only owner of shared state: material, preset, the colour of each
- * AMS slot, the visitor's model (loaded in the browser, never uploaded) and the one hidden file
- * input. Lays out the first viewport: hero over the configurator on the left, the plate stage on
- * the right; on phones hero → stage → configurator.
+ * AMS slot, the model on the plate and the one hidden file input. A visitor's own file ("Pilih
+ * file" or a drop on the stage) goes to the upload workspace, which uploads and slices it; the
+ * homepage itself never uploads. The multi-colour sample still loads here, in the browser. Lays
+ * out the first viewport: hero over the configurator on the left, the plate stage on the right;
+ * on phones hero → stage → configurator.
  */
 export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
   const [material, setMaterial] = useState<DemoMaterial>('pla');
@@ -53,6 +57,7 @@ export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
   const primary = useMemo(() => (model ? dominantSlot(model.parts) : 0), [model]);
   const fileInput = useRef<HTMLInputElement>(null);
   const request = useRef(0);
+  const router = useRouter();
 
   // One identity per loaded model, so the panel's landing moment plays once per file.
   const userModel = useMemo<UserModel | undefined>(
@@ -65,6 +70,14 @@ export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
 
   function chooseFile() {
     fileInput.current?.click();
+  }
+
+  /** The visitor's files continue in the upload workspace (same tab, so the File objects travel). */
+  function upload(files: File[]) {
+    if (files.length === 0) return;
+    request.current += 1;
+    handOffFiles(files);
+    router.push('/unggah');
   }
 
   async function acceptFile(file: File) {
@@ -122,10 +135,10 @@ export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
   }
 
   function handleInput(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files ?? []);
     // Reset so choosing the same file again still fires a change.
     event.target.value = '';
-    if (file) void acceptFile(file);
+    upload(files);
   }
 
   return (
@@ -140,7 +153,7 @@ export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
         model={model}
         loading={loading}
         error={error}
-        onFile={(file) => void acceptFile(file)}
+        onFile={(file) => upload([file])}
         onChooseFile={chooseFile}
         onDismissError={() => setError(undefined)}
         className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:min-h-[clamp(600px,calc(100svh-210px),720px)]"
@@ -163,6 +176,7 @@ export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
         ref={fileInput}
         type="file"
         accept={MODEL_FILE_ACCEPT}
+        multiple
         hidden
         tabIndex={-1}
         onChange={handleInput}

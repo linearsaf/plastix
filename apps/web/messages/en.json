@@ -311,5 +311,181 @@
       "pricing": "Pricing & operations",
       "reports": "Reports"
     }
+  },
+  "workspace": {
+    "title": "Upload a model",
+    "lede": "Drop an STL, 3MF or OBJ on the plate. Weight, print time and price come from real slicing with our printer's profiles.",
+    "rights": {
+      "label": "This file is mine or I have the right to print it, and it is not a weapon, a weapon part, or anything illegal.",
+      "required": "Tick this statement first; then you can choose a file or drop it here."
+    },
+    "drop": {
+      "label": "Upload area",
+      "title": "Drop files here",
+      "titleTouch": "Choose a model file",
+      "choose": "Choose file",
+      "formats": "STL · 3MF · OBJ · up to 100 MB per file · units read as mm",
+      "release": "Release to upload",
+      "waiting": "{names} ready to upload. Tick the statement to continue.",
+      "reading": "Reading {name}",
+      "dismiss": "Dismiss message"
+    },
+    "objects": {
+      "title": "{name} holds {count} objects",
+      "body": "How should we print it?",
+      "split": "Split into separate items",
+      "splitHint": "Each object gets its own orientation, scale, settings and price.",
+      "together": "Print together (one plate)",
+      "togetherHint": "All objects print in one run, placed as in the file.",
+      "cancel": "Cancel"
+    },
+    "list": {
+      "label": "Items",
+      "add": "Add file",
+      "remove": "Remove {name}",
+      "restored": "Item {n}",
+      "status": {
+        "working": "calculating",
+        "priced": "priced",
+        "attention": "needs action",
+        "idle": "waiting"
+      }
+    },
+    "orient": {
+      "label": "Orientation",
+      "auto": "Auto",
+      "autoLabel": "Automatic orientation: largest flat side down",
+      "rotate": "Rotate 90° about the {axis} axis",
+      "reset": "Reset",
+      "resetLabel": "Back to the file's orientation",
+      "current": "X {x}° · Y {y}° · Z {z}°"
+    },
+    "units": {
+      "small": "The longest side of this model is only {size} mm. Was the file saved in cm or inches?",
+      "large": "The longest side of this model is {size} mm. Was the file saved in microns or tenths of a mm?",
+      "factor10": "In cm (×10)",
+      "factor254": "In inches (×25.4)",
+      "factor01": "Shrink ×0.1",
+      "keep": "Size is correct",
+      "waiting": "Confirm the units first; the price follows."
+    },
+    "settings": {
+      "label": "Print settings",
+      "material": "Material",
+      "color": "Colour",
+      "colorName": "Colour · {name}",
+      "colorDefault": "Priced with the cheapest {material} colour; pick a colour and the price follows it.",
+      "colorChosen": "The price follows the colour you picked.",
+      "preset": "Print quality",
+      "scale": "Scale",
+      "scaleHint": "10–400 %",
+      "size": "{x} × {y} × {z} mm",
+      "quantity": "Quantity",
+      "decrease": "Decrease quantity",
+      "increase": "Increase quantity",
+      "painted": "This file uses several colours; here it prints in one colour (multi-colour is coming).",
+      "noFile": "Choose the file again to change settings and see the model.",
+      "catalogError": "The material list could not be loaded. Reload this page.",
+      "empty": "Settings appear once a file has been read."
+    },
+    "result": {
+      "label": "Slicing result",
+      "weight": "Weight",
+      "time": "Machine time",
+      "price": "Price",
+      "priceFor": "for {quantity} pcs",
+      "duration": "{hours} h {minutes} m",
+      "noValue": "not yet",
+      "provisional": "Provisional price",
+      "provisionalHint": "Our rates are not final yet, so this figure may change before ordering opens.",
+      "progress": "Progress",
+      "empty": "The price comes from real slicing once your file is uploaded.",
+      "uploading": "Uploading file",
+      "reading": "Reading file",
+      "requesting": "Requesting slicing",
+      "repricing": "Recalculating price",
+      "phases": {
+        "queued": "Waiting in the slicing queue",
+        "download": "Preparing the file",
+        "analyze": "Checking the mesh and slicing",
+        "upload": "Saving the result",
+        "done": "Done"
+      },
+      "priced": "Weight {weight} grams, machine time {hours} hours {minutes} minutes, price Rp {price}",
+      "pass": "Ready to print",
+      "warn": "Printable; see the check notes",
+      "noPrice": "No price yet: adjust the scale or orientation first.",
+      "review": "Needs review",
+      "reviewBody": "We review it by hand before pricing it.",
+      "reject": "Cannot be printed",
+      "reupload": "Upload again",
+      "retry": "Try again",
+      "expired": "This result has expired. Choose the file again to recalculate.",
+      "pickAgain": "Choose the file again to see the model",
+      "validUntil": "Valid until {date}",
+      "orderSoon": "Ordering opens soon. Meanwhile, keep this page's link: the result opens again from it."
+    },
+    "checks": {
+      "label": "Checks",
+      "scaleTo": "Scale to {pct} %",
+      "autoOrient": "Orient automatically",
+      "status": {
+        "PASS": "passed",
+        "WARN": "attention",
+        "MANUAL_REVIEW": "needs review",
+        "REJECT": "rejected"
+      },
+      "codes": {
+        "file_valid": {
+          "pass": "File readable",
+          "fail": "The file cannot be read as a 3D model"
+        },
+        "mesh_health": {
+          "pass": "Watertight mesh",
+          "warn": "Mesh repaired automatically (holes or normals)",
+          "fail": "The mesh has holes that cannot be repaired automatically"
+        },
+        "dimensions_vs_printer": {
+          "pass": "Fits the plate",
+          "reorient": "Fits once rotated",
+          "scale": "Too large for the plate; largest scale {pct} %",
+          "fail": "Too large, even when scaled"
+        },
+        "unit_suspect": {
+          "pass": "Plausible size",
+          "small": "Very small (< 5 mm); units may be cm or inches",
+          "large": "Very large (> 1000 mm); units may be microns"
+        },
+        "detail_vs_nozzle": {
+          "pass": "Detail safe for the 0.4 mm nozzle",
+          "warn": "Some detail is finer than the 0.4 mm nozzle"
+        },
+        "material_vs_printer": {
+          "pass": "Material supported",
+          "fail": "The printer does not support this material"
+        }
+      }
+    },
+    "errors": {
+      "unauthenticated": "Your session ended. Reload the page, then try again.",
+      "rate_limited": "Too many requests this hour. Wait a moment, then try again.",
+      "rights_not_confirmed": "Tick the printing-rights statement first.",
+      "invalid_request": "The request was not valid. Reload the page, then try again.",
+      "unsupported_format": "This format is not accepted. Use STL, 3MF or OBJ.",
+      "too_large": "The file is over the 100 MB limit.",
+      "not_found": "The file was not found. Upload it again.",
+      "size_mismatch": "The upload arrived incomplete. Try again.",
+      "missing": "The upload has not arrived. Try again.",
+      "empty": "The file that arrived is empty. Try again.",
+      "upload_incomplete": "The upload has not finished. Try again.",
+      "upload_failed": "The upload failed. Try again.",
+      "slicing_failed": "Slicing failed on our server. Try again; if it keeps failing, we will review it.",
+      "network": "The connection dropped. Check your internet, then try again.",
+      "unknown": "Something went wrong. Try again."
+    },
+    "summary": {
+      "details": "Details",
+      "empty": "No file yet"
+    }
   }
 }

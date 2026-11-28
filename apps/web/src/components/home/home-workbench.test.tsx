@@ -17,6 +17,19 @@ const loader = vi.hoisted(() => {
   return { loadModel: vi.fn(), ModelLoadError, dispose: vi.fn() };
 });
 
+const navigation = vi.hoisted(() => ({ push: vi.fn(), handOff: vi.fn() }));
+
+vi.mock('@/i18n/navigation.ts', () => ({
+  useRouter: () => ({ push: navigation.push }),
+  Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+    <a href={String(href)} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+vi.mock('@/lib/workspace/file-store.ts', () => ({ handOffFiles: navigation.handOff }));
+
 vi.mock('@/lib/load-model.ts', () => ({
   loadModel: loader.loadModel,
   ModelLoadError: loader.ModelLoadError,
@@ -57,15 +70,31 @@ function renderWorkbench() {
   return { ...view, input };
 }
 
+/** Loads the multi-colour sample from the stage: the one file the homepage still reads itself. */
+async function loadSample() {
+  const stage = screen.getByRole('region', { name: 'Pelat cetak' });
+  fireEvent.click(within(stage).getByRole('button', { name: 'Coba file contoh multi-warna' }));
+  // Let the sample's fetch settle before the next step.
+  await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 describe('HomeWorkbench', () => {
   beforeEach(() => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(new Uint8Array([80, 75, 3, 4]))),
+    );
     loader.loadModel.mockReset();
     loader.dispose.mockReset();
+    navigation.push.mockReset();
+    navigation.handOff.mockReset();
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('renders the hero, the plate and the configurator in one workbench', () => {
@@ -89,37 +118,27 @@ describe('HomeWorkbench', () => {
     expect(click).toHaveBeenCalledTimes(1);
   });
 
-  it('loads a chosen file and puts its name and size in the panel and on the stage', async () => {
+  it('takes a chosen file to the upload workspace without reading or uploading it here', () => {
     const file = new File(['solid x'], 'stand-hp-meja.stl');
-    loader.loadModel.mockResolvedValue(loaded('stand-hp-meja.stl', [70, 80, 77.18], loader.dispose));
     const { input } = renderWorkbench();
 
     fireEvent.change(input, { target: { files: [file] } });
 
-    await waitFor(() =>
-      expect(screen.getByRole('status').textContent).toBe(
-        'stand-hp-meja.stl dimuat — 70 × 80 × 77,2 mm. Harga dihitung setelah slicing.',
-      ),
-    );
-    expect(loader.loadModel).toHaveBeenCalledWith(
-      file,
-      expect.objectContaining({ onProgress: expect.any(Function) }),
-    );
-    const stage = screen.getByRole('region', { name: 'Pelat cetak' });
-    expect(within(stage).getByText('Pratinjau lokal · stand-hp-meja.stl')).toBeTruthy();
-    expect(screen.getByRole('img', { name: /stand-hp-meja\.stl, 70 × 80 × 77,2 mm/ })).toBeTruthy();
+    expect(navigation.handOff).toHaveBeenCalledWith([file]);
+    expect(navigation.push).toHaveBeenCalledWith('/unggah');
+    expect(loader.loadModel).not.toHaveBeenCalled();
   });
 
-  it('hands a file dropped on the stage to the same loader', async () => {
+  it('takes a file dropped on the stage to the upload workspace', () => {
     const file = new File(['solid x'], 'pot.stl');
-    loader.loadModel.mockResolvedValue(loaded('pot.stl', [60, 60, 90], loader.dispose));
     renderWorkbench();
     const stage = screen.getByRole('region', { name: 'Pelat cetak' });
 
     fireEvent.drop(stage, { dataTransfer: { types: ['Files'], files: [file] } });
 
-    await waitFor(() => expect(within(stage).getByText('Pratinjau lokal · pot.stl')).toBeTruthy());
-    expect(loader.loadModel).toHaveBeenCalledWith(file, expect.anything());
+    expect(navigation.handOff).toHaveBeenCalledWith([file]);
+    expect(navigation.push).toHaveBeenCalledWith('/unggah');
+    expect(loader.loadModel).not.toHaveBeenCalled();
   });
 
   it('frees the previous geometry when a new model replaces it', async () => {
@@ -127,12 +146,12 @@ describe('HomeWorkbench', () => {
     loader.loadModel
       .mockResolvedValueOnce(loaded('a.stl', [1, 1, 1], first))
       .mockResolvedValueOnce(loaded('b.stl', [2, 2, 2]));
-    const { input } = renderWorkbench();
+    renderWorkbench();
     const stage = screen.getByRole('region', { name: 'Pelat cetak' });
 
-    fireEvent.change(input, { target: { files: [new File(['a'], 'a.stl')] } });
+    await loadSample();
     await waitFor(() => expect(within(stage).getByText('Pratinjau lokal · a.stl')).toBeTruthy());
-    fireEvent.change(input, { target: { files: [new File(['b'], 'b.stl')] } });
+    await loadSample();
     await waitFor(() => expect(within(stage).getByText('Pratinjau lokal · b.stl')).toBeTruthy());
 
     expect(first).toHaveBeenCalled();
@@ -141,12 +160,12 @@ describe('HomeWorkbench', () => {
   it('frees every part geometry of a multi-colour model when it is replaced', async () => {
     const multi = loaded('a.3mf', [1, 1, 1], vi.fn(), { slotCount: 3 });
     loader.loadModel.mockResolvedValueOnce(multi).mockResolvedValueOnce(loaded('b.stl', [2, 2, 2]));
-    const { input } = renderWorkbench();
+    renderWorkbench();
     const stage = screen.getByRole('region', { name: 'Pelat cetak' });
 
-    fireEvent.change(input, { target: { files: [new File(['a'], 'a.3mf')] } });
+    await loadSample();
     await waitFor(() => expect(within(stage).getByText('Pratinjau lokal · a.3mf')).toBeTruthy());
-    fireEvent.change(input, { target: { files: [new File(['b'], 'b.stl')] } });
+    await loadSample();
     await waitFor(() => expect(within(stage).getByText('Pratinjau lokal · b.stl')).toBeTruthy());
 
     for (const part of multi.parts) expect(part.geometry.dispose).toHaveBeenCalledTimes(1);
@@ -163,9 +182,9 @@ describe('HomeWorkbench', () => {
       return { promise, resolve, reject };
     }
 
-    function pickTwo(input: HTMLInputElement) {
-      fireEvent.change(input, { target: { files: [new File(['a'], 'slow.stl')] } });
-      fireEvent.change(input, { target: { files: [new File(['b'], 'fast.stl')] } });
+    async function pickTwo() {
+      await loadSample();
+      await loadSample();
     }
 
     const fastModel = (dispose: () => void) => loaded('fast.stl', [20, 30, 40], dispose);
@@ -175,10 +194,10 @@ describe('HomeWorkbench', () => {
       const slowDispose = vi.fn();
       const fastDispose = vi.fn();
       loader.loadModel.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(fastModel(fastDispose));
-      const { input } = renderWorkbench();
+      renderWorkbench();
       const stage = screen.getByRole('region', { name: 'Pelat cetak' });
 
-      pickTwo(input);
+      await pickTwo();
       await waitFor(() => expect(within(stage).getByText('Pratinjau lokal · fast.stl')).toBeTruthy());
       expect(loader.loadModel).toHaveBeenCalledTimes(2);
 
@@ -196,10 +215,10 @@ describe('HomeWorkbench', () => {
     it('frees every part geometry of a stale multi-colour result', async () => {
       const slow = deferred<unknown>();
       loader.loadModel.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(fastModel(vi.fn()));
-      const { input } = renderWorkbench();
+      renderWorkbench();
       const stage = screen.getByRole('region', { name: 'Pelat cetak' });
 
-      pickTwo(input);
+      await pickTwo();
       await waitFor(() => expect(within(stage).getByText('Pratinjau lokal · fast.stl')).toBeTruthy());
       const stale = loaded('slow.3mf', [1, 2, 3], vi.fn(), { slotCount: 3 });
       slow.resolve(stale);
@@ -211,10 +230,10 @@ describe('HomeWorkbench', () => {
     it('ignores a stale error from the slow first load', async () => {
       const slow = deferred<unknown>();
       loader.loadModel.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(fastModel(vi.fn()));
-      const { input } = renderWorkbench();
+      renderWorkbench();
       const stage = screen.getByRole('region', { name: 'Pelat cetak' });
 
-      pickTwo(input);
+      await pickTwo();
       await waitFor(() => expect(within(stage).getByText('Pratinjau lokal · fast.stl')).toBeTruthy());
 
       slow.reject(new loader.ModelLoadError('parse-failed'));
@@ -229,13 +248,13 @@ describe('HomeWorkbench', () => {
 
   it('shows why a file could not be loaded, next to the plate', async () => {
     loader.loadModel.mockRejectedValue(new loader.ModelLoadError('unsupported-format'));
-    const { input } = renderWorkbench();
+    renderWorkbench();
 
-    fireEvent.change(input, { target: { files: [new File(['x'], 'cube.step')] } });
+    await loadSample();
 
     const alert = await screen.findByRole('alert');
     expect(within(screen.getByRole('region', { name: 'Pelat cetak' })).getByRole('alert')).toBe(alert);
-    expect(alert.textContent).toContain('cube.step belum bisa dibuka di sini');
+    expect(alert.textContent).toContain('kotak-tutup-2-bagian.3mf belum bisa dibuka di sini');
     // The sample stays on the plate and in the panel.
     expect(screen.getByRole('region', { name: 'Konfigurasi cetak' }).textContent).toContain('6/6 lolos');
   });
@@ -274,11 +293,11 @@ describe('HomeWorkbench', () => {
     it('collapses to slot 1 for ABS and restores the PLA slot colours on the way back', async () => {
       const user = userEvent.setup();
       loader.loadModel.mockResolvedValue(loaded('kotak.3mf', [139.6, 49.6, 30], vi.fn(), { slotCount: 2 }));
-      const { input } = renderWorkbench();
+      renderWorkbench();
       const stage = screen.getByRole('region', { name: 'Pelat cetak' });
       const panel = screen.getByRole('region', { name: 'Konfigurasi cetak' });
 
-      fireEvent.change(input, { target: { files: [new File(['x'], 'kotak.3mf')] } });
+      await loadSample();
       await waitFor(() => expect(within(stage).getAllByRole('button', { name: /^Slot \d/ })).toHaveLength(2));
       await user.click(within(stage).getByRole('button', { name: /^Slot 2/ }));
       await user.click(within(stage).getByRole('radio', { name: 'Oranye' }));

@@ -311,5 +311,181 @@
       "pricing": "Harga & operasional",
       "reports": "Laporan"
     }
+  },
+  "workspace": {
+    "title": "Unggah model",
+    "lede": "Tarik STL, 3MF, atau OBJ ke pelat. Berat, waktu, dan harga keluar dari slicing sungguhan dengan profil printer kami.",
+    "rights": {
+      "label": "File ini milik saya atau saya berhak mencetaknya, dan isinya bukan senjata, komponen senjata, atau barang ilegal.",
+      "required": "Centang pernyataan ini dulu; setelah itu file bisa dipilih atau ditarik ke sini."
+    },
+    "drop": {
+      "label": "Area unggah",
+      "title": "Tarik file ke sini",
+      "titleTouch": "Pilih file model",
+      "choose": "Pilih file",
+      "formats": "STL · 3MF · OBJ · maks. 100 MB per file · satuan dianggap mm",
+      "release": "Lepas untuk mengunggah",
+      "waiting": "{names} siap diunggah. Centang pernyataan untuk melanjutkan.",
+      "reading": "Membaca {name}",
+      "dismiss": "Tutup pesan"
+    },
+    "objects": {
+      "title": "{name} berisi {count} objek",
+      "body": "Mau dicetak bagaimana?",
+      "split": "Pisah jadi item terpisah",
+      "splitHint": "Tiap objek punya orientasi, skala, pengaturan, dan harga sendiri.",
+      "together": "Cetak bersama (satu pelat)",
+      "togetherHint": "Semua objek dicetak sekali jalan, dengan posisi seperti di file.",
+      "cancel": "Batal"
+    },
+    "list": {
+      "label": "Item",
+      "add": "Tambah file",
+      "remove": "Hapus {name}",
+      "restored": "Item {n}",
+      "status": {
+        "working": "menghitung",
+        "priced": "ada harga",
+        "attention": "perlu tindakan",
+        "idle": "menunggu"
+      }
+    },
+    "orient": {
+      "label": "Orientasi",
+      "auto": "Auto",
+      "autoLabel": "Orientasi otomatis: sisi datar terluas di bawah",
+      "rotate": "Putar 90° pada sumbu {axis}",
+      "reset": "Reset",
+      "resetLabel": "Kembali ke orientasi file",
+      "current": "X {x}° · Y {y}° · Z {z}°"
+    },
+    "units": {
+      "small": "Sisi terpanjang model ini hanya {size} mm. Mungkin filenya disimpan dalam cm atau inci?",
+      "large": "Sisi terpanjang model ini {size} mm. Mungkin filenya disimpan dalam mikron atau 0,1 mm?",
+      "factor10": "Dalam cm (×10)",
+      "factor254": "Dalam inci (×25,4)",
+      "factor01": "Kecilkan ×0,1",
+      "keep": "Ukuran sudah benar",
+      "waiting": "Pastikan satuannya dulu; harga menyusul."
+    },
+    "settings": {
+      "label": "Pengaturan cetak",
+      "material": "Material",
+      "color": "Warna",
+      "colorName": "Warna · {name}",
+      "colorDefault": "Harga dihitung dengan warna {material} termurah; pilih warna dan harganya mengikuti.",
+      "colorChosen": "Harga mengikuti warna yang kamu pilih.",
+      "preset": "Kualitas cetak",
+      "scale": "Skala",
+      "scaleHint": "10–400 %",
+      "size": "{x} × {y} × {z} mm",
+      "quantity": "Jumlah",
+      "decrease": "Kurangi jumlah",
+      "increase": "Tambah jumlah",
+      "painted": "File ini memakai beberapa warna; di sini dicetak satu warna (multi-warna menyusul).",
+      "noFile": "Pilih file lagi untuk mengubah pengaturan dan melihat model.",
+      "catalogError": "Daftar material belum bisa dimuat. Muat ulang halaman ini.",
+      "empty": "Pengaturan muncul setelah file terbaca."
+    },
+    "result": {
+      "label": "Hasil slicing",
+      "weight": "Berat",
+      "time": "Waktu mesin",
+      "price": "Harga",
+      "priceFor": "untuk {quantity} pcs",
+      "duration": "{hours} j {minutes} m",
+      "noValue": "belum ada",
+      "provisional": "Harga sementara",
+      "provisionalHint": "Tarif kami belum final, jadi angka ini bisa berubah sebelum pemesanan dibuka.",
+      "progress": "Progres",
+      "empty": "Harga keluar dari slicing sungguhan setelah file terunggah.",
+      "uploading": "Mengunggah file",
+      "reading": "Membaca file",
+      "requesting": "Meminta slicing",
+      "repricing": "Menghitung ulang harga",
+      "phases": {
+        "queued": "Menunggu antrean slicing",
+        "download": "Menyiapkan file",
+        "analyze": "Memeriksa mesh dan slicing",
+        "upload": "Menyimpan hasil",
+        "done": "Selesai"
+      },
+      "priced": "Berat {weight} gram, waktu mesin {hours} jam {minutes} menit, harga Rp {price}",
+      "pass": "Siap dicetak",
+      "warn": "Bisa dicetak; lihat catatan pemeriksaan",
+      "noPrice": "Belum ada harga: atur skala atau orientasinya dulu.",
+      "review": "Perlu ditinjau",
+      "reviewBody": "Kami tinjau manual sebelum memberi harga.",
+      "reject": "Tidak bisa dicetak",
+      "reupload": "Unggah ulang",
+      "retry": "Coba lagi",
+      "expired": "Hasil ini sudah kedaluwarsa. Pilih file lagi untuk menghitung ulang.",
+      "pickAgain": "Pilih file lagi untuk melihat model",
+      "validUntil": "Berlaku sampai {date}",
+      "orderSoon": "Pemesanan dibuka segera. Sementara ini, simpan tautan halaman ini: hasilnya bisa dibuka lagi."
+    },
+    "checks": {
+      "label": "Pemeriksaan",
+      "scaleTo": "Skala ke {pct} %",
+      "autoOrient": "Putar otomatis",
+      "status": {
+        "PASS": "lolos",
+        "WARN": "perhatian",
+        "MANUAL_REVIEW": "perlu ditinjau",
+        "REJECT": "ditolak"
+      },
+      "codes": {
+        "file_valid": {
+          "pass": "File terbaca",
+          "fail": "File tidak terbaca sebagai model 3D"
+        },
+        "mesh_health": {
+          "pass": "Mesh rapat",
+          "warn": "Mesh diperbaiki otomatis (lubang atau normal)",
+          "fail": "Mesh berlubang dan tidak bisa diperbaiki otomatis"
+        },
+        "dimensions_vs_printer": {
+          "pass": "Muat di pelat",
+          "reorient": "Muat bila diputar",
+          "scale": "Terlalu besar untuk pelat; skala maksimal {pct} %",
+          "fail": "Terlalu besar, bahkan bila diskalakan"
+        },
+        "unit_suspect": {
+          "pass": "Ukuran wajar",
+          "small": "Sangat kecil (< 5 mm); satuan mungkin cm atau inci",
+          "large": "Sangat besar (> 1000 mm); satuan mungkin mikron"
+        },
+        "detail_vs_nozzle": {
+          "pass": "Detail aman untuk nozzle 0,4 mm",
+          "warn": "Ada detail lebih halus dari nozzle 0,4 mm"
+        },
+        "material_vs_printer": {
+          "pass": "Material didukung",
+          "fail": "Material tidak didukung printer"
+        }
+      }
+    },
+    "errors": {
+      "unauthenticated": "Sesi kamu berakhir. Muat ulang halaman, lalu coba lagi.",
+      "rate_limited": "Terlalu banyak permintaan dalam satu jam. Tunggu sebentar, lalu coba lagi.",
+      "rights_not_confirmed": "Centang pernyataan hak cetak dulu.",
+      "invalid_request": "Permintaan tidak valid. Muat ulang halaman, lalu coba lagi.",
+      "unsupported_format": "Format ini tidak diterima. Gunakan STL, 3MF, atau OBJ.",
+      "too_large": "File di atas batas 100 MB.",
+      "not_found": "File tidak ditemukan. Unggah ulang.",
+      "size_mismatch": "Unggahan tidak utuh. Coba lagi.",
+      "missing": "Unggahan belum sampai. Coba lagi.",
+      "empty": "File yang terkirim kosong. Coba lagi.",
+      "upload_incomplete": "Upload belum selesai. Coba lagi.",
+      "upload_failed": "Unggahan gagal. Coba lagi.",
+      "slicing_failed": "Slicing gagal di server kami. Coba lagi; kalau tetap gagal, kami tinjau.",
+      "network": "Koneksi terputus. Periksa internet kamu, lalu coba lagi.",
+      "unknown": "Ada yang tidak beres. Coba lagi."
+    },
+    "summary": {
+      "details": "Rincian",
+      "empty": "Belum ada file"
+    }
   }
 }
