@@ -9,11 +9,17 @@ const JOB_ID = /^slice-[0-9a-f]{40}$/;
 const FILAMENT_ID = /^[A-Za-z0-9-]{1,64}$/;
 
 /** `o=` entry per item, aligned with `q=`: `<filamentId>:<quantity>`, the filament may be empty. */
-function readPricing(entry: string | undefined): { filamentId?: string; quantity?: number } {
-  const [filamentId = '', quantity = ''] = (entry ?? '').split(':');
+function readPricing(entry: string | undefined): {
+  filamentId?: string;
+  filamentIds?: string[];
+  quantity?: number;
+} {
+  const [rawIds = '', quantity = ''] = (entry ?? '').split(':');
+  const ids = rawIds.split('~').filter((id) => FILAMENT_ID.test(id));
   const count = Number(quantity);
   return {
-    ...(FILAMENT_ID.test(filamentId) && { filamentId }),
+    ...(ids.length === 1 && ids[0] ? { filamentId: ids[0] } : {}),
+    ...(ids.length > 1 ? { filamentId: ids[0], filamentIds: ids.slice(0, 4) } : {}),
     ...(Number.isInteger(count) && count >= 1 && { quantity: count }),
   };
 }
@@ -66,9 +72,11 @@ export function useQuoteUrl({ items, dispatch, defaults, onFiles, onRestored }: 
       .map((item) => {
         const id = jobIdOf(item);
         if (id) lastJob.current.set(item.key, id);
+        const slotIds = (item.slotFilamentIds ?? []).filter((id): id is string => Boolean(id));
+        const idsPart = slotIds.length > 1 ? slotIds.join('~') : (item.filamentId ?? '');
         return {
           id: id ?? lastJob.current.get(item.key),
-          pricing: `${item.filamentId ?? ''}:${item.quantity}`,
+          pricing: `${idsPart}:${item.quantity}`,
         };
       })
       .filter((entry): entry is { id: string; pricing: string } => entry.id !== undefined);

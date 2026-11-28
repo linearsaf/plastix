@@ -114,8 +114,13 @@ export function newItem(source: ItemSource, name: string, defaults: Defaults): I
 export function restoredItem(
   jobId: string,
   defaults: Defaults,
-  pricing: { filamentId?: string | undefined; quantity?: number | undefined } = {},
+  pricing: {
+    filamentId?: string | undefined;
+    filamentIds?: readonly string[] | undefined;
+    quantity?: number | undefined;
+  } = {},
 ): Item {
+  const firstSlot = pricing.filamentIds?.[0];
   return {
     key: nextKey(),
     name: '',
@@ -126,7 +131,10 @@ export function restoredItem(
     unitAnswered: true,
     materialCode: defaults.materialCode,
     presetCode: defaults.presetCode,
-    filamentId: pricing.filamentId,
+    filamentId: pricing.filamentId ?? firstSlot,
+    ...(pricing.filamentIds && pricing.filamentIds.length > 1
+      ? { slotFilamentIds: [...pricing.filamentIds] }
+      : {}),
     quantity: Math.min(MAX_QUANTITY, Math.max(1, Math.round(pricing.quantity ?? 1))),
     quote: { state: 'slicing', jobId, progress: { phase: 'queued', pct: 0 } },
     requote: 0,

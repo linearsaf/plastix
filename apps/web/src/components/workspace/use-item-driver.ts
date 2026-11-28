@@ -81,10 +81,13 @@ export function useItemDriver(item: Item, dispatch: Dispatch<Action>): void {
   // The current job: read it, then follow it live until it finishes; colour/quantity re-read it.
   const jobId = item.quote.state === 'slicing' || item.quote.state === 'done' ? jobIdOf(item) : undefined;
   const { filamentId, quantity } = item;
+  const slotIdsKey = (item.slotFilamentIds ?? []).filter((id): id is string => Boolean(id)).join(',');
   const firstRead = useRef(true);
   useEffect(() => {
     if (!jobId) return;
-    const pricing = { filamentId, quantity };
+    const slotIds = slotIdsKey ? slotIdsKey.split(',') : [];
+    const pricing =
+      slotIds.length > 1 ? { filamentId, filamentIds: slotIds, quantity } : { filamentId, quantity };
     const controller = new AbortController();
     let closeStream = () => {};
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -146,7 +149,7 @@ export function useItemDriver(item: Item, dispatch: Dispatch<Action>): void {
       controller.abort();
       closeStream();
     };
-  }, [jobId, filamentId, quantity, key, dispatch]);
+  }, [jobId, filamentId, slotIdsKey, quantity, key, dispatch]);
 }
 
 /** A renderless driver per item, so each item's effects live and die with it. */

@@ -394,7 +394,8 @@
       "quantity": "Jumlah",
       "decrease": "Kurangi jumlah",
       "increase": "Tambah jumlah",
-      "painted": "File ini memakai beberapa warna; harga & slicing sementara dihitung dengan satu warna utama (multi-warna AMS menyusul).",
+      "painted": "Material ini tidak mendukung multi-warna AMS; slicing & harga memakai satu warna utama.",
+      "amsSlicing": "Slicing & harga memakai AMS multi-warna per slot.",
       "noFile": "Pilih file lagi untuk mengubah pengaturan dan melihat model.",
       "catalogError": "Daftar material belum bisa dimuat. Muat ulang halaman ini.",
       "empty": "Pengaturan muncul setelah file terbaca."
@@ -402,6 +403,9 @@
     "result": {
       "label": "Hasil slicing",
       "weight": "Berat",
+      "amsWeights": "{breakdown}",
+      "amsSlotWeight": "Slot {slot}: {weight} g",
+      "amsPricingNote": "Harga dihitung per bobot tiap slot filamen.",
       "time": "Waktu mesin",
       "price": "Harga",
       "priceFor": "untuk {quantity} pcs",
@@ -474,6 +478,10 @@
         "material_vs_printer": {
           "pass": "Material didukung",
           "fail": "Material tidak didukung printer"
+        },
+        "multicolor_slots": {
+          "pass": "Warna sesuai batas AMS",
+          "tooMany": "Melebihi batas 4 warna AMS"
         }
       }
     },

@@ -223,8 +223,13 @@ def _parse_duration(text: str) -> int:
     return sum(int(n) * units[u] for n, u in re.findall(r"(\d+)\s*([dhms])", text.lower()))
 
 
-def parse_gcode_3mf_metadata(path: Path) -> dict[str, Any]:
-    """Filament weight (g), print time (s), metres and layer count from a .gcode.3mf."""
+DEFAULT_SLOT_COLORS = ("#FFFFFF", "#000000", "#0055BF", "#D9232E")
+
+
+def parse_gcode_3mf_metadata(path: Path, *, slot_count: int = 1) -> dict[str, Any]:
+    """Filament weight (g), per-slot weights, print time (s), metres and layer count from a .gcode.3mf."""
+    slots = max(1, int(slot_count))
+    slot_weights = [0.0] * slots
     weight = 0.0
     seconds = 0
     meters = 0.0
@@ -243,8 +248,16 @@ def parse_gcode_3mf_metadata(path: Path) -> dict[str, Any]:
                         weight += float(value)
                 for fil in plate.findall("filament"):
                     meters += float(fil.attrib.get("used_m", 0) or 0)
+                    used_g = float(fil.attrib.get("used_g", 0) or 0)
                     if weight == 0.0:
-                        weight += float(fil.attrib.get("used_g", 0) or 0)
+                        weight += used_g
+                    if slots > 1:
+                        try:
+                            fid = int(fil.attrib.get("id", "0"))
+                        except ValueError:
+                            fid = 0
+                        if 1 <= fid <= slots:
+                            slot_weights[fid - 1] = round(slot_weights[fid - 1] + used_g, 2)
                 warnings += [w.attrib["msg"] for w in plate.findall("warning") if w.attrib.get("msg")]
         for name in sorted(n for n in names if n.startswith("Metadata/") and n.endswith(".gcode")):
             with zf.open(name) as gcode:
@@ -255,8 +268,14 @@ def parse_gcode_3mf_metadata(path: Path) -> dict[str, Any]:
                     if layers == 0 and "total layer number" in line.lower():
                         match = re.search(r"(\d+)", line)
                         layers = int(match.group(1)) if match else 0
+    if weight == 0.0 and slots > 1:
+        weight = sum(slot_weights)
+    if slots == 1:
+        slot_weights = [round(weight, 2)]
     return {
         "weight_grams": round(weight, 2),
+        "slot_count": slots,
+        "slot_weights_grams": slot_weights,
         "print_time_seconds": int(seconds),
         "filament_meters": round(meters, 3),
         "layer_count": layers,
@@ -264,7 +283,7 @@ def parse_gcode_3mf_metadata(path: Path) -> dict[str, Any]:
     }
 
 
-def _write_profile(profile: dict[str, Any], path: Path, overrides: dict[str, str] | None = None) -> Path:
+def _write_profile(profile: dict[str, Any], path: Path, overrides: dict[str, Any] | None = None) -> Path:
     data = {k: v for k, v in profile.items() if not k.startswith("_")}
     data.update(overrides or {})
     path.write_text(json.dumps(data), encoding="utf-8")
@@ -278,9 +297,11 @@ def run_bambu_slice(
     nozzle_mm: float = 0.4,
     material: str = "PLA",
     preset: str = "standar",
+    slot_count: int = 1,
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
 ) -> dict[str, Any]:
     """Slice one mesh as-is (orientation and scale are applied by the caller) and parse the result."""
+    slots = max(1, int(slot_count))
     src = Path(input_mesh_path)
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -293,16 +314,36 @@ def run_bambu_slice(
 
     with tempfile.TemporaryDirectory(prefix="bambu_job_") as tmp:
         tmp_root = Path(tmp)
-        process_overrides = {"curr_bed_type": profiles.process.get("curr_bed_type") or "Textured PEI Plate"}
+        process_overrides: dict[str, str] = {
+            "curr_bed_type": profiles.process.get("curr_bed_type") or "Textured PEI Plate"
+        }
         if preset == "kuat":
             process_overrides.update(KUAT_OVERRIDES)
+        if slots > 1:
+            process_overrides["enable_prime_tower"] = "1"
         machine_json = _write_profile(profiles.machine, tmp_root / "machine.json")
         process_json = _write_profile(profiles.process, tmp_root / "process.json", process_overrides)
-        filament_json = _write_profile(profiles.filament, tmp_root / "filament.json")
+        if slots == 1:
+            filaments_arg = str(_write_profile(profiles.filament, tmp_root / "filament.json"))
+            extra_flags: list[str] = []
+        else:
+            filament_paths = [
+                str(
+                    _write_profile(
+                        profiles.filament,
+                        tmp_root / f"filament_{i + 1}.json",
+                        {"filament_colour": [DEFAULT_SLOT_COLORS[i % len(DEFAULT_SLOT_COLORS)]]},
+                    )
+                )
+                for i in range(slots)
+            ]
+            filaments_arg = ";".join(filament_paths)
+            extra_flags = ["--allow-multicolor-oneplate"]
         cmd = [
             str(BAMBU_ROOT / "AppRun"),
             "--load-settings", f"{machine_json};{process_json}",
-            "--load-filaments", str(filament_json),
+            "--load-filaments", filaments_arg,
+            *extra_flags,
             "--orient", "0",
             "--arrange", "1",
             "--ensure-on-bed",
@@ -355,7 +396,7 @@ def run_bambu_slice(
             "profile_version": version,
             "elapsed_ms": elapsed_ms,
         }
-    meta = parse_gcode_3mf_metadata(output_3mf)
+    meta = parse_gcode_3mf_metadata(output_3mf, slot_count=slots)
     status = "PASS" if meta["weight_grams"] > 0 and meta["print_time_seconds"] > 0 else "MANUAL_REVIEW"
     result: dict[str, Any] = {
         "status": status,

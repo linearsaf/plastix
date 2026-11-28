@@ -394,7 +394,8 @@
       "quantity": "Quantity",
       "decrease": "Decrease quantity",
       "increase": "Increase quantity",
-      "painted": "This file uses several colours; slicing and pricing currently use one primary colour (AMS multi-colour is coming).",
+      "painted": "This material does not support AMS multi-colour; slicing and pricing use one primary colour.",
+      "amsSlicing": "Slicing and pricing use AMS multi-colour per slot.",
       "noFile": "Choose the file again to change settings and see the model.",
       "catalogError": "The material list could not be loaded. Reload this page.",
       "empty": "Settings appear once a file has been read."
@@ -402,6 +403,9 @@
     "result": {
       "label": "Slicing result",
       "weight": "Weight",
+      "amsWeights": "{breakdown}",
+      "amsSlotWeight": "Slot {slot}: {weight} g",
+      "amsPricingNote": "Priced by each filament slot's weight.",
       "time": "Machine time",
       "price": "Price",
       "priceFor": "for {quantity} pcs",
@@ -474,6 +478,10 @@
         "material_vs_printer": {
           "pass": "Material supported",
           "fail": "The printer does not support this material"
+        },
+        "multicolor_slots": {
+          "pass": "Within the AMS colour limit",
+          "tooMany": "Exceeds the 4-colour AMS limit"
         }
       }
     },
