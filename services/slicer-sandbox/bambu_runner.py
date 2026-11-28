@@ -21,6 +21,8 @@ BAMBU_ROOT = Path("/opt/bambu-studio")
 STOCK_DIR = BAMBU_ROOT / "resources" / "profiles" / "BBL"
 DEFAULT_TIMEOUT_SECONDS = 300
 PRINTER_MODEL = "Bambu Lab P1S"
+# Stock P1S process profiles print a 5 mm brim on every side (ADR 0006).
+BRIM_MM = 5.0
 
 # Layer height as a fraction of the nozzle: on 0.4 mm this is 0.12 / 0.20 / 0.24 / 0.20 (PRD presets).
 LAYER_RATIO = {"detail": 0.3, "standar": 0.5, "cepat": 0.6, "kuat": 0.5}
@@ -123,14 +125,55 @@ def _first_value(value: Any) -> str:
     return str(value[0] if isinstance(value, list) else value)
 
 
-def resolve_profiles(nozzle_mm: float, material: str, preset: str) -> Profiles:
-    machine_name = f"{PRINTER_MODEL} {nozzle_mm:.1f} nozzle"
+def _machine_name(nozzle_mm: float) -> str:
+    return f"{PRINTER_MODEL} {nozzle_mm:.1f} nozzle"
+
+
+def machine_profile(nozzle_mm: float) -> dict[str, Any]:
+    machine_name = _machine_name(nozzle_mm)
     machine_path = profiles_dir() / "machine" / f"{machine_name}.json"
     if not machine_path.exists():
         machine_path = _stock_index("machine").get(machine_name)  # type: ignore[assignment]
     if machine_path is None:
         raise ProfileNotFound(f"Profil mesin tidak ada: {machine_name}")
-    machine = _flatten("machine", machine_path)
+    return _flatten("machine", machine_path)
+
+
+def _points(value: Any) -> list[tuple[float, float]]:
+    items = value.split(",") if isinstance(value, str) else list(value or [])
+    points = []
+    for item in items:
+        x, _, y = str(item).strip().partition("x")
+        points.append((float(x), float(y)))
+    return points
+
+
+def usable_volume(machine: dict[str, Any], brim_mm: float = BRIM_MM) -> list[float]:
+    """[x, y, z] mm: the largest axis-aligned rectangle of `printable_area` that avoids
+    `bed_exclude_area`, shrunk by the brim on every side, by `printable_height`."""
+    bed = _points(machine["printable_area"])
+    x0, x1 = min(p[0] for p in bed), max(p[0] for p in bed)
+    y0, y1 = min(p[1] for p in bed), max(p[1] for p in bed)
+    width, depth = x1 - x0, y1 - y0
+    excluded = _points(machine.get("bed_exclude_area"))
+    if excluded:
+        ex0, ex1 = max(x0, min(p[0] for p in excluded)), min(x1, max(p[0] for p in excluded))
+        ey0, ey1 = max(y0, min(p[1] for p in excluded)), min(y1, max(p[1] for p in excluded))
+        if ex0 < ex1 and ey0 < ey1:
+            # The strips beside, right of, below and above the excluded box; the largest wins.
+            strips = [(ex0 - x0, depth), (x1 - ex1, depth), (width, ey0 - y0), (width, y1 - ey1)]
+            width, depth = max(strips, key=lambda s: s[0] * s[1])
+    height = float(_first_value(machine["printable_height"]))
+    return [max(width - 2 * brim_mm, 0.0), max(depth - 2 * brim_mm, 0.0), height]
+
+
+def printer_usable_volume(nozzle_mm: float) -> list[float]:
+    return usable_volume(machine_profile(nozzle_mm))
+
+
+def resolve_profiles(nozzle_mm: float, material: str, preset: str) -> Profiles:
+    machine_name = _machine_name(nozzle_mm)
+    machine = machine_profile(nozzle_mm)
 
     if preset not in LAYER_RATIO:
         raise ProfileNotFound(f"Preset tidak dikenal: {preset}")

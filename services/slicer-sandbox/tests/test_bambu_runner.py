@@ -207,3 +207,24 @@ def test_concurrent_socket_requests_are_all_answered(tmp_path: Path) -> None:
     finally:
         server.terminate()
         server.wait(timeout=10)
+
+
+def test_usable_volume_avoids_the_exclusion_corner_and_brim() -> None:
+    from bambu_runner import usable_volume
+
+    p1s = {
+        "printable_area": ["0x0", "256x0", "256x256", "0x256"],
+        "bed_exclude_area": ["0x0", "18x0", "18x28", "0x28"],
+        "printable_height": "250",
+    }
+    assert usable_volume(p1s, brim_mm=5) == [228.0, 246.0, 250.0]
+    # A deeper than wide corner keeps the strip above it instead.
+    tall = {**p1s, "bed_exclude_area": ["0x0", "40x0", "40x10", "0x10"]}
+    assert usable_volume(tall, brim_mm=0) == [256.0, 246.0, 250.0]
+    assert usable_volume({**p1s, "bed_exclude_area": []}, brim_mm=5) == [246.0, 246.0, 250.0]
+
+
+def test_p1s_usable_volume_comes_from_the_machine_profile() -> None:
+    from bambu_runner import printer_usable_volume
+
+    assert printer_usable_volume(0.4) == [228.0, 246.0, 250.0]

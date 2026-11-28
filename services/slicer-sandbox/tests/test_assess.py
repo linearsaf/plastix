@@ -39,18 +39,42 @@ def box(jobs_dir: Path, name: str, extents: tuple[float, float, float]) -> Path:
     return write_mesh(mesh, jobs_dir / name / f"{name}.stl")
 
 
-def test_cube_at_exact_usable_size_passes_the_dimension_check(jobs_dir: Path) -> None:
-    # PRD rule: 256 - 6 = 250 mm. The real bed is smaller (exclusion corner, brim), so the slicer
-    # refuses it and check 6 sends it to manual review with a readable reason.
+def test_cube_at_prd_usable_size_is_scaled_to_the_real_bed(jobs_dir: Path) -> None:
+    # PRD rule: 256 - 6 = 250 mm, but the real P1S bed is smaller (18 x 28 mm exclusion corner,
+    # 5 mm brim), so the dimension check asks for a scale instead of letting the slicer refuse it.
     res = run(box(jobs_dir, "fit", (250, 250, 250)), preset="cepat")
+    dims = check(res, "dimensions_vs_printer")
+    assert dims["status"] == "WARN"
+    assert dims["details"]["needs_scale"] is True
+    assert dims["details"]["max_scale"] < 1.0
+    assert res["slices"] == [{"part_index": 0, "status": "SKIPPED", "reason": dims["message"]}]
+
+
+def test_effective_volume_is_the_real_printable_area(jobs_dir: Path) -> None:
+    # 256 x 256 bed minus the 18 x 28 corner -> 238 x 256, minus a 5 mm brim per side -> 228 x 246;
+    # height 250 = min(printable_height 250, PRD 256 - 6).
+    res = run(box(jobs_dir, "eff", (20, 20, 20)))
+    assert check(res, "dimensions_vs_printer")["details"]["effective_build_volume_mm"] == [228, 246, 250]
+
+
+def test_cube_over_the_real_bed_recommends_scale(jobs_dir: Path) -> None:
+    res = run(box(jobs_dir, "c240", (240, 240, 240)), preset="cepat")
+    dims = check(res, "dimensions_vs_printer")
+    assert dims["status"] == "WARN"
+    assert dims["details"]["needs_scale"] is True
+    assert dims["details"]["max_scale"] == pytest.approx(228 / 240, abs=1e-3)
+    assert res["slices"][0]["status"] == "SKIPPED"
+
+
+def test_footprint_at_the_real_limit_slices(jobs_dir: Path) -> None:
+    res = run(box(jobs_dir, "edge", (228, 246, 2)), preset="cepat")
     assert check(res, "dimensions_vs_printer")["status"] == "PASS"
-    assert res["slices"][0]["status"] == "MANUAL_REVIEW"
-    assert "area cetak nyata" in res["slices"][0]["error"]
-    assert res["overall_status"] == "MANUAL_REVIEW"
+    assert res["slices"][0]["status"] == "PASS", res["slices"][0]
 
 
 def test_large_cube_inside_the_real_bed_slices(jobs_dir: Path) -> None:
     res = run(box(jobs_dir, "big", (200, 200, 200)), preset="cepat")
+    assert check(res, "dimensions_vs_printer")["status"] == "PASS"
     assert res["slices"][0]["status"] == "PASS"
 
 
@@ -142,19 +166,25 @@ def test_3mf_zip_bomb_rejected(jobs_dir: Path) -> None:
     assert "arsip" in check(res, "file_valid")["message"].lower()
 
 
-def test_multi_object_3mf_split_into_parts(jobs_dir: Path) -> None:
+def test_multi_object_3mf_is_sliced_as_one_plate(jobs_dir: Path) -> None:
+    a = trimesh.creation.box(extents=(20, 20, 20))
+    b = trimesh.creation.box(extents=(10, 30, 5))
+    b.apply_translation((60, 0, 0))
     scene = trimesh.Scene()
-    scene.add_geometry(trimesh.creation.box(extents=(20, 20, 20)), node_name="a")
-    other = trimesh.creation.box(extents=(10, 30, 5))
-    other.apply_translation((60, 0, 0))
-    scene.add_geometry(other, node_name="b")
+    scene.add_geometry(a, node_name="a")
+    scene.add_geometry(b, node_name="b")
     path = jobs_dir / "multi" / "multi.3mf"
     path.parent.mkdir()
     scene.export(path)
     res = run(path)
     assert len(res["analysis"]["parts"]) == 2
-    assert [s["part_index"] for s in res["slices"]] == [0, 1]
-    assert all(s["status"] == "PASS" for s in res["slices"])
+    assert [s["part_index"] for s in res["slices"]] == [0]
+    plate = res["slices"][0]
+    assert plate["status"] == "PASS"
+    # The 3MF layout is kept: the plate spans both objects (60 mm apart, centres).
+    assert check(res, "dimensions_vs_printer")["details"]["dimensions_mm"] == pytest.approx([75, 30, 20], abs=0.01)
+    apart = [run(write_mesh(m, jobs_dir / n / f"{n}.stl"))["slices"][0]["weight_grams"] for n, m in (("ma", a), ("mb", b))]
+    assert plate["weight_grams"] == pytest.approx(sum(apart), rel=0.15)
 
 
 def test_rotation_applied_before_slicing(jobs_dir: Path) -> None:
@@ -181,19 +211,17 @@ def test_paths_outside_jobs_dir_rejected(jobs_dir: Path) -> None:
     assert "di luar" in reply["error"]
 
 
-def test_timeout_budget_is_shared_across_parts(jobs_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_whole_budget_goes_to_the_single_plate_slice(jobs_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import assess
 
-    clock = [1000.0]
     given: list[int] = []
 
     def fake_slice(path: Path, out: Path, **kw: Any) -> dict[str, Any]:
         given.append(kw["timeout_seconds"])
-        clock[0] += 10  # every part costs 10 s
         return {"status": "PASS", "profile_version": "v", "weight_grams": 1.0, "print_time_seconds": 60}
 
     monkeypatch.setattr(assess, "run_bambu_slice", fake_slice)
-    monkeypatch.setattr(assess.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(assess.time, "monotonic", lambda: 1000.0)
     scene = trimesh.Scene()
     for i in range(4):
         part = trimesh.creation.box(extents=(20, 20, 20))
@@ -203,6 +231,33 @@ def test_timeout_budget_is_shared_across_parts(jobs_dir: Path, monkeypatch: pyte
     path.parent.mkdir()
     scene.export(path)
     res = run(path, timeout_seconds=25)
-    assert given == [25, 15, 5]
-    assert [s["status"] for s in res["slices"]] == ["PASS", "PASS", "PASS", "MANUAL_REVIEW"]
-    assert "batas waktu" in res["slices"][3]["error"]
+    assert given == [25]
+    assert [(s["part_index"], s["status"]) for s in res["slices"]] == [(0, "PASS")]
+    assert len(res["analysis"]["parts"]) == 4
+
+
+def test_one_unrepairable_object_skips_the_plate(jobs_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import assess
+
+    real_repair = assess.repair
+    calls = [0]
+
+    def flaky_repair(mesh: trimesh.Trimesh) -> Any:
+        calls[0] += 1
+        fixed, health, repaired = real_repair(mesh)
+        if calls[0] == 2:
+            health = {**health, "status": "MANUAL_REVIEW", "message": "Mesh tidak tertutup."}
+        return fixed, health, repaired
+
+    monkeypatch.setattr(assess, "repair", flaky_repair)
+    scene = trimesh.Scene()
+    for i in range(2):
+        part = trimesh.creation.box(extents=(20, 20, 20))
+        part.apply_translation((i * 40, 0, 0))
+        scene.add_geometry(part, node_name=f"p{i}")
+    path = jobs_dir / "flaky" / "flaky.3mf"
+    path.parent.mkdir()
+    scene.export(path)
+    res = run(path)
+    assert res["slices"] == [{"part_index": 0, "status": "SKIPPED", "reason": "Mesh tidak tertutup."}]
+    assert check(res, "mesh_health")["details"]["part_index"] == 1

@@ -14,8 +14,9 @@ Harga di Plastix berasal dari hasil slicing nyata (PRD §5–§6). Slicer berjal
 - **Tanpa Xvfb.** CLI men-slice headless tanpa `DISPLAY`; dibuktikan oleh `test_runs_without_display`. Paket Xvfb tidak dipasang.
 - **Profil dipilih lewat `compatible_printers`**, bukan nama file. P1S tidak punya profil proses sendiri dan memakai `@BBL X1C`. Tinggi layer = rasio nozzle (detail 0,3 · standar/kuat 0,5 · cepat 0,6), jadi 0,12/0,20/0,24 mm pada nozzle 0,4. `kuat` = Standard 0,20 + infill 35 %, dinding 4, atas 5, bawah 4. Urutan filamen: profil kustom → lini Basic → profil yang dinamai untuk nozzle itu → profil P1S. TPU pada nozzle 0,2 tidak punya profil stock → review manual.
 - **Pengerasan container:** `network_mode: none`, uid 10001, `read_only` + tmpfs `/tmp`, `cap_drop: ALL`, `no-new-privileges`, `pids_limit` 256, memori 3 GB, 2 CPU. Dijaga oleh `scripts/check-compose.mjs` di CI.
-- **Batas waktu** `timeout_seconds` adalah anggaran untuk seluruh request (semua part 3MF), dan transport menunggu anggaran itu + 30 detik.
-- **Area cetak:** pemeriksaan dimensi memakai aturan PRD 256 − 6 = 250 mm. Bed P1S nyata lebih kecil (zona larangan 18 × 28 mm di pojok, brim 5 mm, tinggi cetak 250 mm), jadi part 240–250 mm lolos pemeriksaan dimensi tetapi ditolak slicer dan masuk review manual dengan alasan yang jelas (pemeriksaan 6 PRD).
+- **Batas waktu** `timeout_seconds` adalah anggaran untuk seluruh request (pemeriksaan + slicing pelat), dan transport menunggu anggaran itu + 30 detik.
+- **Area cetak (diperbarui M6):** pemeriksaan dimensi memakai volume terkecil antara aturan PRD 256 − 6 = 250 mm dan area cetak nyata dari profil mesin: persegi panjang terbesar di `printable_area` yang menghindari `bed_exclude_area`, dikurangi brim 5 mm per sisi, setinggi `printable_height`. Untuk P1S: 256 × 256 tanpa pojok 18 × 28 → 238 × 256 → **228 × 246 × 250 mm** (kubus 200 mm lolos, kubus 240 mm diminta skala). Penolakan slicer "print volume" tetap dipetakan ke review manual sebagai jaring pengaman.
+- **Satu pelat per upload (M6):** semua objek 3MF digabung menjadi satu mesh dengan posisi relatif dari file, rotasi/skala berlaku untuk seluruh scene, lalu di-slice sekali (`slices` berisi satu entri, `part_index` 0). `analysis.parts` tetap per objek; kesehatan mesh dan detail diperiksa per objek, dimensi dan satuan pada pelat gabungan.
 
 ## Pengukuran gerbang M4
 
@@ -31,4 +32,3 @@ Gerbang (≤ 20 MB dalam ≤ 60 detik) lolos dengan sisa ±39 detik. Kubus 20 mm
 
 - Naik versi Bambu Studio = ubah tiga `ARG` (versi, URL, sha256), jalankan pytest; cache slice lama otomatis tidak terpakai.
 - Profil ekspor Saf di `services/slicer-sandbox/profiles/` menang atas stock dan mengubah `profile_version`.
-- Area cetak nyata belum dipakai di pemeriksaan dimensi (backlog M6).
