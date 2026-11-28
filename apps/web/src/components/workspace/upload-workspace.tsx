@@ -109,7 +109,13 @@ export function UploadWorkspace() {
   const preview = useMemo(
     () =>
       source && pipeline && rotation
-        ? pipeline.previewModel(itemName, source.geometries, rotation, scale)
+        ? source.volumes || source.filamentColors || source.paintSimplified
+          ? pipeline.previewModel(itemName, source.geometries, rotation, scale, {
+              volumes: source.volumes,
+              filamentColors: source.filamentColors,
+              paintSimplified: source.paintSimplified,
+            })
+          : pipeline.previewModel(itemName, source.geometries, rotation, scale)
         : undefined,
     [source, pipeline, rotation, scale, itemName],
   );

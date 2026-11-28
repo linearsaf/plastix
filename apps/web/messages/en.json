@@ -379,6 +379,8 @@
       "dockMaterialLabel": "Material ·",
       "dockMaterialButton": "Material: {material}",
       "dockColorButton": "Colour: {color}",
+      "dockSlotColorButton": "Slot {slot} colour: {color}",
+      "slotColorTitle": "Colour · Slot {slot}",
       "closeMaterialPicker": "Close material picker",
       "closeColorPicker": "Close colour picker",
       "color": "Colour",
@@ -392,7 +394,7 @@
       "quantity": "Quantity",
       "decrease": "Decrease quantity",
       "increase": "Increase quantity",
-      "painted": "This file uses several colours; here it prints in one colour (multi-colour is coming).",
+      "painted": "This file uses several colours; slicing and pricing currently use one primary colour (AMS multi-colour is coming).",
       "noFile": "Choose the file again to change settings and see the model.",
       "catalogError": "The material list could not be loaded. Reload this page.",
       "empty": "Settings appear once a file has been read."

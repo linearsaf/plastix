@@ -9,8 +9,9 @@ import type { DemoFilament } from '@/lib/demo-filaments.ts';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
 import type { LoadedModel } from '@/lib/load-model.ts';
 import type { Axis } from '@/lib/model/orient.ts';
+import { dominantSlot, nearestByHex } from '@/lib/model-colors.ts';
 import { fitsPlate, megabytes } from '@/lib/model-state.ts';
-import type { Catalog } from '@/lib/workspace/api.ts';
+import type { Catalog, CatalogFilament } from '@/lib/workspace/api.ts';
 import type { Item, Settings } from '@/lib/workspace/items.ts';
 import { stageChecks } from '@/lib/workspace/view.ts';
 import { Dropzone, useFileDrop } from './dropzone.tsx';
@@ -29,17 +30,56 @@ const LOAD_ERROR_KEY = {
   'too-many-colors': 'tooManyColors',
 } as const;
 
-/** The colour the preview shows: the chosen filament, else the material's first in stock order. */
-function previewFilament(catalog: Catalog | undefined, item: Item): DemoFilament | undefined {
-  const material = catalog?.materials.find((m) => m.code === item.materialCode);
-  const filament = material?.filaments.find((f) => f.id === item.filamentId) ?? material?.filaments[0];
-  if (!filament) return undefined;
+function toDemoFilament(filament: CatalogFilament): DemoFilament {
   return {
     id: filament.slug,
     label: filament.colorName,
     hex: filament.colorHex,
     clear: filament.translucent,
     finish: filament.finish,
+  };
+}
+
+function resolveSlotFilaments(
+  catalog: Catalog | undefined,
+  item: Item,
+  preview: LoadedModel | undefined,
+):
+  | {
+      multi: boolean;
+      primary: number;
+      slotFilaments: CatalogFilament[];
+      demoFilaments: DemoFilament[];
+    }
+  | undefined {
+  const material = catalog?.materials.find((m) => m.code === item.materialCode);
+  if (!material || material.filaments.length === 0) return undefined;
+  const primary = preview ? dominantSlot(preview.parts) : 0;
+  const slotCount = Math.max(1, preview?.slotCount ?? 1);
+  const multi = slotCount > 1 && material.supportsMultiColor;
+  const filaments = material.filaments;
+
+  const slotFilaments = Array.from({ length: multi ? slotCount : 1 }, (_, index) => {
+    const slot = multi ? index : primary;
+    if (slot === primary && item.filamentId) {
+      const picked = filaments.find((f) => f.id === item.filamentId);
+      if (picked) return picked;
+    }
+    const savedId = item.slotFilamentIds?.[slot];
+    if (savedId) {
+      const saved = filaments.find((f) => f.id === savedId);
+      if (saved) return saved;
+    }
+    const fileHex = slotCount > 1 ? preview?.slotColors[slot] : undefined;
+    if (fileHex) return nearestByHex(filaments, fileHex);
+    return filaments[slot % filaments.length] as CatalogFilament;
+  });
+
+  return {
+    multi,
+    primary,
+    slotFilaments,
+    demoFilaments: slotFilaments.map(toDemoFilament),
   };
 }
 
@@ -155,6 +195,7 @@ export function WorkspaceStage({
       </section>
     );
   } else {
+    const resolved = resolveSlotFilaments(catalog, selected, preview);
     stage = (
       <PlateStage
         material={selected.materialCode.toLowerCase() as DemoMaterial}
@@ -166,7 +207,9 @@ export function WorkspaceStage({
         onFile={(file) => intake.add([file])}
         onChooseFile={() => onChoose()}
         onDismissError={intake.dismissError}
-        filament={previewFilament(catalog, selected)}
+        filament={resolved?.multi ? undefined : resolved?.demoFilaments[0]}
+        slotFilaments={resolved?.multi ? resolved.demoFilaments : undefined}
+        extraNotes={resolved?.multi && selected.source?.painted ? [t('settings.painted')] : undefined}
         slotChips={false}
         renderDock={
           catalog
@@ -176,6 +219,9 @@ export function WorkspaceStage({
                   item={selected}
                   catalog={catalog}
                   stageMode={stageMode}
+                  slotFilaments={resolved?.slotFilaments}
+                  primarySlot={resolved?.primary}
+                  multi={resolved?.multi}
                   onChange={onChange}
                   onHoldChange={onHoldChange}
                 />

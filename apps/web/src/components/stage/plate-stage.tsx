@@ -85,6 +85,10 @@ export interface PlateStageProps {
   onDismissError: () => void;
   /** One colour for the whole model (the upload workspace's chosen filament), instead of the AMS slots. */
   filament?: DemoFilament | undefined;
+  /** Per-slot filaments when caller owns multi-colour selection (the upload workspace). */
+  slotFilaments?: readonly DemoFilament[] | undefined;
+  /** Extra informational notes shown below the stage. */
+  extraNotes?: readonly string[] | undefined;
   /** The AMS slot chips dock (default on); off where colour is picked elsewhere. */
   slotChips?: boolean;
   /** Optional custom dock rendered bottom-right on the plate when `slotChips` is false. */
@@ -115,6 +119,8 @@ export function PlateStage({
   onChooseFile,
   onDismissError,
   filament,
+  slotFilaments,
+  extraNotes,
   slotChips = true,
   renderDock,
   checks,
@@ -202,6 +208,7 @@ export function PlateStage({
       !isMulticolor(material) &&
       t('singleColorOnly', { material: code, slot: primary + 1 }),
     model?.paintSimplified && t('paintSimplified'),
+    ...(extraNotes ?? []),
   ].filter((note): note is string => typeof note === 'string');
 
   const errorNotice = error && (
@@ -301,7 +308,7 @@ export function PlateStage({
             )}
           >
             <PlateFallback
-              filament={filament ?? slotColor(material, slots, primary, primary)}
+              filament={slotFilaments?.[primary] ?? filament ?? slotColor(material, slots, primary, primary)}
               model={shown}
               stageMode={stageMode}
             />
@@ -324,6 +331,7 @@ export function PlateStage({
                   primary={primary}
                   model={model}
                   filament={filament}
+                  slotFilaments={slotFilaments}
                   stageMode={stageMode}
                   holdSway={listOpen}
                   formatMm={mm}

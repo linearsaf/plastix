@@ -109,7 +109,7 @@ describe('parseModel', () => {
     expect(parsed.sizeMm).toEqual([70, 30, 10]);
   });
 
-  it('flags a 3MF with painted triangles', async () => {
+  it('flags a 3MF with painted triangles and preserves per-extruder volumes', async () => {
     const tris = boxTriangles([0, 0, 0], [10, 10, 10]);
     const vertices = tris.flat().map(([x, y, z]) => `<vertex x="${x}" y="${y}" z="${z}"/>`);
     const triangles = tris.map(
@@ -121,11 +121,14 @@ describe('parseModel', () => {
       '3D/3dmodel.model': encode(
         `<?xml version="1.0"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><object id="1" type="model"><mesh><vertices>${vertices.join('')}</vertices><triangles>${triangles.join('')}</triangles></mesh></object></resources><build><item objectid="1"/></build></model>`,
       ),
+      'Metadata/project_settings.config': encode(JSON.stringify({ filament_colour: ['#418FDE', '#FFFF80'] })),
     });
     const parsed = await parseModel(new File([archive], 'dicat.3mf'));
 
     expect(parsed.painted).toBe(true);
     expect(parsed.objects).toHaveLength(1);
+    expect(parsed.objects[0]?.volumes?.map((v) => v.extruder).sort()).toEqual([1, 2]);
+    expect(parsed.filamentColors).toEqual(['#418fde', '#ffff80']);
   });
 
   it('rejects an unsupported format and an oversized file without starting a worker', async () => {

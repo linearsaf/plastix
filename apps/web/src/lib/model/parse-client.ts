@@ -62,9 +62,16 @@ export interface Bounds {
   max: Vec3;
 }
 
+export interface ParsedVolume {
+  geometry: BufferGeometry;
+  extruder: number;
+}
+
 export interface ParsedObject {
   /** Every triangle of the object, in file millimetres where the file places it. */
   geometry: BufferGeometry;
+  /** Per-extruder volumes for multi-colour preview. */
+  volumes?: ParsedVolume[] | undefined;
   bbox: Bounds;
   sizeMm: Vec3;
   /** autoOrient of this object alone ('sxyz' degrees). */
@@ -83,6 +90,8 @@ export interface ParsedModel {
   bbox: Bounds;
   sizeMm: Vec3;
   autoRotation: Rotation;
+  /** Bambu/Orca `filament_colour` per extruder (index 0 = extruder 1). */
+  filamentColors?: (string | undefined)[] | undefined;
   /** The file asks for more than one filament (painted triangles or several extruders). */
   painted: boolean;
   paintSimplified: boolean;
@@ -118,7 +127,21 @@ export async function parseModel(
     geometry.computeBoundingSphere();
     const box = geometry.boundingBox;
     const bbox = { min: vec(box?.min ?? { x: 0, y: 0, z: 0 }), max: vec(box?.max ?? { x: 0, y: 0, z: 0 }) };
-    return { geometry, bbox, sizeMm: sizeOf(bbox), autoRotation: raw.autoRotations?.[i] ?? [0, 0, 0] };
+    const parsedVolumes: ParsedVolume[] =
+      object.volumes.length === 1
+        ? [{ geometry, extruder: object.volumes[0]?.extruder ?? 1 }]
+        : object.volumes.map((v) => {
+            const g = new BufferGeometry();
+            g.setAttribute('position', new BufferAttribute(v.positions, 3));
+            return { geometry: g, extruder: v.extruder };
+          });
+    return {
+      geometry,
+      volumes: parsedVolumes,
+      bbox,
+      sizeMm: sizeOf(bbox),
+      autoRotation: raw.autoRotations?.[i] ?? [0, 0, 0],
+    };
   });
   const bbox: Bounds = {
     min: [0, 1, 2].map((k) => Math.min(...objects.map((o) => o.bbox.min[k] as number))) as Vec3,
@@ -133,6 +156,7 @@ export async function parseModel(
     bbox,
     sizeMm: sizeOf(bbox),
     autoRotation: raw.autoRotation ?? [0, 0, 0],
+    filamentColors: raw.filamentColors,
     painted: raw.painted,
     paintSimplified: raw.paintSimplified,
   };

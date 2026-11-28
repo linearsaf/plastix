@@ -379,6 +379,8 @@
       "dockMaterialLabel": "Material ·",
       "dockMaterialButton": "Material: {material}",
       "dockColorButton": "Warna: {color}",
+      "dockSlotColorButton": "Warna slot {slot}: {color}",
+      "slotColorTitle": "Warna · Slot {slot}",
       "closeMaterialPicker": "Tutup pilihan material",
       "closeColorPicker": "Tutup pilihan warna",
       "color": "Warna",
@@ -392,7 +394,7 @@
       "quantity": "Jumlah",
       "decrease": "Kurangi jumlah",
       "increase": "Tambah jumlah",
-      "painted": "File ini memakai beberapa warna; di sini dicetak satu warna (multi-warna menyusul).",
+      "painted": "File ini memakai beberapa warna; harga & slicing sementara dihitung dengan satu warna utama (multi-warna AMS menyusul).",
       "noFile": "Pilih file lagi untuk mengubah pengaturan dan melihat model.",
       "catalogError": "Daftar material belum bisa dimuat. Muat ulang halaman ini.",
       "empty": "Pengaturan muncul setelah file terbaca."

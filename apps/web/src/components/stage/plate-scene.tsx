@@ -344,6 +344,8 @@ export interface PlateSceneProps {
   model?: LoadedModel | undefined;
   /** One colour for every part, instead of the slots' colours. */
   filament?: DemoFilament | undefined;
+  /** Per-slot resolved filaments when the caller resolves colours from catalog stock. */
+  slotFilaments?: readonly DemoFilament[] | undefined;
   stageMode?: StageMode;
   /** A colour list is open over the plate: keep the plate still under it. */
   holdSway?: boolean;
@@ -366,6 +368,7 @@ export function PlateScene({
   primary = 0,
   model,
   filament,
+  slotFilaments,
   stageMode = 'light',
   holdSway = false,
   formatMm,
@@ -417,7 +420,11 @@ export function PlateScene({
   // Each part in its slot's filament; recolouring is live, the geometry is never re-read.
   const parts = current?.parts.map((part) => ({
     geometry: part.geometry,
-    look: filamentLook(palette, material, filament ?? slotColor(material, slots, part.slot, primary)),
+    look: filamentLook(
+      palette,
+      material,
+      slotFilaments?.[part.slot] ?? filament ?? slotColor(material, slots, part.slot, primary),
+    ),
   }));
   const values = current ? (current.sizeMm.map((n) => formatMm(n)) as [string, string, string]) : undefined;
 

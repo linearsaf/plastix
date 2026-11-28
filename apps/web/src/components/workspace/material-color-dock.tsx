@@ -10,12 +10,18 @@ import { cx } from '@/lib/cx.ts';
 import type { Catalog, CatalogFilament } from '@/lib/workspace/api.ts';
 import type { Item, Settings } from '@/lib/workspace/items.ts';
 
-type OpenPanel = 'material' | 'color' | null;
+type OpenPanel = { kind: 'material' } | { kind: 'color'; slot: number } | null;
 
 export interface MaterialColorDockProps {
   item: Item;
   catalog: Catalog;
   stageMode: StageMode;
+  /** Resolved filament per slot (length 1 for single colour; > 1 for multi-colour AMS preview). */
+  slotFilaments?: readonly CatalogFilament[] | undefined;
+  /** Slot carrying the most geometry: changing this slot also sets `filamentId` for pricing. */
+  primarySlot?: number | undefined;
+  /** True when the model has multiple slots and the material supports multi-colour printing. */
+  multi?: boolean | undefined;
   onChange: (settings: Settings) => void;
   /** Syncs the 3D scene's idle sway pause while either popover is open. */
   onHoldChange?: ((open: boolean) => void) | undefined;
@@ -31,14 +37,17 @@ function filamentSwatchStyle(filament: CatalogFilament): CSSProperties {
 }
 
 /**
- * Bottom-right dock on the /unggah 3D build plate with two independent triggers:
- * clicking the material text opens the Material modal; clicking the colour swatch opens the
- * Colour modal. Picking any option applies it and closes the modal immediately.
+ * Bottom-right dock on the /unggah 3D build plate with separate triggers:
+ * clicking the material text opens the Material modal; clicking a colour swatch opens the Colour
+ * modal (per slot on multi-colour models). Picking any option applies it and closes immediately.
  */
 export function MaterialColorDock({
   item,
   catalog,
   stageMode,
+  slotFilaments,
+  primarySlot = 0,
+  multi = false,
   onChange,
   onHoldChange,
 }: MaterialColorDockProps) {
@@ -48,7 +57,7 @@ export function MaterialColorDock({
   const colorDialogId = useId();
   const colorTitleId = useId();
   const materialTriggerRef = useRef<HTMLButtonElement>(null);
-  const colorTriggerRef = useRef<HTMLButtonElement>(null);
+  const colorTriggerRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const panelRef = useRef<HTMLDivElement>(null);
   const [openPanel, setOpenPanel] = useState<OpenPanel>(null);
 
@@ -56,7 +65,11 @@ export function MaterialColorDock({
   const material = catalog.materials.find((m) => m.code === item.materialCode) ?? catalog.materials[0];
   const filaments = material?.filaments ?? [];
   const chosen = filaments.find((f) => f.id === item.filamentId);
-  const activeFilament = chosen ?? filaments[0];
+  const fallbackFilament = chosen ?? filaments[0];
+  const resolvedSlots =
+    slotFilaments && slotFilaments.length > 0 ? slotFilaments : fallbackFilament ? [fallbackFilament] : [];
+  const activeColorSlot = openPanel?.kind === 'color' ? openPanel.slot : 0;
+  const activeSlotFilament = resolvedSlots[activeColorSlot] ?? fallbackFilament;
 
   const { itemProps: materialItemProps } = useRovingRadio(
     catalog.materials.map((m) => m.code),
@@ -64,10 +77,22 @@ export function MaterialColorDock({
     (materialCode) => onChange({ materialCode }),
   );
 
+  const colorValue = multi ? (activeSlotFilament?.id ?? '') : (item.filamentId ?? '');
+
   const { itemProps: colorItemProps } = useRovingRadio(
     filaments.map((f) => f.id),
-    item.filamentId ?? '',
-    (filamentId) => onChange({ filamentId }),
+    colorValue,
+    (filamentId) => {
+      const targetSlot = multi ? activeColorSlot : primarySlot;
+      const nextSlots = resolvedSlots.map((f, index) =>
+        index === targetSlot ? filamentId : (item.slotFilamentIds?.[index] ?? f.id),
+      );
+      if (!multi || targetSlot === primarySlot) {
+        onChange({ filamentId, slotFilamentIds: nextSlots });
+      } else {
+        onChange({ slotFilamentIds: nextSlots });
+      }
+    },
   );
 
   useEffect(() => {
@@ -91,7 +116,7 @@ export function MaterialColorDock({
       if (
         panelRef.current?.contains(target) ||
         materialTriggerRef.current?.contains(target) ||
-        colorTriggerRef.current?.contains(target)
+        colorTriggerRefs.current.some((ref) => ref?.contains(target))
       ) {
         return;
       }
@@ -107,17 +132,27 @@ export function MaterialColorDock({
   }, [openPanel]);
 
   function close(refocus: boolean) {
-    const trigger = openPanel === 'material' ? materialTriggerRef.current : colorTriggerRef.current;
+    const trigger =
+      openPanel?.kind === 'material'
+        ? materialTriggerRef.current
+        : openPanel?.kind === 'color'
+          ? colorTriggerRefs.current[openPanel.slot]
+          : null;
     setOpenPanel(null);
     if (refocus) trigger?.focus({ preventScroll: true });
+  }
+
+  function isTriggerTarget(node: Node | null): boolean {
+    if (!node) return false;
+    return (
+      Boolean(materialTriggerRef.current?.contains(node)) ||
+      colorTriggerRefs.current.some((ref) => ref?.contains(node))
+    );
   }
 
   if (!material) return null;
 
   const materialButtonLabel = t('dockMaterialButton', { material: material.name });
-  const colorButtonLabel = activeFilament
-    ? t('dockColorButton', { color: activeFilament.colorName })
-    : t('color');
 
   return (
     <div className="relative z-10 mt-3 flex justify-end">
@@ -136,14 +171,14 @@ export function MaterialColorDock({
           aria-label={materialButtonLabel}
           title={materialButtonLabel}
           aria-haspopup="dialog"
-          aria-expanded={openPanel === 'material'}
-          aria-controls={openPanel === 'material' ? materialDialogId : undefined}
-          onClick={() => setOpenPanel((cur) => (cur === 'material' ? null : 'material'))}
+          aria-expanded={openPanel?.kind === 'material'}
+          aria-controls={openPanel?.kind === 'material' ? materialDialogId : undefined}
+          onClick={() => setOpenPanel((cur) => (cur?.kind === 'material' ? null : { kind: 'material' }))}
           className={cx(
             'sq-badge inline-flex cursor-pointer items-center gap-1.5 px-1.5 py-1 pointer-coarse:py-1.5',
             'transition-[background-color,box-shadow] duration-(--duration-fast) ease-out',
             dark ? 'hover:bg-paper/10' : 'hover:bg-ink/8',
-            openPanel === 'material' &&
+            openPanel?.kind === 'material' &&
               (dark
                 ? 'bg-paper/12 ring-2 ring-glacier ring-offset-1'
                 : 'bg-ink/8 ring-2 ring-ink ring-offset-1'),
@@ -170,30 +205,49 @@ export function MaterialColorDock({
           </span>
         </button>
 
-        {activeFilament && (
-          <button
-            ref={colorTriggerRef}
-            type="button"
-            data-squircle={7}
-            aria-label={colorButtonLabel}
-            title={colorButtonLabel}
-            aria-haspopup="dialog"
-            aria-expanded={openPanel === 'color'}
-            aria-controls={openPanel === 'color' ? colorDialogId : undefined}
-            onClick={() => setOpenPanel((cur) => (cur === 'color' ? null : 'color'))}
-            style={filamentSwatchStyle(activeFilament)}
-            className={cx(
-              'sq-swatch size-6 shrink-0 cursor-pointer border transition-transform duration-(--duration-fast) ease-out hover:scale-105 pointer-coarse:size-9',
-              dark ? 'border-paper/30' : 'border-line-strong',
-              openPanel === 'color' &&
-                (dark ? 'ring-2 ring-glacier ring-offset-1' : 'ring-2 ring-ink ring-offset-1'),
-              dark ? focusRing.dark : focusRing.paper,
-            )}
-          />
+        {resolvedSlots.length > 0 && (
+          <div className="flex items-center gap-1.5">
+            {resolvedSlots.map((slotFil, slot) => {
+              const expanded = openPanel?.kind === 'color' && openPanel.slot === slot;
+              const label = multi
+                ? t('dockSlotColorButton', { slot: slot + 1, color: slotFil.colorName })
+                : t('dockColorButton', { color: slotFil.colorName });
+              return (
+                <button
+                  // Slots are positional (0..3).
+                  // biome-ignore lint/suspicious/noArrayIndexKey: positional AMS slots.
+                  key={slot}
+                  ref={(node) => {
+                    colorTriggerRefs.current[slot] = node;
+                  }}
+                  type="button"
+                  data-squircle={7}
+                  aria-label={label}
+                  title={label}
+                  aria-haspopup="dialog"
+                  aria-expanded={expanded}
+                  aria-controls={expanded ? colorDialogId : undefined}
+                  onClick={() =>
+                    setOpenPanel((cur) =>
+                      cur?.kind === 'color' && cur.slot === slot ? null : { kind: 'color', slot },
+                    )
+                  }
+                  style={filamentSwatchStyle(slotFil)}
+                  className={cx(
+                    'sq-swatch size-6 shrink-0 cursor-pointer border transition-transform duration-(--duration-fast) ease-out hover:scale-105 pointer-coarse:size-9',
+                    dark ? 'border-paper/30' : 'border-line-strong',
+                    expanded &&
+                      (dark ? 'ring-2 ring-glacier ring-offset-1' : 'ring-2 ring-ink ring-offset-1'),
+                    dark ? focusRing.dark : focusRing.paper,
+                  )}
+                />
+              );
+            })}
+          </div>
         )}
       </fieldset>
 
-      {openPanel === 'material' && (
+      {openPanel?.kind === 'material' && (
         <div
           ref={panelRef}
           id={materialDialogId}
@@ -207,12 +261,7 @@ export function MaterialColorDock({
           }}
           onBlur={(event) => {
             const next = event.relatedTarget as Node | null;
-            if (
-              next &&
-              !event.currentTarget.contains(next) &&
-              !materialTriggerRef.current?.contains(next) &&
-              !colorTriggerRef.current?.contains(next)
-            ) {
+            if (next && !event.currentTarget.contains(next) && !isTriggerTarget(next)) {
               close(false);
             }
           }}
@@ -288,7 +337,7 @@ export function MaterialColorDock({
         </div>
       )}
 
-      {openPanel === 'color' && filaments.length > 0 && (
+      {openPanel?.kind === 'color' && filaments.length > 0 && (
         <div
           ref={panelRef}
           id={colorDialogId}
@@ -302,12 +351,7 @@ export function MaterialColorDock({
           }}
           onBlur={(event) => {
             const next = event.relatedTarget as Node | null;
-            if (
-              next &&
-              !event.currentTarget.contains(next) &&
-              !materialTriggerRef.current?.contains(next) &&
-              !colorTriggerRef.current?.contains(next)
-            ) {
+            if (next && !event.currentTarget.contains(next) && !isTriggerTarget(next)) {
               close(false);
             }
           }}
@@ -322,10 +366,10 @@ export function MaterialColorDock({
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-0.5">
               <p id={colorTitleId} className="text-[13px] font-semibold leading-5">
-                {t('color')}
+                {multi ? t('slotColorTitle', { slot: activeColorSlot + 1 }) : t('color')}
               </p>
               <p className={cx('font-mono text-[11px] leading-4', dark ? 'text-paper/70' : 'text-ink-soft')}>
-                {activeFilament ? `${material.name} · ${activeFilament.colorName}` : material.name}
+                {activeSlotFilament ? `${material.name} · ${activeSlotFilament.colorName}` : material.name}
               </p>
             </div>
             <button
@@ -351,7 +395,9 @@ export function MaterialColorDock({
           >
             {filaments.map((filament) => {
               const radio = colorItemProps(filament.id);
-              const checked = filament.id === item.filamentId;
+              const checked = multi
+                ? filament.id === activeSlotFilament?.id
+                : filament.id === item.filamentId;
               return (
                 <button
                   key={filament.id}
