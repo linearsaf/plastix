@@ -22,8 +22,13 @@ describe('splitObjects', () => {
       [10, 10, 10],
       [20, 30, 5],
     ]);
-    // Each object keeps its own geometry where the file had it, in millimetres.
-    expect(again[1]?.objects[0]?.bbox).toEqual({ min: [50, 0, 0], max: [70, 30, 5] });
+    // Each object sits at its own origin (min corner at 0, as the sandbox rests a part), in mm,
+    // although the file placed the second one at x = 50.
+    expect(parsed.objects[1]?.bbox.min).toEqual([50, 0, 0]);
+    expect(again.map((p) => p.objects[0]?.bbox)).toEqual([
+      { min: [0, 0, 0], max: [10, 10, 10] },
+      { min: [0, 0, 0], max: [20, 30, 5] },
+    ]);
   });
 
   it('writes outward facet normals', async () => {

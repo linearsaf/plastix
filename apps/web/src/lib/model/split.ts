@@ -2,16 +2,25 @@ import type { ParsedModel } from './parse-client.ts';
 
 /*
  * The "pisah" mode for a multi-object 3MF: each object becomes its own upload, a binary STL in
- * millimetres with the object's geometry where the file placed it (the sandbox rests every part on
- * the bed itself). Binary STL: an 80-byte header, a uint32 triangle count, then per triangle a
+ * millimetres at its own origin: moved so its bounding box starts at [0, 0, 0], as the sandbox
+ * rests a part on the bed (orientation unchanged). Binary STL: an 80-byte header, a uint32 triangle count, then per triangle a
  * float32 normal, three float32 vertices and a uint16 attribute count, little-endian.
  */
 
 const HEADER_BYTES = 80;
 const TRIANGLE_BYTES = 50;
 
+/** Lowest x, y, z over the vertices. */
+function minCorner(positions: ArrayLike<number>): [number, number, number] {
+  const min: [number, number, number] = [Infinity, Infinity, Infinity];
+  for (let i = 0; i + 2 < positions.length; i += 3)
+    for (let k = 0; k < 3; k++) min[k] = Math.min(min[k] as number, positions[i + k] as number);
+  return min.every(Number.isFinite) ? min : [0, 0, 0];
+}
+
 function binaryStl(positions: ArrayLike<number>): ArrayBuffer {
   const triangles = Math.floor(positions.length / 9);
+  const origin = minCorner(positions);
   const buffer = new ArrayBuffer(HEADER_BYTES + 4 + triangles * TRIANGLE_BYTES);
   const view = new DataView(buffer);
   new Uint8Array(buffer, 0, HEADER_BYTES).set(new TextEncoder().encode('plastix split object'));
@@ -35,7 +44,7 @@ function binaryStl(positions: ArrayLike<number>): ArrayBuffer {
       at += 4;
     }
     for (let i = 0; i < 9; i++) {
-      view.setFloat32(at, p(i), true);
+      view.setFloat32(at, p(i) - (origin[i % 3] as number) + 0, true);
       at += 4;
     }
     view.setUint16(at, 0, true);
