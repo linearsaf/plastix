@@ -1,5 +1,5 @@
 import { Readable } from 'node:stream';
-import { isStaff } from '@plastix/auth/roles';
+import { can } from '@plastix/auth/roles';
 import { type Database, modelFiles } from '@plastix/db';
 import {
   buildUploadKey,
@@ -47,16 +47,22 @@ export interface FsRouteDeps {
   hmacSecret: string;
 }
 
-/** Owner or staff. Callers answer 404 (never 403) otherwise, so ids do not leak. */
+/**
+ * The owner, or a role that reviews uploads (owner, operator); curators never see customer files
+ * (PRD §11). Callers answer 404 (never 403) otherwise, so ids do not leak.
+ */
 export function canAccessModel(session: UploadSession | null, file: { ownerId: string | null }): boolean {
   if (!session) return false;
-  return (file.ownerId !== null && file.ownerId === session.user.id) || isStaff(session.user.role);
+  return (
+    (file.ownerId !== null && file.ownerId === session.user.id) ||
+    can(session.user.role, { review: ['read'] })
+  );
 }
 
 const createBody = z.object({
   filename: z.string().trim().min(1).max(255),
   sizeBytes: z.number().int().positive(),
-  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  sha256: z.string().regex(/^[0-9a-f]{64}$/i),
   format: z.string(),
   rightsConfirmed: z.literal(true),
 });
@@ -92,7 +98,8 @@ export async function createUpload(deps: CreateUploadDeps, input: unknown): Prom
     const rightsMissing = parsed.error.issues.some((issue) => issue.path[0] === 'rightsConfirmed');
     return fail(400, rightsMissing ? 'rights_not_confirmed' : 'invalid_request');
   }
-  const { filename, sizeBytes, sha256 } = parsed.data;
+  const { filename, sizeBytes } = parsed.data;
+  const sha256 = parsed.data.sha256.toLowerCase();
   const format = parsed.data.format.toLowerCase();
   const extension = filename.toLowerCase().split('.').pop();
   if (!isFormat(format) || extension !== format) return fail(415, 'unsupported_format');
@@ -193,8 +200,8 @@ export async function receiveFsUpload(request: Request, deps: FsRouteDeps): Prom
       contentType: token.contentType,
     });
   } catch (err) {
+    // The driver drops its temp file; an earlier complete upload under this key stays.
     if (!(err instanceof BodyTooLarge)) throw err;
-    await deps.storage.deleteObject(token.key);
     return fail(413, 'too_large');
   }
   return new Response(null, { status: 200 });

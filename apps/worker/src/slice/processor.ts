@@ -3,7 +3,15 @@ import { createReadStream, createWriteStream } from 'node:fs';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { Database } from '@plastix/db';
-import { normalizeRotation, type SliceJobData, sliceCacheKey, sliceJobData } from '@plastix/queue';
+import {
+  normalizeRotation,
+  progressOf,
+  type SliceJobData,
+  type SliceOutcome,
+  type SliceProgress,
+  sliceCacheKey,
+  sliceJobData,
+} from '@plastix/queue';
 import { buildSliceOutputKey, type StorageDriver } from '@plastix/storage';
 import type { JobsDir } from '../slicer/jobs-dir.ts';
 import type { SlicerTransport } from '../slicer/transport.ts';
@@ -16,7 +24,6 @@ import {
   saveAssessment,
   saveSliceResult,
 } from './persist.ts';
-import { progressOf, type SliceProgress } from './progress.ts';
 
 export interface SliceDeps {
   db: Database;
@@ -33,12 +40,7 @@ export interface SliceJobLike {
   updateProgress(progress: SliceProgress): Promise<unknown>;
 }
 
-export interface SliceOutcome {
-  status: 'PASS' | 'WARN' | 'MANUAL_REVIEW' | 'REJECT';
-  sliceResultIds: string[];
-  cacheHit: boolean;
-  reason?: string;
-}
+export type { SliceOutcome };
 
 const DEFAULT_TIMEOUT_SECONDS = 300;
 

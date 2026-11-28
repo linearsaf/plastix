@@ -206,6 +206,21 @@ describe.skipIf(!dockerAvailable)('uploads', () => {
     expect(await storage.listKeys('uploads')).not.toContain(upload.storageKey);
   });
 
+  it('keeps an earlier good upload when a later PUT with the same token is too large', async () => {
+    const session = await newUser();
+    const { upload } = await created(session, { sizeBytes: 4 });
+    expect((await put(upload, 'soli')).status).toBe(200);
+    expect((await put(upload, new Uint8Array(64 * 1024))).status).toBe(413);
+    expect(await storage.headObject(upload.storageKey)).toEqual({ exists: true, sizeBytes: 4 });
+  });
+
+  it('accepts an uppercase sha256 and stores it lowercase', async () => {
+    const session = await newUser();
+    const { modelFileId } = await created(session, { sha256: 'AB'.repeat(32) });
+    const [row] = await ctx.db.select().from(modelFiles).where(eq(modelFiles.id, modelFileId));
+    expect(row?.sha256).toBe('ab'.repeat(32));
+  });
+
   it('refuses a PUT with a different Content-Type', async () => {
     const session = await newUser();
     const { upload } = await created(session);
@@ -245,10 +260,12 @@ describe.skipIf(!dockerAvailable)('uploads', () => {
 
 describe('canAccessModel', () => {
   const file = { ownerId: 'u1' };
-  it('allows the owner and staff only', () => {
+  it('allows the owner and the roles that review uploads (owner, operator), not the curator', () => {
     expect(canAccessModel({ user: { id: 'u1', role: 'customer' } }, file)).toBe(true);
     expect(canAccessModel({ user: { id: 'u2', role: 'customer' } }, file)).toBe(false);
-    expect(canAccessModel({ user: { id: 'u2', role: 'curator' } }, file)).toBe(true);
+    expect(canAccessModel({ user: { id: 'u2', role: 'curator' } }, file)).toBe(false);
+    expect(canAccessModel({ user: { id: 'u2', role: 'operator' } }, file)).toBe(true);
+    expect(canAccessModel({ user: { id: 'u2', role: 'owner' } }, file)).toBe(true);
     expect(canAccessModel(null, file)).toBe(false);
     expect(canAccessModel({ user: { id: 'u2', role: 'customer' } }, { ownerId: null })).toBe(false);
   });

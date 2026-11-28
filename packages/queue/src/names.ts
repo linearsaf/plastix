@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Queue } from 'bullmq';
+import { Queue, QueueEvents } from 'bullmq';
 import { normalizeRotation } from './cache-key.ts';
 import { connectionFromUrl } from './connection.ts';
 import { type SliceJobData, sliceJobData } from './jobs.ts';
@@ -23,6 +23,16 @@ export function createSliceQueue(
       removeOnComplete: { age: 3_600, count: 1_000 },
       removeOnFail: { age: 7 * 24 * 3_600 },
     },
+  });
+}
+
+export type SliceQueueEvents = QueueEvents;
+
+/** Listens to the slice queue's event stream (progress, completed, failed) from any worker. */
+export function createSliceQueueEvents(valkeyUrl: string, options: { prefix?: string } = {}): QueueEvents {
+  return new QueueEvents(QUEUE_SLICE, {
+    connection: connectionFromUrl(valkeyUrl),
+    ...(options.prefix && { prefix: options.prefix }),
   });
 }
 
