@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
@@ -80,10 +80,20 @@ export async function processSlice(job: SliceJobLike, deps: SliceDeps): Promise<
   try {
     await job.updateProgress(progressOf('download'));
     const fileName = `model.${model.format}`;
+    const hash = createHash('sha256');
     await pipeline(
       await storage.getObjectStream(model.storageKey),
+      async function* (source: AsyncIterable<Buffer>) {
+        for await (const chunk of source) {
+          hash.update(chunk);
+          yield chunk;
+        }
+      },
       createWriteStream(join(dir.hostDir, fileName)),
     );
+    if (hash.digest('hex') !== model.sha256.toLowerCase()) {
+      return reject('File berubah setelah diunggah.');
+    }
 
     await job.updateProgress(progressOf('analyze'));
     const result = await transport.assessAndSlice({
