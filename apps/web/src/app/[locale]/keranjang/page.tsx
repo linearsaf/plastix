@@ -1,14 +1,28 @@
+import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { PlaceholderPage } from '@/components/shell/placeholder-page.tsx';
+import { CartView } from '@/components/cart/cart-view.tsx';
 import { type PageProps, pageLocale } from '@/lib/page-params.ts';
 
-export async function generateMetadata({ params }: PageProps) {
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: 'placeholder' });
-  return { title: `${t('cart.title')} · Plastix` };
+  const t = await getTranslations({ locale, namespace: 'cart' });
+  return {
+    title: `${t('title')} · Plastix`,
+    description: t('lede'),
+    alternates: {
+      languages: {
+        id: '/keranjang',
+        en: '/en/cart',
+      },
+    },
+  };
 }
 
 export default async function Page({ params }: PageProps) {
   await pageLocale(params);
-  return <PlaceholderPage page="cart" />;
+  return (
+    <main id="main">
+      <CartView />
+    </main>
+  );
 }

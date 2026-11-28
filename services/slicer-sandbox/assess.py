@@ -8,15 +8,25 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+import trimesh
+
 from bambu_runner import ProfileNotFound, printer_usable_volumes, profile_version, run_bambu_slice
 from mesh_analyzer import (
+    MAX_AMS_SLOTS,
+    MULTI_COLOR_MATERIALS,
     Check,
+    ThreeMfSubmesh,
+    archive_problem,
     check_detail,
     check_dimensions,
     check_material,
     check_units,
     effective_volumes,
+    export_multicolor_3mf,
+    load_3mf_scene,
     load_parts,
+    make_check,
     merge,
     orient,
     repair,
@@ -57,11 +67,32 @@ def assess_and_slice(req: dict[str, Any], resolve_path: Callable[[str], Path]) -
     material = str(req.get("material", "PLA"))
     rotation = req.get("rotation_deg")
     scale = float(req.get("scale_factor", 1.0))
+    supports_multi = bool(req.get("supports_multi_color", material.upper() in MULTI_COLOR_MATERIALS))
 
-    meshes, file_check = load_parts(src)
+    submeshes: list[ThreeMfSubmesh] = []
+    used_extruders: list[int] = []
+    if src.suffix.lower() == ".3mf":
+        meshes, file_check = load_parts(src)
+        if file_check["status"] != "REJECT" and not archive_problem(src):
+            try:
+                _, submeshes, used_extruders = load_3mf_scene(src)
+            except Exception:
+                submeshes, used_extruders = [], []
+    else:
+        meshes, file_check = load_parts(src)
     checks = [file_check, check_material(material, req.get("supported_materials", DEFAULT_MATERIALS),
                                          bool(req.get("enclosure", True)))]  # fmt: skip
     if file_check["status"] == "REJECT":
+        return {"overall_status": "REJECT", "analysis": {"status": "REJECT", "checks": checks, "parts": []}, "slices": []}
+    if len(used_extruders) > MAX_AMS_SLOTS:
+        slot_reject = make_check(
+            "multicolor_slots",
+            "REJECT",
+            f"Model memakai {len(used_extruders)} warna (maksimal {MAX_AMS_SLOTS} slot AMS).",
+            slot_count=len(used_extruders),
+            max_slots=MAX_AMS_SLOTS,
+        )
+        checks.append(slot_reject)
         return {"overall_status": "REJECT", "analysis": {"status": "REJECT", "checks": checks, "parts": []}, "slices": []}
 
     # Rotation and scale apply to the whole scene, so the objects keep their 3MF layout.
@@ -104,8 +135,31 @@ def assess_and_slice(req: dict[str, Any], resolve_path: Callable[[str], Path]) -
 
     plate_dir = out_dir / "parts"
     plate_dir.mkdir(parents=True, exist_ok=True)
-    path = plate_dir / f"{PLATE_NAME}.stl"
-    plate.export(path, file_type="stl")
+    use_multicolor = src.suffix.lower() == ".3mf" and len(used_extruders) > 1 and supports_multi and len(submeshes) > 0
+    slot_count = len(used_extruders) if use_multicolor else 1
+    if use_multicolor:
+        slot_map = {ext_id: i + 1 for i, ext_id in enumerate(used_extruders)}
+        path = plate_dir / f"{PLATE_NAME}.3mf"
+        if any(sub.paint_colors is not None for sub in submeshes):
+            export_multicolor_3mf(submeshes, rotation, scale, slot_map, path)
+        else:
+            repaired_subs: list[ThreeMfSubmesh] = []
+            for sub in submeshes:
+                raw_sub = trimesh.Trimesh(vertices=sub.vertices, faces=sub.faces, process=True)
+                fixed_sub, _, _ = repair(orient(raw_sub, rotation, scale))
+                repaired_subs.append(
+                    ThreeMfSubmesh(
+                        vertices=np.asarray(fixed_sub.vertices, dtype=np.float64),
+                        faces=np.asarray(fixed_sub.faces, dtype=np.int64),
+                        extruder=sub.extruder,
+                        paint_colors=None,
+                        item_index=sub.item_index,
+                    )
+                )
+            export_multicolor_3mf(repaired_subs, None, 1.0, slot_map, path)
+    else:
+        path = plate_dir / f"{PLATE_NAME}.stl"
+        plate.export(path, file_type="stl")
 
     # timeout_seconds is the budget for the whole request (checks included), so the worker can bound it end to end.
     budget = float(req.get("timeout_seconds", 300))
@@ -123,6 +177,7 @@ def assess_and_slice(req: dict[str, Any], resolve_path: Callable[[str], Path]) -
             nozzle_mm=nozzle,
             material=material,
             preset=str(req.get("preset", "standar")),
+            slot_count=slot_count,
             timeout_seconds=max(1, math.ceil(remaining)),
         )
     return {

@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
     '@plastix/db',
     '@plastix/mail',
     '@plastix/queue',
+    '@plastix/search',
     '@plastix/storage',
   ],
   // BullMQ loads its Lua scripts and child-process sandbox at runtime: keep it a Node require.

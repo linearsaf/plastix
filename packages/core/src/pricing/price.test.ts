@@ -82,5 +82,61 @@ describe('computeLinePrice', () => {
         { ...params, timeCorrectionFactor: 0 },
       ),
     ).toThrow(RangeError);
+    expect(() =>
+      computeLinePrice(
+        {
+          weightGrams: 1,
+          printSeconds: 1,
+          quantity: 1,
+          slots: [{ weightGrams: -1, materialPricePerKg: 200_000 }],
+        },
+        params,
+      ),
+    ).toThrow(RangeError);
+    expect(() =>
+      computeLinePrice(
+        {
+          weightGrams: 1,
+          printSeconds: 1,
+          quantity: 1,
+          slots: [{ weightGrams: 5, materialPricePerKg: -100 }],
+        },
+        params,
+      ),
+    ).toThrow(RangeError);
+  });
+
+  it('prices multi-filament slots by each slot weight and materialPricePerKg', () => {
+    const single = computeLinePrice({ weightGrams: 28.27, printSeconds: 4_847, quantity: 1 }, params);
+    const samePriceSlots = computeLinePrice(
+      {
+        weightGrams: 28.27,
+        printSeconds: 4_847,
+        quantity: 1,
+        slots: [
+          { weightGrams: 17.22, materialPricePerKg: params.materialPricePerKg },
+          { weightGrams: 11.05, materialPricePerKg: params.materialPricePerKg },
+        ],
+      },
+      params,
+    );
+    expect(samePriceSlots).toBe(single);
+
+    // 17.22 * 200 + 11.05 * 320 = 3444 + 3536 = 6980; * 1.1 = 7678
+    // machine: (4847 / 3600) * 9000 = 12117.5; + F 2000 + S 5000 = 26795.5; * 1.007 = 26983.0685 -> ceil 500 = 27000
+    expect(
+      computeLinePrice(
+        {
+          weightGrams: 28.27,
+          printSeconds: 4_847,
+          quantity: 1,
+          slots: [
+            { weightGrams: 17.22, materialPricePerKg: 200_000 },
+            { weightGrams: 11.05, materialPricePerKg: 320_000 },
+          ],
+        },
+        params,
+      ),
+    ).toBe(27_000);
   });
 });

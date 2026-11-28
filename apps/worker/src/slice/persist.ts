@@ -16,6 +16,7 @@ export interface Combination {
   nozzleId: string;
   presetId: string;
   materialId: string;
+  supportsMultiColor: boolean;
 }
 
 export async function findModelFile(db: Database, id: string) {
@@ -51,11 +52,17 @@ export async function resolveCombination(
     return { ok: false, printerId: printer.id, reason: `Material ${data.materialCode} tidak aktif.` };
   return {
     ok: true,
-    combo: { printerId: printer.id, nozzleId: nozzle.id, presetId: preset.id, materialId: material.id },
+    combo: {
+      printerId: printer.id,
+      nozzleId: nozzle.id,
+      presetId: preset.id,
+      materialId: material.id,
+      supportsMultiColor: material.supportsMultiColor,
+    },
   };
 }
 
-export interface SliceKey extends Combination {
+export interface SliceKey extends Omit<Combination, 'supportsMultiColor'> {
   modelFileId: string;
   scaleFactorBp: number;
   orientationHash: string;
@@ -96,6 +103,8 @@ export async function saveAssessment(db: Database, row: AssessmentRow): Promise<
 export interface SlicedPart {
   partIndex: number;
   weightG: number;
+  slotCount?: number | undefined;
+  slotWeightsGrams?: number[] | undefined;
   printTimeSeconds: number;
   layerCount: number;
   filamentMeters: number;
@@ -113,14 +122,28 @@ export async function saveSliceResult(
   assessment: AssessmentRow,
   parts: SlicedPart[],
 ): Promise<string> {
+  const totalWeightG = Math.round(parts.reduce((s, p) => s + p.weightG, 0) * 100) / 100;
+  const maxSlots = Math.max(1, ...parts.map((p) => p.slotCount ?? p.slotWeightsGrams?.length ?? 1));
+  const hasSlotWeights = parts.some((p) => p.slotWeightsGrams && p.slotWeightsGrams.length > 0);
+  const slotWeightsJson = hasSlotWeights
+    ? Array.from({ length: maxSlots }, (_, index) => {
+        const sum = parts.reduce((acc, p) => {
+          const slotWeight = p.slotWeightsGrams?.[index];
+          if (slotWeight !== undefined) return acc + slotWeight;
+          return index === 0 && !p.slotWeightsGrams?.length ? acc + p.weightG : acc;
+        }, 0);
+        return Math.round(sum * 100) / 100;
+      })
+    : [];
   return db.transaction(async (tx) => {
     await tx.insert(assessments).values(assessment);
     await tx
       .insert(sliceResults)
       .values({
         ...key,
-        slotCount: 1,
-        filamentWeightG: Math.round(parts.reduce((s, p) => s + p.weightG, 0) * 100) / 100,
+        slotCount: maxSlots,
+        slotWeightsJson,
+        filamentWeightG: totalWeightG,
         printTimeSeconds: parts.reduce((s, p) => s + p.printTimeSeconds, 0),
         filamentMeters: Math.round(parts.reduce((s, p) => s + p.filamentMeters, 0) * 1000) / 1000,
         layerCount: Math.max(...parts.map((p) => p.layerCount)),

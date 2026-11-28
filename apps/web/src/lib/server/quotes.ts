@@ -53,6 +53,8 @@ export interface QuoteResult {
   parts: QuotePart[];
   /** From the real slice; null when the model was not sliced (REJECT, MANUAL_REVIEW, needs scale). */
   weightG: number | null;
+  slotCount?: number;
+  slotWeightsG?: number[];
   printTimeSeconds: number | null;
   /** Only for PASS/WARN with a slice result. */
   priceIdr?: number;
@@ -101,6 +103,7 @@ export interface QuoteStreamDeps extends QuoteDeps {
 type SliceJob = NonNullable<Awaited<ReturnType<SliceQueue['getJob']>>>;
 interface Pricing {
   filamentId: string | undefined;
+  filamentIds: string[];
   quantity: number;
 }
 
@@ -152,14 +155,18 @@ async function loadJob(deps: QuoteDeps, jobId: string): Promise<SliceJob | null>
 
 const pricingQuery = z.object({
   filamentId: z.uuid().optional(),
+  filamentIds: z.string().optional(),
   quantity: z.coerce.number().int().min(1).max(MAX_QUANTITY).default(1),
 });
 
-/** `?filamentId=&quantity=`; the filament must be an active one of the job's material. */
+const filamentIdList = z.array(z.uuid()).min(1).max(4);
+
+/** `?filamentId=&filamentIds=&quantity=`; every filament must be active for the job's material. */
 async function readPricing(db: Database, job: SliceJob, url: string): Promise<Pricing | null> {
   const params = new URL(url).searchParams;
   const query = pricingQuery.safeParse({
     filamentId: params.get('filamentId') ?? undefined,
+    filamentIds: params.get('filamentIds') ?? undefined,
     quantity: params.get('quantity') ?? undefined,
   });
   if (!query.success) return null;
@@ -167,9 +174,24 @@ async function readPricing(db: Database, job: SliceJob, url: string): Promise<Pr
     .select({ id: materials.id })
     .from(materials)
     .where(eq(materials.code, job.data.materialCode));
-  const filament = material ? await pickFilament(db, material.id, query.data.filamentId) : undefined;
-  if (query.data.filamentId && !filament) return null;
-  return { filamentId: filament?.id, quantity: query.data.quantity };
+  if (!material) {
+    if (query.data.filamentId || query.data.filamentIds !== undefined) return null;
+    return { filamentId: undefined, filamentIds: [], quantity: query.data.quantity };
+  }
+  let filamentIds: string[] = [];
+  if (query.data.filamentIds !== undefined) {
+    const parsedIds = filamentIdList.safeParse(query.data.filamentIds.split(','));
+    if (!parsedIds.success) return null;
+    for (const id of new Set(parsedIds.data)) {
+      if (!(await pickFilament(db, material.id, id))) return null;
+    }
+    filamentIds = parsedIds.data;
+  }
+  const primaryId = query.data.filamentId ?? filamentIds[0];
+  const filament = await pickFilament(db, material.id, primaryId);
+  if (primaryId && !filament) return null;
+  const resolvedIds = filamentIds.length > 0 ? filamentIds : filament ? [filament.id] : [];
+  return { filamentId: filament?.id, filamentIds: resolvedIds, quantity: query.data.quantity };
 }
 
 const DEFAULT_REASON: Record<QuoteStatus, string> = {
@@ -203,6 +225,8 @@ async function buildResult(
           id: sliceResults.id,
           printerId: sliceResults.printerId,
           weightG: sliceResults.filamentWeightG,
+          slotCount: sliceResults.slotCount,
+          slotWeightsJson: sliceResults.slotWeightsJson,
           printTimeSeconds: sliceResults.printTimeSeconds,
         })
         .from(sliceResults)
@@ -241,6 +265,10 @@ async function buildResult(
     checks,
     parts: parsed.success ? parsed.data.parts : [],
     weightG: slice?.weightG ?? null,
+    ...(slice && slice.slotCount > 1 ? { slotCount: slice.slotCount } : {}),
+    ...(slice && slice.slotCount > 1 && slice.slotWeightsJson.length === slice.slotCount
+      ? { slotWeightsG: slice.slotWeightsJson }
+      : {}),
     printTimeSeconds: slice?.printTimeSeconds ?? null,
     provisional: !config.isConfigured,
     expiresAt: quoteExpiresAt(new Date(job.finishedOn ?? Date.now()), config.quoteValidityDays).toISOString(),
@@ -251,6 +279,7 @@ async function buildResult(
     const price = await quotePrice(db, {
       sliceResultId: slice.id,
       filamentId: pricing.filamentId,
+      filamentIds: pricing.filamentIds,
       quantity: pricing.quantity,
       config,
     });

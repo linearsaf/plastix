@@ -1,4 +1,6 @@
-import { CURATED_PRESLICE, type SliceJobData } from '@plastix/queue';
+import { catalogItems, type Database, qualityPresets } from '@plastix/db';
+import { CURATED_PRESLICE, enqueueSlice, type SliceJobData, type SliceQueue } from '@plastix/queue';
+import { eq, inArray } from 'drizzle-orm';
 
 export interface PresliceItem {
   modelFileId: string;
@@ -32,4 +34,40 @@ export async function enqueuePreslice(
     );
   }
   return ids;
+}
+
+/** Resolves a catalog item's allowed presets from DB and enqueues its curated pre-slices. */
+export async function enqueueCatalogPreslice(
+  db: Database,
+  queue: SliceQueue,
+  catalogItemId: string,
+): Promise<string[]> {
+  const [item] = await db
+    .select({
+      modelFileId: catalogItems.modelFileId,
+      allowedMaterialCodes: catalogItems.allowedMaterialCodes,
+      allowedPresetIds: catalogItems.allowedPresetIds,
+    })
+    .from(catalogItems)
+    .where(eq(catalogItems.id, catalogItemId))
+    .limit(1);
+  if (!item) return [];
+
+  let allowedPresetCodes: string[] = [];
+  if (item.allowedPresetIds.length > 0) {
+    const presetRows = await db
+      .select({ code: qualityPresets.code })
+      .from(qualityPresets)
+      .where(inArray(qualityPresets.id, item.allowedPresetIds));
+    allowedPresetCodes = presetRows.map((p) => p.code);
+  }
+
+  return enqueuePreslice(
+    {
+      modelFileId: item.modelFileId,
+      allowedMaterialCodes: item.allowedMaterialCodes,
+      allowedPresetCodes,
+    },
+    (data) => enqueueSlice(queue, data),
+  );
 }

@@ -18,19 +18,25 @@ import { eq } from 'drizzle-orm';
 import { GenericContainer, type StartedTestContainer } from 'testcontainers';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createJobsDir, type JobsDir } from '../slicer/jobs-dir.ts';
-import type { AssessAndSliceInput, AssessAndSliceResult } from '../slicer/protocol.ts';
+import type {
+  AssessAndSliceInput,
+  AssessAndSliceResult,
+  MakePreviewInput,
+  MakePreviewResult,
+} from '../slicer/protocol.ts';
 import { asciiCubeStl } from '../slicer/test-meshes.ts';
 import { type SlicerTransport, SlicerTransportError } from '../slicer/transport.ts';
 import { processSlice, type SliceDeps, type SliceJobLike } from './processor.ts';
 
 const PROFILE = '02.09.02.62+stock';
 
-type Behaviour = 'pass' | 'manual' | 'unreachable-twice';
+type Behaviour = 'pass' | 'manual' | 'unreachable-twice' | 'multicolor';
 
 /** Stands in for the sandbox: writes a fake .gcode.3mf where the real one would land. */
 class FakeTransport implements SlicerTransport {
   calls = 0;
   behaviour: Behaviour = 'pass';
+  lastReq: AssessAndSliceInput | undefined;
   readonly jobs: JobsDir;
 
   constructor(jobs: JobsDir) {
@@ -41,8 +47,15 @@ class FakeTransport implements SlicerTransport {
     return { bambuVersion: '02.09.02.62', profileVersion: PROFILE };
   }
 
+  async makePreview(req: MakePreviewInput): Promise<MakePreviewResult> {
+    await mkdir(dirname(this.jobs.toHost(req.outputPath)), { recursive: true });
+    await writeFile(this.jobs.toHost(req.outputPath), 'glTF-preview-bytes');
+    return { outputPath: req.outputPath, faceCount: 12, dimsMm: [20, 20, 20] };
+  }
+
   async assessAndSlice(req: AssessAndSliceInput): Promise<AssessAndSliceResult> {
     this.calls += 1;
+    this.lastReq = req;
     if (this.behaviour === 'unreachable-twice' && this.calls <= 2) {
       throw new SlicerTransportError('unreachable', 'sandbox down');
     }
@@ -77,6 +90,8 @@ class FakeTransport implements SlicerTransport {
               error: 'Bambu Studio CLI gagal',
               slicerWarnings: [],
               weightGrams: undefined,
+              slotCount: undefined,
+              slotWeightsGrams: undefined,
               printTimeSeconds: undefined,
               filamentMeters: undefined,
               layerCount: undefined,
@@ -86,7 +101,9 @@ class FakeTransport implements SlicerTransport {
           : {
               partIndex: 0,
               status: 'PASS',
-              weightGrams: 3.72,
+              weightGrams: this.behaviour === 'multicolor' ? 26.62 : 3.72,
+              slotCount: this.behaviour === 'multicolor' ? 2 : undefined,
+              slotWeightsGrams: this.behaviour === 'multicolor' ? [16.47, 10.15] : undefined,
               printTimeSeconds: 559,
               filamentMeters: 1.2,
               layerCount: 100,
@@ -261,6 +278,38 @@ describe.skipIf(!dockerAvailable)('slice processor', () => {
 
   it('an inactive nozzle ends as REJECT', async () => {
     expect(await processSlice(job(data({ nozzleMm: 0.6 })), deps)).toMatchObject({ status: 'REJECT' });
+  });
+
+  it('persists slotCount and slotWeightsJson and forwards supportsMultiColor', async () => {
+    transport.behaviour = 'multicolor';
+    const outcome = await processSlice(job(data({ materialCode: 'PLA' })), deps);
+    expect(outcome).toMatchObject({ status: 'PASS', cacheHit: false });
+    expect(transport.lastReq?.supportsMultiColor).toBe(true);
+    const [result] = await ctx.db
+      .select()
+      .from(sliceResults)
+      .where(eq(sliceResults.modelFileId, modelFileId));
+    expect(result).toMatchObject({
+      slotCount: 2,
+      slotWeightsJson: [16.47, 10.15],
+      filamentWeightG: 26.62,
+    });
+  });
+
+  it('generates and stores preview GLB + invokes onSliceComplete for CATALOG preslices', async () => {
+    await ctx.db.update(modelFiles).set({ sourceType: 'CATALOG' }).where(eq(modelFiles.id, modelFileId));
+    const hooks: Array<{ modelFileId: string; source: string }> = [];
+    const outcome = await processSlice(job(data({ source: 'preslice' })), {
+      ...deps,
+      onSliceComplete: async (info) => {
+        hooks.push(info);
+      },
+    });
+    expect(outcome.status).toBe('PASS');
+    const [updatedModel] = await ctx.db.select().from(modelFiles).where(eq(modelFiles.id, modelFileId));
+    expect(updatedModel?.previewStorageKey).toMatch(/^previews\/.+\.glb$/);
+    expect(updatedModel?.dimXMm).toBe(20);
+    expect(hooks).toEqual([{ modelFileId, source: 'preslice' }]);
   });
 
   it('removes the job dir afterwards, also on failure', async () => {

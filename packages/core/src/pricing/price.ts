@@ -27,7 +27,15 @@ export type PricingParams = {
   roundingStepIdr: number;
 };
 
-export type LineInput = { weightGrams: number; printSeconds: number; quantity: number };
+export type SlotUsage = { weightGrams: number; materialPricePerKg: number };
+
+export type LineInput = {
+  weightGrams: number;
+  printSeconds: number;
+  quantity: number;
+  /** Optional per-slot breakdown (AMS multi-colour). When non-empty, replaces single-filament weight × materialPricePerKg. */
+  slots?: readonly SlotUsage[] | undefined;
+};
 
 export function computeLinePrice(line: LineInput, params: PricingParams): number {
   assertPositiveInteger('quantity', line.quantity);
@@ -37,8 +45,18 @@ export function computeLinePrice(line: LineInput, params: PricingParams): number
   assertPositive('timeCorrectionFactor', params.timeCorrectionFactor);
   if (params.roundingStepIdr < 1) throw new RangeError('roundingStepIdr must be >= 1');
 
+  let rawMaterialCost = line.weightGrams * (params.materialPricePerKg / 1000);
+  if (line.slots && line.slots.length > 0) {
+    rawMaterialCost = 0;
+    for (const slot of line.slots) {
+      assertNonNegative('slot.weightGrams', slot.weightGrams);
+      assertNonNegative('slot.materialPricePerKg', slot.materialPricePerKg);
+      rawMaterialCost += slot.weightGrams * (slot.materialPricePerKg / 1000);
+    }
+  }
+
   const unit =
-    line.weightGrams * (params.materialPricePerKg / 1000) * (1 + params.wasteFactor) +
+    rawMaterialCost * (1 + params.wasteFactor) +
     (line.printSeconds / 3600) * params.timeCorrectionFactor * params.machineRatePerHour +
     params.postProcessPerUnit;
   const subtotal = (line.quantity * unit + params.setupPerLine) * (1 + params.paymentFeeReservePct);

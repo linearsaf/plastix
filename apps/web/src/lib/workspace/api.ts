@@ -131,12 +131,14 @@ export async function requestQuote(body: QuoteRequest, signal?: AbortSignal): Pr
 
 export interface Pricing {
   filamentId?: string | undefined;
+  filamentIds?: readonly string[] | undefined;
   quantity: number;
 }
 
-function pricingQuery({ filamentId, quantity }: Pricing): string {
+function pricingQuery({ filamentId, filamentIds, quantity }: Pricing): string {
   const params = new URLSearchParams({ quantity: String(quantity) });
-  if (filamentId) params.set('filamentId', filamentId);
+  if (filamentIds && filamentIds.length > 0) params.set('filamentIds', filamentIds.join(','));
+  else if (filamentId) params.set('filamentId', filamentId);
   return params.toString();
 }
 

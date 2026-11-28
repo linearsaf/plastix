@@ -17,6 +17,7 @@
     "@plastix/env": "workspace:*",
     "@plastix/mail": "workspace:*",
     "@plastix/queue": "workspace:*",
+    "@plastix/search": "workspace:*",
     "@plastix/storage": "workspace:*",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",

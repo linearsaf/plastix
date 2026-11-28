@@ -106,6 +106,8 @@ export const sliceResults = pgTable(
     /** Slicer profile version; a profile change invalidates cached results. */
     profileVersion: text('profile_version').default('stock').notNull(),
     slotCount: integer('slot_count').default(1).notNull(),
+    /** Per-slot filament weight in grams (length = slotCount; empty for legacy single-slot rows). */
+    slotWeightsJson: jsonb('slot_weights_json').$type<number[]>().default([]).notNull(),
     filamentWeightG: doublePrecision('filament_weight_g').notNull(),
     printTimeSeconds: integer('print_time_seconds').notNull(),
     filamentMeters: doublePrecision('filament_meters').default(0).notNull(),

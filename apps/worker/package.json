@@ -11,6 +11,7 @@
     "@plastix/db": "workspace:*",
     "@plastix/env": "workspace:*",
     "@plastix/queue": "workspace:*",
+    "@plastix/search": "workspace:*",
     "@plastix/storage": "workspace:*",
     "bullmq": "6.7.10",
     "drizzle-orm": "0.45.4",

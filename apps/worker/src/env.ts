@@ -1,4 +1,12 @@
-import { baseEnv, databaseEnv, loadEnv, slicerEnv, storageEnv, valkeyEnv } from '@plastix/env';
+import {
+  baseEnv,
+  databaseEnv,
+  loadEnv,
+  meilisearchEnv,
+  slicerEnv,
+  storageEnv,
+  valkeyEnv,
+} from '@plastix/env';
 
 /** Everything the worker needs, validated at start; there are no defaults for secrets or URLs. */
 export function loadWorkerEnv(source: Record<string, string | undefined> = process.env) {
@@ -8,6 +16,7 @@ export function loadWorkerEnv(source: Record<string, string | undefined> = proce
     valkey: loadEnv(valkeyEnv, source),
     storage: loadEnv(storageEnv, source),
     slicer: loadEnv(slicerEnv, source),
+    meilisearch: source.MEILISEARCH_URL ? loadEnv(meilisearchEnv, source) : undefined,
   };
 }
 

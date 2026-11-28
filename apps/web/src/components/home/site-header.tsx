@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { SearchField } from '@/components/ui/search-field.tsx';
 import { Link } from '@/i18n/navigation.ts';
 import { useAccount } from '@/lib/auth/use-account.ts';
+import { useCartCount } from '@/lib/cart/cart-store.ts';
 import { cx } from '@/lib/cx.ts';
 import { AccountMenu } from './account-menu.tsx';
 import { CommandDialog } from './command-dialog.tsx';
@@ -28,7 +29,7 @@ const MENU_LINKS = [
 export function SiteHeader() {
   const t = useTranslations('home.header');
   const account = useAccount();
-  const cartCount = 0;
+  const cartCount = useCartCount();
   const [searchOpen, setSearchOpen] = useState(false);
   const [shortcut, setShortcut] = useState('Ctrl K');
   const openSearch = () => setSearchOpen(true);

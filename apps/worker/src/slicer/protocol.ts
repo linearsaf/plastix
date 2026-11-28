@@ -46,6 +46,8 @@ const sliced = z
     part_index: z.number().int().min(0),
     status: z.enum(['PASS', 'MANUAL_REVIEW']),
     weight_grams: z.number().nonnegative().optional(),
+    slot_count: z.number().int().min(1).max(4).optional(),
+    slot_weights_grams: z.array(z.number().nonnegative()).min(1).max(4).optional(),
     print_time_seconds: z.number().int().nonnegative().optional(),
     filament_meters: z.number().nonnegative().optional(),
     layer_count: z.number().int().nonnegative().optional(),
@@ -59,6 +61,8 @@ const sliced = z
     partIndex: s.part_index,
     status: s.status,
     weightGrams: s.weight_grams,
+    slotCount: s.slot_count,
+    slotWeightsGrams: s.slot_weights_grams,
     printTimeSeconds: s.print_time_seconds,
     filamentMeters: s.filament_meters,
     layerCount: s.layer_count,
@@ -82,6 +86,35 @@ export type SliceOutcomeEntry = AssessAndSliceResult['slices'][number];
 
 export const errorResponse = z.object({ ok: z.literal(false), error: z.string() });
 
+export const makePreviewResponse = z
+  .object({
+    ok: z.literal(true),
+    output_path: z.string().min(1),
+    face_count: z.number().int().min(1),
+    dims_mm: z.tuple([z.number(), z.number(), z.number()]),
+  })
+  .transform((r) => ({
+    outputPath: r.output_path,
+    faceCount: r.face_count,
+    dimsMm: r.dims_mm,
+  }));
+export type MakePreviewResult = z.output<typeof makePreviewResponse>;
+
+export interface MakePreviewInput {
+  inputPath: string;
+  outputPath: string;
+  maxFaces?: number | undefined;
+}
+
+export function makePreviewToWire(req: MakePreviewInput) {
+  return {
+    action: 'make_preview',
+    input_path: req.inputPath,
+    output_path: req.outputPath,
+    ...(req.maxFaces !== undefined ? { max_faces: req.maxFaces } : {}),
+  };
+}
+
 /** Paths are as the sandbox sees them (see jobs-dir.ts). `timeoutSeconds` is the budget for all parts. */
 export interface AssessAndSliceInput {
   inputPath: string;
@@ -89,6 +122,7 @@ export interface AssessAndSliceInput {
   nozzleMm: number;
   materialCode: string;
   presetCode: string;
+  supportsMultiColor?: boolean | undefined;
   scaleFactor: number;
   rotationDeg: readonly [number, number, number] | null;
   timeoutSeconds: number;
@@ -102,6 +136,7 @@ export function toWire(req: AssessAndSliceInput) {
     nozzle_mm: req.nozzleMm,
     material: req.materialCode,
     preset: req.presetCode,
+    ...(req.supportsMultiColor !== undefined ? { supports_multi_color: req.supportsMultiColor } : {}),
     scale_factor: req.scaleFactor,
     rotation_deg: req.rotationDeg,
     timeout_seconds: req.timeoutSeconds,

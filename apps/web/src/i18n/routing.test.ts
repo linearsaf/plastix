@@ -22,6 +22,7 @@ describe('routing', () => {
     expect(p['/library']).toBe('/library');
     for (const internal of [
       '/',
+      '/library/[slug]',
       '/unggah',
       '/lacak',
       '/keranjang',
@@ -32,6 +33,7 @@ describe('routing', () => {
       '/atur-ulang-sandi',
       '/verifikasi-email',
       '/admin',
+      '/admin/catalog',
     ]) {
       expect(p[internal]).toBeDefined();
     }

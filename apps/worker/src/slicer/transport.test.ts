@@ -123,6 +123,56 @@ describe('SocketTransport', () => {
     });
   });
 
+  it('sends supports_multi_color and parses slot_count + slot_weights_grams', async () => {
+    const multiReply = {
+      ...PASS_REPLY,
+      slices: [
+        {
+          ...PASS_REPLY.slices[0],
+          weight_grams: 26.62,
+          slot_count: 2,
+          slot_weights_grams: [16.47, 10.15],
+        },
+      ],
+    };
+    const sandbox = await fakeSandbox(() => `${JSON.stringify(multiReply)}\n`);
+    const result = await new SocketTransport({ socketPath: sandbox.path }).assessAndSlice({
+      ...REQUEST,
+      supportsMultiColor: true,
+    });
+    expect(JSON.parse(sandbox.seen[0] ?? '{}')).toMatchObject({
+      supports_multi_color: true,
+    });
+    expect(result.slices[0]).toMatchObject({
+      weightGrams: 26.62,
+      slotCount: 2,
+      slotWeightsGrams: [16.47, 10.15],
+    });
+  });
+
+  it('sends make_preview and parses output_path, face_count and dims_mm', async () => {
+    const sandbox = await fakeSandbox(
+      () =>
+        '{"ok":true,"output_path":"/var/slicer-jobs/j1/out/preview.glb","face_count":12,"dims_mm":[30,20,10]}\n',
+    );
+    const res = await new SocketTransport({ socketPath: sandbox.path }).makePreview({
+      inputPath: REQUEST.inputPath,
+      outputPath: `${REQUEST.outputDir}/preview.glb`,
+      maxFaces: 40_000,
+    });
+    expect(JSON.parse(sandbox.seen[0] ?? '{}')).toEqual({
+      action: 'make_preview',
+      input_path: REQUEST.inputPath,
+      output_path: `${REQUEST.outputDir}/preview.glb`,
+      max_faces: 40_000,
+    });
+    expect(res).toEqual({
+      outputPath: '/var/slicer-jobs/j1/out/preview.glb',
+      faceCount: 12,
+      dimsMm: [30, 20, 10],
+    });
+  });
+
   it('reads health', async () => {
     const sandbox = await fakeSandbox(
       () => '{"ok":true,"bambu_version":"02.09.02.62","profile_version":"x+stock"}\n',

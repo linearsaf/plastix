@@ -10,15 +10,10 @@ Sumber: review per task + review akhir M0 (PR #1).
 - Buktikan `next build` lolos typecheck dengan TypeScript 7 (CLI `tsc`), lalu tambahkan sumber + versi di ADR 0005 (Context7: Next.js v16.4.5, `experimental.useTypeScriptCli`).
 - `docs/plans/00-master-plan.md`: pohon folder masih menaruh PRD di `docs/` — PRD ada di root.
 
-## M6b — multi-warna AMS
+## M7 — library (selesai; tersisa pembersihan opsional)
 
-- Multi-warna AMS (≤ 4 slot) di kontrak sandbox (`--load-filaments`, berat per slot, prime tower) dan harga multi-filamen (di M6 satu warna per item).
-- Verifikasi konvensi pembelahan segitiga painting (sisi khusus & urutan anak) dengan 3MF nyata yang memakai kuas lingkaran, plus batas kumulatif ukuran entri zip di `read-3mf.ts` (saat ini baru batas per entri `MAX_ENTRY_BYTES`).
-
-## M7 — library
-
-- `apps/web/src/lib/demo-filaments.ts` dan `packages/db/src/seed-data.ts` memegang daftar filamen yang sama; ganti demo dengan data DB begitu konfigurator membaca stok nyata, lalu hapus salinannya.
-- Preview GLB dari sandbox (`preview_storage_key`), bila preview klien tidak cukup.
+- `apps/web/src/lib/demo-filaments.ts` dan `packages/db/src/seed-data.ts` memegang daftar filamen yang sama; ganti demo dengan data DB begitu homepage beranda membaca stok nyata, lalu hapus salinannya.
+- Verifikasi konvensi pembelahan segitiga painting (sisi khusus & urutan anak) di `read-3mf.ts` dengan 3MF nyata yang memakai kuas lingkaran.
 
 ## M8 — keranjang & checkout
 

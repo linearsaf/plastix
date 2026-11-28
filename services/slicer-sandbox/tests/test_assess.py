@@ -331,3 +331,127 @@ def test_production_3mf_ignores_negative_parts_and_keeps_model_mesh(jobs_dir: Pa
     assert check(res, "detail_vs_nozzle")["status"] == "PASS"
     assert res["analysis"]["parts"][0]["dims_mm"] == pytest.approx([25.0, 25.0, 25.0], abs=0.01)
     assert res["slices"][0]["status"] == "PASS"
+
+
+def test_paint_color_decode_and_remap() -> None:
+    from mesh_analyzer import decode_paint_states, remap_paint_code
+
+    assert decode_paint_states("8") == {2}
+    assert remap_paint_code("8", {2: 1}) == "4"
+    # Split triangle (1 side, children states 2 and 3): remapping {2: 1, 3: 2} preserves valid split encoding.
+    assert decode_paint_states("80C1") == {2, 3}
+    code = remap_paint_code("80C1", {2: 1, 3: 2})
+    assert code is not None
+    assert decode_paint_states(code) == {1, 2}
+
+
+def test_multicolor_painted_3mf_slices_per_slot_for_pla_and_falls_back_for_tpu(jobs_dir: Path) -> None:
+    box_mesh = trimesh.creation.box(extents=(20, 20, 20))
+    v_xml = "".join(f'<vertex x="{v[0]}" y="{v[1]}" z="{v[2]}"/>' for v in box_mesh.vertices)
+    # Two faces painted with state 2 (`paint_color="8"`), base extruder 3 -> slots {2, 3} remapped to {1, 2}.
+    t_xml = "".join(
+        f'<triangle v1="{f[0]}" v2="{f[1]}" v3="{f[2]}"{" paint_color=\"8\"" if i < 2 else ""}/>'
+        for i, f in enumerate(box_mesh.faces)
+    )
+    path = _zip(
+        jobs_dir / "mc_paint" / "mc.3mf",
+        {
+            "3D/3dmodel.model": (
+                '<?xml version="1.0"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+                f'<resources><object id="1" type="model"><mesh><vertices>{v_xml}</vertices><triangles>{t_xml}</triangles></mesh></object></resources>'
+                '<build><item objectid="1"/></build></model>'
+            ).encode(),
+            "Metadata/model_settings.config": (
+                b'<?xml version="1.0"?><config><object id="1"><metadata key="extruder" value="3"/>'
+                b'<part id="1" subtype="normal_part"><metadata key="extruder" value="3"/></part></object></config>'
+            ),
+        },
+    )
+    pla = run(path, material="PLA", preset="cepat")
+    assert pla["slices"][0]["status"] == "PASS", pla["slices"][0]
+    assert pla["slices"][0]["slot_count"] == 2
+    assert len(pla["slices"][0]["slot_weights_grams"]) == 2
+    assert all(w > 0 for w in pla["slices"][0]["slot_weights_grams"])
+    assert sum(pla["slices"][0]["slot_weights_grams"]) == pytest.approx(pla["slices"][0]["weight_grams"], abs=0.05)
+
+    tpu = run(path, material="TPU", preset="standar", output_dir=str(path.parent / "out_tpu"))
+    assert tpu["slices"][0]["status"] == "PASS", tpu["slices"][0]
+    assert tpu["slices"][0]["slot_count"] == 1
+    assert len(tpu["slices"][0]["slot_weights_grams"]) == 1
+
+
+def test_multicolor_multiobject_extruders_slice_with_per_slot_weights(jobs_dir: Path) -> None:
+    a = trimesh.creation.box(extents=(20, 20, 20))
+    b = trimesh.creation.box(extents=(20, 20, 20))
+    b.apply_translation((35, 0, 0))
+    va = "".join(f'<vertex x="{v[0]}" y="{v[1]}" z="{v[2]}"/>' for v in a.vertices)
+    ta = "".join(f'<triangle v1="{f[0]}" v2="{f[1]}" v3="{f[2]}"/>' for f in a.faces)
+    vb = "".join(f'<vertex x="{v[0]}" y="{v[1]}" z="{v[2]}"/>' for v in b.vertices)
+    tb = "".join(f'<triangle v1="{f[0]}" v2="{f[1]}" v3="{f[2]}"/>' for f in b.faces)
+    path = _zip(
+        jobs_dir / "mc_objs" / "two.3mf",
+        {
+            "3D/3dmodel.model": (
+                '<?xml version="1.0"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+                "<resources>"
+                f'<object id="1" type="model"><mesh><vertices>{va}</vertices><triangles>{ta}</triangles></mesh></object>'
+                f'<object id="2" type="model"><mesh><vertices>{vb}</vertices><triangles>{tb}</triangles></mesh></object>'
+                "</resources>"
+                '<build><item objectid="1"/><item objectid="2"/></build></model>'
+            ).encode(),
+            "Metadata/model_settings.config": (
+                b'<?xml version="1.0"?><config>'
+                b'<object id="1"><metadata key="extruder" value="1"/><part id="1" subtype="normal_part"><metadata key="extruder" value="1"/></part></object>'
+                b'<object id="2"><metadata key="extruder" value="2"/><part id="2" subtype="normal_part"><metadata key="extruder" value="2"/></part></object>'
+                b"</config>"
+            ),
+        },
+    )
+    res = run(path, material="PLA", preset="cepat")
+    assert res["slices"][0]["status"] == "PASS", res["slices"][0]
+    assert res["slices"][0]["slot_count"] == 2
+    assert len(res["slices"][0]["slot_weights_grams"]) == 2
+    assert all(w > 0 for w in res["slices"][0]["slot_weights_grams"])
+
+
+def test_five_color_3mf_rejected(jobs_dir: Path) -> None:
+    box_mesh = trimesh.creation.box(extents=(20, 20, 20))
+    v_xml = "".join(f'<vertex x="{v[0]}" y="{v[1]}" z="{v[2]}"/>' for v in box_mesh.vertices)
+    # Paint 4 triangles with extruders 1..4 (nibbles 4, 8, 0x0C, 0x1C) plus base extruder 5 -> 5 slots.
+    paints = ["4", "8", "0C", "1C"]
+    t_xml = "".join(
+        f'<triangle v1="{f[0]}" v2="{f[1]}" v3="{f[2]}"{f" paint_color=\"{paints[i]}\"" if i < 4 else ""}/>'
+        for i, f in enumerate(box_mesh.faces)
+    )
+    path = _zip(
+        jobs_dir / "five" / "five.3mf",
+        {
+            "3D/3dmodel.model": (
+                '<?xml version="1.0"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+                f'<resources><object id="1" type="model"><mesh><vertices>{v_xml}</vertices><triangles>{t_xml}</triangles></mesh></object></resources>'
+                '<build><item objectid="1"/></build></model>'
+            ).encode(),
+            "Metadata/model_settings.config": (
+                b'<?xml version="1.0"?><config><object id="1"><metadata key="extruder" value="5"/>'
+                b'<part id="1" subtype="normal_part"><metadata key="extruder" value="5"/></part></object></config>'
+            ),
+        },
+    )
+    res = run(path, material="PLA", preset="cepat")
+    assert res["overall_status"] == "REJECT"
+    assert check(res, "multicolor_slots")["status"] == "REJECT"
+
+
+def test_make_preview_exports_valid_glb(jobs_dir: Path) -> None:
+    import json
+
+    src = box(jobs_dir, "prev", (30, 20, 10))
+    out_glb = jobs_dir / "prev" / "preview.glb"
+    reply = json.loads(
+        respond(json.dumps({"action": "make_preview", "input_path": str(src), "output_path": str(out_glb)}))
+    )
+    assert reply["ok"] is True
+    assert out_glb.exists()
+    assert out_glb.read_bytes()[:4] == b"glTF"
+    assert reply["dims_mm"] == pytest.approx([30, 20, 10], abs=0.01)
+    assert reply["face_count"] >= 4

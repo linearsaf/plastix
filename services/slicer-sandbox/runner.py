@@ -52,6 +52,17 @@ def handle(req: dict[str, Any]) -> dict[str, Any]:
         from assess import assess_and_slice
 
         return {"ok": True, **assess_and_slice(req, inside_jobs)}
+    if action == "make_preview":
+        from mesh_analyzer import export_preview_glb
+
+        return {
+            "ok": True,
+            **export_preview_glb(
+                inside_jobs(req["input_path"]),
+                inside_jobs(req["output_path"]),
+                max_faces=int(req.get("max_faces", 40_000)),
+            ),
+        }
     return {"ok": False, "error": f"Unknown action: {action}"}
 
 

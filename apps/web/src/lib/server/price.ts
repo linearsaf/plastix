@@ -1,6 +1,6 @@
 import { computeLinePrice } from '@plastix/core';
 import { type Database, filaments, pricingConfigs, printers, sliceResults } from '@plastix/db';
-import { and, asc, desc, eq, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lte, sql } from 'drizzle-orm';
 
 /** The request names a filament that cannot price this slice (other material, inactive, unknown). */
 export class PriceInputError extends Error {}
@@ -45,7 +45,13 @@ export async function pickFilament(
  */
 export async function quotePrice(
   db: Database,
-  input: { sliceResultId: string; filamentId: string; quantity: number; config?: PricingConfig },
+  input: {
+    sliceResultId: string;
+    filamentId: string;
+    filamentIds?: readonly string[] | undefined;
+    quantity: number;
+    config?: PricingConfig;
+  },
 ): Promise<{ priceIdr: number; provisional: boolean }> {
   if (!Number.isInteger(input.quantity) || input.quantity < 1 || input.quantity > MAX_QUANTITY) {
     throw new PriceInputError('quantity out of range');
@@ -53,6 +59,8 @@ export async function quotePrice(
   const [slice] = await db
     .select({
       weightG: sliceResults.filamentWeightG,
+      slotCount: sliceResults.slotCount,
+      slotWeightsJson: sliceResults.slotWeightsJson,
       printTimeSeconds: sliceResults.printTimeSeconds,
       materialId: sliceResults.materialId,
       timeCorrectionFactor: printers.timeCorrectionFactor,
@@ -61,23 +69,48 @@ export async function quotePrice(
     .innerJoin(printers, eq(printers.id, sliceResults.printerId))
     .where(eq(sliceResults.id, input.sliceResultId));
   if (!slice) throw new Error(`slice_results ${input.sliceResultId} not found`);
-  const [filament] = await db
-    .select({ pricePerKgIdr: filaments.pricePerKgIdr })
+  const requestedIds =
+    input.filamentIds && input.filamentIds.length > 0 ? input.filamentIds : [input.filamentId];
+  const uniqueIds = Array.from(new Set(requestedIds));
+  const filamentRows = await db
+    .select({ id: filaments.id, pricePerKgIdr: filaments.pricePerKgIdr })
     .from(filaments)
     .where(
       and(
-        eq(filaments.id, input.filamentId),
+        inArray(filaments.id, uniqueIds),
         eq(filaments.materialId, slice.materialId),
         eq(filaments.isActive, true),
       ),
     );
-  if (!filament) throw new PriceInputError('filament does not match the slice material');
+  const priceById = new Map(filamentRows.map((row) => [row.id, row.pricePerKgIdr]));
+  if (uniqueIds.some((id) => !priceById.has(id))) {
+    throw new PriceInputError('filament does not match the slice material');
+  }
 
   const config = input.config ?? (await latestPricingConfig(db));
+  const fallbackId = requestedIds[0] ?? input.filamentId;
+  const fallbackPrice = priceById.get(fallbackId);
+  if (fallbackPrice === undefined) {
+    throw new PriceInputError('filament does not match the slice material');
+  }
+  const isMultiSlot = slice.slotCount > 1 && slice.slotWeightsJson.length === slice.slotCount;
   const priceIdr = computeLinePrice(
-    { weightGrams: slice.weightG, printSeconds: slice.printTimeSeconds, quantity: input.quantity },
+    isMultiSlot
+      ? {
+          weightGrams: slice.weightG,
+          slots: slice.slotWeightsJson.map((weightGrams, index) => {
+            const slotFilamentId = input.filamentIds?.[index] ?? fallbackId;
+            return {
+              weightGrams,
+              materialPricePerKg: priceById.get(slotFilamentId) ?? fallbackPrice,
+            };
+          }),
+          printSeconds: slice.printTimeSeconds,
+          quantity: input.quantity,
+        }
+      : { weightGrams: slice.weightG, printSeconds: slice.printTimeSeconds, quantity: input.quantity },
     {
-      materialPricePerKg: filament.pricePerKgIdr,
+      materialPricePerKg: fallbackPrice,
       wasteFactor: config.wasteAndRiskPct,
       machineRatePerHour: config.machineRatePerHourIdr,
       timeCorrectionFactor: slice.timeCorrectionFactor,

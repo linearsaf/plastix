@@ -14,7 +14,7 @@ const sections = (role: string) => {
       <AdminSections role={role} />
     </NextIntlClientProvider>,
   );
-  return screen.getAllByRole('listitem').map((li) => li.firstChild?.textContent);
+  return screen.getAllByRole('listitem').map((li) => li.querySelector('span')?.textContent);
 };
 
 describe('admin', () => {

@@ -51,7 +51,7 @@ const SECRET = 'b7e2c94f1a3d58e60c2f9b7a14d3e8c5b7e2c94f1a3d58e6';
 const BASE = 'http://localhost:3000';
 const PREFIX = 'quotes';
 
-type Behaviour = 'pass' | 'warn' | 'unfit' | 'reject' | 'manual' | 'crash';
+type Behaviour = 'pass' | 'warn' | 'unfit' | 'reject' | 'manual' | 'crash' | 'multicolor';
 
 interface SseEvent {
   event: string;
@@ -235,6 +235,8 @@ describe.skipIf(!dockerAvailable)('quotes', () => {
         .insert(sliceResults)
         .values({
           ...key,
+          slotCount: behaviour === 'multicolor' ? 2 : 1,
+          slotWeightsJson: behaviour === 'multicolor' ? [30, 20] : [],
           filamentWeightG: 50,
           printTimeSeconds: 3600,
           partsJson: [
@@ -712,5 +714,61 @@ describe.skipIf(!dockerAvailable)('quotes', () => {
       priceIdr: first.result?.priceIdr,
       weightG: 50,
     });
+  });
+
+  it('prices multi-slot AMS slices by weighted per-slot filaments and rejects invalid filamentIds', async () => {
+    const owner = await newUser();
+    const jobId = await enqueue(owner, await newModel(owner, { behaviour: 'multicolor' }));
+    const worker = startWorker();
+    try {
+      await settle(jobId);
+    } finally {
+      await worker.close();
+    }
+
+    const blue = await filament('pla-biru');
+    const black = await filament('pla-hitam');
+    const petg = await filament('petg-putih');
+    const config = await latestConfig();
+    const expectedWeighted = computeLinePrice(
+      {
+        weightGrams: 50,
+        slots: [
+          { weightGrams: 30, materialPricePerKg: blue.pricePerKgIdr },
+          { weightGrams: 20, materialPricePerKg: black.pricePerKgIdr },
+        ],
+        printSeconds: 3600,
+        quantity: 2,
+      },
+      {
+        materialPricePerKg: blue.pricePerKgIdr,
+        wasteFactor: config.wasteAndRiskPct,
+        machineRatePerHour: config.machineRatePerHourIdr,
+        timeCorrectionFactor: combo.tcf,
+        postProcessPerUnit: config.postProcessingPerUnitIdr,
+        setupPerLine: config.setupFeePerLineIdr,
+        paymentFeeReservePct: config.paymentFeeReservePct,
+        minLinePrice: config.minLinePriceIdr,
+        roundingStepIdr: config.roundingStepIdr,
+      },
+    );
+
+    const res = await get(owner, jobId, `?filamentIds=${blue.id},${black.id}&quantity=2`);
+    expect(res.status).toBe(200);
+    expect(res.json.result).toMatchObject({
+      slotCount: 2,
+      slotWeightsG: [30, 20],
+      weightG: 50,
+      priceIdr: expectedWeighted,
+    });
+
+    for (const bad of [
+      `?filamentIds=${blue.id},${petg.id}`,
+      '?filamentIds=not-a-uuid',
+      '?filamentIds=',
+      `?filamentIds=${blue.id},${blue.id},${blue.id},${blue.id},${blue.id}`,
+    ]) {
+      expect((await get(owner, jobId, bad)).status, bad).toBe(400);
+    }
   });
 });

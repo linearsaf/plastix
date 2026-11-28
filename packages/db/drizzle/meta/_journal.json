@@ -22,6 +22,13 @@
       "when": 1795789529059,
       "tag": "0002_auth_plugins",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795888190153,
+      "tag": "0003_slice_slot_weights",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,10 @@ import {
   assessAndSliceResponse,
   errorResponse,
   healthResponse,
+  type MakePreviewInput,
+  type MakePreviewResult,
+  makePreviewResponse,
+  makePreviewToWire,
   type SlicerHealth,
   toWire,
 } from './protocol.ts';
@@ -25,6 +29,7 @@ export class SlicerTransportError extends Error {
 export interface SlicerTransport {
   health(signal?: AbortSignal): Promise<SlicerHealth>;
   assessAndSlice(req: AssessAndSliceInput, signal?: AbortSignal): Promise<AssessAndSliceResult>;
+  makePreview(req: MakePreviewInput, signal?: AbortSignal): Promise<MakePreviewResult>;
 }
 
 export const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
@@ -47,6 +52,10 @@ export abstract class LineTransport implements SlicerTransport {
 
   async assessAndSlice(req: AssessAndSliceInput, signal?: AbortSignal): Promise<AssessAndSliceResult> {
     return this.#call(toWire(req), assessAndSliceResponse, req.timeoutSeconds * 1000 + this.graceMs, signal);
+  }
+
+  async makePreview(req: MakePreviewInput, signal?: AbortSignal): Promise<MakePreviewResult> {
+    return this.#call(makePreviewToWire(req), makePreviewResponse, HEALTH_TIMEOUT_MS, signal);
   }
 
   async #call<S extends z.ZodType>(payload: object, schema: S, timeoutMs: number, signal?: AbortSignal) {

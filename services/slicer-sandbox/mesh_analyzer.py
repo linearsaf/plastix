@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,8 @@ MAX_ZIP_TOTAL_BYTES = 1024 * 1024 * 1024
 MAX_ZIP_RATIO = 100
 ZIP_RATIO_MIN_BYTES = 10 * 1024 * 1024
 ENCLOSURE_MATERIALS = {"ABS", "ASA"}
+MULTI_COLOR_MATERIALS = {"PLA", "PETG"}
+MAX_AMS_SLOTS = 4
 STATUS_RANK = {"PASS": 0, "WARN": 1, "MANUAL_REVIEW": 2, "REJECT": 3}
 
 UNIT_MM = {
@@ -33,6 +36,17 @@ MAX_3MF_VISITS = 100_000
 MAX_3MF_DEPTH = 16
 MAX_3MF_COPIES = 10_000
 MAX_3MF_TRIANGLES = 20_000_000
+MAX_PAINT_DEPTH = 32
+HEX_DIGITS = "0123456789ABCDEF"
+
+
+@dataclass
+class ThreeMfSubmesh:
+    vertices: np.ndarray
+    faces: np.ndarray
+    extruder: int
+    paint_colors: list[str | None] | None
+    item_index: int
 
 Check = dict[str, Any]
 
@@ -98,10 +112,121 @@ def _parse_3mf_transform(raw: str | None) -> np.ndarray:
     )
 
 
-def _parse_model_settings(data: bytes | None) -> dict[str, dict[str, str]]:
-    settings: dict[str, dict[str, str]] = {}
+def _decode_paint_node(code: str) -> tuple[int, int, Any] | int | None:
+    """Decode Bambu/Prusa `paint_color` hex string into leaf `int` state or `(sides, special, children)`."""
+    try:
+        nibbles = [int(ch, 16) for ch in reversed(code)]
+    except ValueError:
+        return None
+    idx = 0
+
+    def read() -> int:
+        nonlocal idx
+        if idx >= len(nibbles):
+            raise ValueError("eof")
+        val = nibbles[idx]
+        idx += 1
+        return val
+
+    def walk(depth: int) -> tuple[int, int, list[Any]] | int:
+        if depth > MAX_PAINT_DEPTH:
+            raise ValueError("depth")
+        nibble = read()
+        sides = nibble & 0b11
+        high = nibble >> 2
+        if sides == 0:
+            if high < 3:
+                return high
+            state = 3
+            more = read()
+            while more == 0xF:
+                state += 15
+                more = read()
+            return state + more
+        if high > 2 or (sides == 3 and high != 0):
+            raise ValueError("split")
+        children: list[Any] = [None] * (sides + 1)
+        for child in range(sides, -1, -1):
+            children[child] = walk(depth + 1)
+        return (sides, high, children)
+
+    try:
+        return walk(0)
+    except ValueError:
+        return None
+
+
+def decode_paint_states(code: str) -> set[int]:
+    """Return all non-zero 1-based extruder states referenced inside a `paint_color` code."""
+    node = _decode_paint_node(code)
+    if node is None:
+        return set()
+    states: set[int] = set()
+
+    def collect(n: Any) -> None:
+        if isinstance(n, int):
+            if n > 0:
+                states.add(n)
+        else:
+            for child in n[2]:
+                collect(child)
+
+    collect(node)
+    return states
+
+
+def _encode_paint_node(node: Any, out: list[int]) -> None:
+    if isinstance(node, int):
+        if node < 3:
+            out.append(node << 2)
+        else:
+            out.append(0xC)
+            rem = node - 3
+            while rem >= 15:
+                out.append(0xF)
+                rem -= 15
+            out.append(rem)
+        return
+    sides, special, children = node
+    out.append((special << 2) | sides)
+    for child in reversed(children):
+        _encode_paint_node(child, out)
+
+
+def remap_paint_code(code: str, slot_map: dict[int, int]) -> str | None:
+    """Remap every non-zero paint state via `slot_map`, re-encoding back to a Bambu `paint_color` string."""
+    node = _decode_paint_node(code)
+    if node is None:
+        return None
+
+    def remap(n: Any) -> Any:
+        if isinstance(n, int):
+            return 0 if n == 0 else slot_map.get(n, 1)
+        return (n[0], n[1], [remap(c) for c in n[2]])
+
+    remapped = remap(node)
+    if isinstance(remapped, int) and remapped == 0:
+        return None
+    nibbles: list[int] = []
+    _encode_paint_node(remapped, nibbles)
+    return "".join(HEX_DIGITS[n] for n in reversed(nibbles))
+
+
+def _parse_model_settings(data: bytes | None) -> dict[str, dict[str, Any]]:
+    settings: dict[str, dict[str, Any]] = {}
     if not data:
         return settings
+
+    def extruder_of(node: ET.Element) -> int | None:
+        for child in node:
+            if _local(child.tag) == "metadata" and child.attrib.get("key") == "extruder":
+                try:
+                    val = int(child.attrib.get("value", "0"))
+                    return val if val > 0 else None
+                except ValueError:
+                    return None
+        return None
+
     doc = ET.fromstring(data)
     for obj in doc.iter():
         if _local(obj.tag) != "object":
@@ -109,20 +234,21 @@ def _parse_model_settings(data: bytes | None) -> dict[str, dict[str, str]]:
         oid = obj.attrib.get("id")
         if not oid:
             continue
-        parts: dict[str, str] = {}
+        parts: dict[str, dict[str, Any]] = {}
         for child in obj:
             if _local(child.tag) == "part":
                 pid = child.attrib.get("id")
-                subtype = child.attrib.get("subtype")
-                if pid and subtype:
-                    parts[pid] = subtype
-        settings[oid] = parts
+                if pid:
+                    parts[pid] = {"subtype": child.attrib.get("subtype"), "extruder": extruder_of(child)}
+        settings[oid] = {"extruder": extruder_of(obj), "parts": parts}
     return settings
 
 
-def _extract_3mf_mesh(mesh_el: ET.Element) -> tuple[np.ndarray, np.ndarray]:
+def _extract_3mf_mesh(mesh_el: ET.Element) -> tuple[np.ndarray, np.ndarray, list[str | None] | None]:
     verts_list: list[list[float]] = []
     tris_list: list[list[int]] = []
+    paint_list: list[str | None] = []
+    has_paint = False
     for child in mesh_el:
         name = _local(child.tag)
         if name == "vertices":
@@ -133,12 +259,25 @@ def _extract_3mf_mesh(mesh_el: ET.Element) -> tuple[np.ndarray, np.ndarray]:
             for t in child:
                 if _local(t.tag) == "triangle":
                     tris_list.append([int(t.attrib["v1"]), int(t.attrib["v2"]), int(t.attrib["v3"])])
+                    code = t.attrib.get("paint_color")
+                    if code is None:
+                        code = next(
+                            (val for k, val in t.attrib.items() if k.endswith("mmu_segmentation")),
+                            None,
+                        )
+                    if code:
+                        has_paint = True
+                    paint_list.append(code if code else None)
     if not verts_list or not tris_list:
-        return np.empty((0, 3), dtype=np.float64), np.empty((0, 3), dtype=np.int64)
+        return np.empty((0, 3), dtype=np.float64), np.empty((0, 3), dtype=np.int64), None
     verts = np.asarray(verts_list, dtype=np.float64)
     faces = np.asarray(tris_list, dtype=np.int64)
     valid = np.all((faces >= 0) & (faces < len(verts)), axis=1)
-    return verts, faces[valid]
+    valid_faces = faces[valid]
+    if not has_paint:
+        return verts, valid_faces, None
+    valid_paint = [p for p, ok in zip(paint_list, valid) if ok]
+    return verts, valid_faces, valid_paint
 
 
 def _parse_3mf_part(data: bytes) -> dict[str, Any]:
@@ -188,8 +327,11 @@ def _parse_3mf_part(data: bytes) -> dict[str, Any]:
     return {"unit": unit, "objects": objects, "build": build}
 
 
-def _load_3mf(path: Path) -> list[trimesh.Trimesh]:
-    """Load printable 3MF build items, resolving Production Extension `p:path` and skipping non-printed parts."""
+def load_3mf_scene(path: Path) -> tuple[list[trimesh.Trimesh], list[ThreeMfSubmesh], list[int]]:
+    """
+    Load printable 3MF build items, resolving Production Extension `p:path` and skipping non-printed parts.
+    Returns `(build_item_meshes, per_extruder_submeshes, sorted_used_extruders)`.
+    """
     with zipfile.ZipFile(path) as zf:
         entries = {_norm_entry(name): name for name in zf.namelist()}
 
@@ -209,7 +351,7 @@ def _load_3mf(path: Path) -> list[trimesh.Trimesh]:
                     break
 
         part_cache: dict[str, dict[str, Any]] = {}
-        mesh_cache: dict[tuple[str, str], tuple[np.ndarray, np.ndarray]] = {}
+        mesh_cache: dict[tuple[str, str], tuple[np.ndarray, np.ndarray, list[str | None] | None]] = {}
 
         def get_part(entry_path: str) -> dict[str, Any]:
             key = _norm_entry(entry_path)
@@ -231,14 +373,17 @@ def _load_3mf(path: Path) -> list[trimesh.Trimesh]:
         copies = 0
         tri_total = 0
         out_parts: list[trimesh.Trimesh] = []
+        submeshes: list[ThreeMfSubmesh] = []
+        used_extruders: set[int] = set()
 
         def visit(
             entry_path: str,
             oid: str,
             transform: np.ndarray,
-            obj_settings: dict[str, str] | None,
+            obj_settings: dict[str, Any] | None,
             part_id: str | None,
             depth: int,
+            item_idx: int,
             acc: list[trimesh.Trimesh],
         ) -> None:
             nonlocal visits, copies, tri_total
@@ -250,9 +395,16 @@ def _load_3mf(path: Path) -> list[trimesh.Trimesh]:
             if obj is None or depth > MAX_3MF_DEPTH or obj["type"] in NOT_PRINTED_TYPES:
                 return
             effective_part_id = part_id if part_id is not None else (oid if obj["mesh_el"] is not None else "")
-            subtype = obj_settings.get(effective_part_id) if obj_settings else None
+            part_info = obj_settings["parts"].get(effective_part_id) if obj_settings else None
+            subtype = part_info.get("subtype") if part_info else None
             if subtype and subtype != "normal_part":
                 return
+
+            extruder = (
+                (part_info.get("extruder") if part_info else None)
+                or (obj_settings.get("extruder") if obj_settings else None)
+                or 1
+            )
 
             mesh_el = obj["mesh_el"]
             if mesh_el is not None:
@@ -261,7 +413,7 @@ def _load_3mf(path: Path) -> list[trimesh.Trimesh]:
                 if cached is None:
                     cached = _extract_3mf_mesh(mesh_el)
                     mesh_cache[key] = cached
-                verts, faces = cached
+                verts, faces, paint_colors = cached
                 copies += 1
                 tri_total += len(faces)
                 if copies > MAX_3MF_COPIES or tri_total > MAX_3MF_TRIANGLES:
@@ -270,6 +422,30 @@ def _load_3mf(path: Path) -> list[trimesh.Trimesh]:
                     world_verts = verts @ transform[:3, :3].T + transform[:3, 3]
                     world_faces = faces[:, [0, 2, 1]] if np.linalg.det(transform[:3, :3]) < 0 else faces
                     acc.append(trimesh.Trimesh(vertices=world_verts, faces=world_faces, process=True))
+                    submeshes.append(
+                        ThreeMfSubmesh(
+                            vertices=world_verts,
+                            faces=world_faces,
+                            extruder=extruder,
+                            paint_colors=paint_colors,
+                            item_index=item_idx,
+                        )
+                    )
+                    if paint_colors is None:
+                        used_extruders.add(extruder)
+                    else:
+                        has_unpainted = False
+                        for code in paint_colors:
+                            if code is None:
+                                has_unpainted = True
+                            else:
+                                states = decode_paint_states(code)
+                                if not states:
+                                    has_unpainted = True
+                                else:
+                                    used_extruders.update(states)
+                        if has_unpainted:
+                            used_extruders.add(extruder)
 
             for comp_oid, comp_path, comp_tf in obj["components"]:
                 visit(
@@ -279,18 +455,125 @@ def _load_3mf(path: Path) -> list[trimesh.Trimesh]:
                     obj_settings,
                     part_id if part_id is not None else comp_oid,
                     depth + 1,
+                    item_idx,
                     acc,
                 )
 
-        for oid, item_tf in root_part["build"]:
+        for item_idx, (oid, item_tf) in enumerate(root_part["build"]):
             item_meshes: list[trimesh.Trimesh] = []
-            visit(root_path, oid, unit_matrix @ item_tf, settings.get(oid), None, 0, item_meshes)
+            visit(root_path, oid, unit_matrix @ item_tf, settings.get(oid), None, 0, item_idx, item_meshes)
             if len(item_meshes) == 1:
                 out_parts.append(item_meshes[0])
             elif len(item_meshes) > 1:
                 out_parts.append(trimesh.util.concatenate(item_meshes))
 
-        return [m for m in out_parts if isinstance(m, trimesh.Trimesh) and len(m.faces) >= 4]
+        valid_parts = [m for m in out_parts if isinstance(m, trimesh.Trimesh) and len(m.faces) >= 4]
+        return valid_parts, submeshes, sorted(used_extruders)
+
+
+def _load_3mf(path: Path) -> list[trimesh.Trimesh]:
+    parts, _, _ = load_3mf_scene(path)
+    return parts
+
+
+def export_multicolor_3mf(
+    submeshes: list[ThreeMfSubmesh],
+    rotation_deg: list[float] | None,
+    scale: float,
+    slot_map: dict[int, int],
+    out_path: Path,
+) -> None:
+    """
+    Transform all printable submeshes together, rest on Z = 0, remap extruders & `paint_color` tightly
+    to `1..K`, and emit a clean Bambu-compatible `.3mf` without inherited `project_settings.config`.
+    """
+    if not submeshes:
+        raise ValueError("No printable submeshes")
+    rot_mat = np.eye(3, dtype=np.float64)
+    if rotation_deg:
+        rx, ry, rz = (np.radians(float(a)) for a in rotation_deg)
+        rot_mat = trimesh.transformations.euler_matrix(rx, ry, rz, "sxyz")[:3, :3]
+
+    transformed_verts: list[np.ndarray] = []
+    min_corner = np.array([np.inf, np.inf, np.inf], dtype=np.float64)
+    for sub in submeshes:
+        v = sub.vertices @ rot_mat.T
+        if scale != 1.0:
+            v = v * scale
+        transformed_verts.append(v)
+        min_corner = np.minimum(min_corner, v.min(axis=0))
+
+    obj_xml_parts: list[str] = []
+    part_settings_xml: list[str] = []
+    component_xml: list[str] = []
+
+    for idx, (sub, verts) in enumerate(zip(submeshes, transformed_verts), start=1):
+        shifted = verts - min_corner
+        mapped_ext = slot_map.get(sub.extruder, 1)
+        v_xml = "".join(f'<vertex x="{x:.6f}" y="{y:.6f}" z="{z:.6f}"/>' for x, y, z in shifted)
+        if sub.paint_colors is None:
+            t_xml = "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in sub.faces)
+        else:
+            rows: list[str] = []
+            for (a, b, c), code in zip(sub.faces, sub.paint_colors):
+                if code:
+                    mapped = remap_paint_code(code, slot_map)
+                    pc = f' paint_color="{mapped}"' if mapped else ""
+                else:
+                    pc = ""
+                rows.append(f'<triangle v1="{a}" v2="{b}" v3="{c}"{pc}/>')
+            t_xml = "".join(rows)
+        obj_xml_parts.append(
+            f'<object id="{idx}" type="model"><mesh><vertices>{v_xml}</vertices><triangles>{t_xml}</triangles></mesh></object>'
+        )
+        part_settings_xml.append(
+            f'<part id="{idx}" subtype="normal_part"><metadata key="extruder" value="{mapped_ext}"/></part>'
+        )
+        component_xml.append(f'<component objectid="{idx}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>')
+
+    if len(submeshes) == 1:
+        root_id = "1"
+        extra_obj = ""
+        first_ext = slot_map.get(submeshes[0].extruder, 1)
+        settings_body = (
+            f'<object id="1"><metadata key="extruder" value="{first_ext}"/>'
+            f'<part id="1" subtype="normal_part"><metadata key="extruder" value="{first_ext}"/></part></object>'
+        )
+    else:
+        root_id = str(len(submeshes) + 1)
+        extra_obj = f'<object id="{root_id}" type="model"><components>{"".join(component_xml)}</components></object>'
+        settings_body = f'<object id="{root_id}">{"".join(part_settings_xml)}</object>'
+
+    model_xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" '
+        'xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">'
+        '<metadata name="BambuStudio:3mfVersion">1</metadata>'
+        f'<resources>{"".join(obj_xml_parts)}{extra_obj}</resources>'
+        f'<build><item objectid="{root_id}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/></build>'
+        "</model>"
+    )
+    settings_xml = f'<?xml version="1.0" encoding="UTF-8"?><config>{settings_body}</config>'
+    rels_xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Target="/3D/3dmodel.model" Id="rel-1" '
+        'Type="http://schemas.microsoft.com/3dmanufacturing/2015/02/3dmodel"/>'
+        "</Relationships>"
+    )
+    ct_xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>'
+        "</Types>"
+    )
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out_path, "w", compression=zipfile.ZIP_DEFLATED) as zout:
+        zout.writestr("[Content_Types].xml", ct_xml)
+        zout.writestr("_rels/.rels", rels_xml)
+        zout.writestr("3D/3dmodel.model", model_xml)
+        zout.writestr("Metadata/model_settings.config", settings_xml)
 
 
 def load_parts(path: Path) -> tuple[list[trimesh.Trimesh], Check]:
@@ -473,3 +756,26 @@ def check_material(material: str, supported: list[str], enclosure: bool) -> Chec
     if code in ENCLOSURE_MATERIALS and not enclosure:
         return make_check("material_vs_printer", "REJECT", f"{code} butuh ruang cetak tertutup.", material=code)
     return make_check("material_vs_printer", "PASS", f"Material {code} didukung.", material=code)
+
+
+def export_preview_glb(src: Path, out_path: Path, max_faces: int = 40_000) -> dict[str, Any]:
+    """Builds a centred, lightweight binary .glb preview mesh for catalog 3D inspection."""
+    parts, file_check = load_parts(src)
+    if file_check["status"] == "REJECT" or not parts:
+        raise ValueError(str(file_check.get("message") or "Model tidak bisa dibaca untuk preview."))
+    plate = merge(parts)
+    bounds = plate.bounds
+    center_xy = (bounds[0][:2] + bounds[1][:2]) / 2.0
+    plate.apply_translation([-float(center_xy[0]), -float(center_xy[1]), -float(bounds[0][2])])
+    if len(plate.faces) > max_faces and hasattr(plate, "simplify_quadric_decimation"):
+        try:
+            plate = plate.simplify_quadric_decimation(face_count=max_faces)
+        except Exception:
+            pass
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    plate.export(out_path, file_type="glb")
+    return {
+        "output_path": str(out_path),
+        "face_count": int(len(plate.faces)),
+        "dims_mm": [round(float(x), 3) for x in plate.extents],
+    }

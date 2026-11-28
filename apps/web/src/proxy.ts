@@ -2,12 +2,12 @@ import { getSessionCookie } from 'better-auth/cookies';
 import { type NextRequest, NextResponse } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 import { getPathname } from './i18n/navigation.ts';
-import { type AppPathname, routing } from './i18n/routing.ts';
+import { routing, type StaticPathname } from './i18n/routing.ts';
 
 const handleI18n = createMiddleware(routing);
 
 /** Pages that need an account. The page itself checks the session; this only saves a round trip. */
-const PROTECTED: AppPathname[] = ['/akun', '/admin'];
+const PROTECTED: StaticPathname[] = ['/akun', '/admin'];
 
 function protectedLocale(pathname: string): (typeof routing.locales)[number] | null {
   for (const locale of routing.locales) {

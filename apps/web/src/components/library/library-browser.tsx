@@ -1,0 +1,232 @@
+'use client';
+
+import type { CatalogSearchDocument } from '@plastix/search';
+import { LoaderCircle, Search, SlidersHorizontal, Upload } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { type FormEvent, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button.tsx';
+import { usePathname } from '@/i18n/navigation.ts';
+import { buildLibraryQueryString } from '@/lib/library-format.ts';
+import type { CategoryNode, LibraryListResult, LibraryQuery } from '@/lib/server/library.ts';
+import { LibraryCard } from './library-card.tsx';
+import { countActiveFilters, LibraryFilters } from './library-filters.tsx';
+import { LibrarySort } from './library-sort.tsx';
+
+export interface LibraryBrowserProps {
+  initialResult: LibraryListResult;
+  initialQuery: LibraryQuery;
+  categories: CategoryNode[];
+}
+
+export function LibraryBrowser({ initialResult, initialQuery, categories }: LibraryBrowserProps) {
+  const t = useTranslations('library');
+  const pathname = usePathname();
+  const [query, setQuery] = useState<LibraryQuery>(initialQuery);
+  const [searchInput, setSearchInput] = useState(initialQuery.q ?? '');
+  const [items, setItems] = useState<CatalogSearchDocument[]>(initialResult.items);
+  const [total, setTotal] = useState(initialResult.total);
+  const [hasMore, setHasMore] = useState(initialResult.hasMore);
+  const [facets, setFacets] = useState(initialResult.facets);
+  const [provisional, setProvisional] = useState(initialResult.provisional);
+  const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const mobileDialog = useRef<HTMLDialogElement>(null);
+
+  function syncUrl(next: LibraryQuery) {
+    if (typeof window === 'undefined') return;
+    const qs = buildLibraryQueryString(next);
+    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    window.history.replaceState(null, '', nextUrl);
+  }
+
+  async function runQuery(next: LibraryQuery, append: boolean) {
+    if (append) setLoadingMore(true);
+    else setLoading(true);
+    syncUrl(next);
+    try {
+      const qs = buildLibraryQueryString(next);
+      const res = await fetch(`/api/library${qs ? `?${qs}` : ''}`);
+      if (!res.ok) return;
+      const data = (await res.json()) as LibraryListResult;
+      setItems((prev) => (append ? [...prev, ...data.items] : data.items));
+      setTotal(data.total);
+      setHasMore(data.hasMore);
+      setFacets(data.facets);
+      setProvisional(data.provisional);
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  }
+
+  function applyPatch(patch: Partial<LibraryQuery>) {
+    const next: LibraryQuery = {
+      ...query,
+      ...patch,
+      halaman: 1,
+    };
+    if (next.q && next.urut === 'populer' && patch.q !== undefined) {
+      next.urut = 'relevansi';
+    } else if (!next.q && next.urut === 'relevansi') {
+      next.urut = 'populer';
+    }
+    setQuery(next);
+    void runQuery(next, false);
+  }
+
+  function handleSearchSubmit(e: FormEvent) {
+    e.preventDefault();
+    applyPatch({ q: searchInput.trim() || undefined });
+  }
+
+  function handleResetFilters() {
+    setSearchInput('');
+    const next: LibraryQuery = { urut: 'populer', halaman: 1, batas: query.batas };
+    setQuery(next);
+    void runQuery(next, false);
+  }
+
+  function handleLoadMore() {
+    const next: LibraryQuery = { ...query, halaman: query.halaman + 1 };
+    setQuery(next);
+    void runQuery(next, true);
+  }
+
+  const filterCount = countActiveFilters(query);
+
+  return (
+    <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-8 sm:px-10">
+      <div className="flex flex-col gap-4 border-line border-b pb-6 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h1 className="display text-[32px] leading-tight text-ink sm:text-[40px]">{t('title')}</h1>
+          <p className="mt-1.5 max-w-[60ch] text-[15px] text-ink-soft">{t('lede')}</p>
+        </div>
+
+        <search>
+          <form onSubmit={handleSearchSubmit} className="flex w-full gap-2 lg:max-w-md">
+            <label className="relative flex-1">
+              <span className="sr-only">{t('searchLabel')}</span>
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-soft"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder={t('searchPlaceholder')}
+                className="sq-control h-10 w-full border border-line bg-raised pr-3 pl-9 text-[14px] text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+              />
+            </label>
+            <Button type="submit" variant="primary" size="md">
+              {t('searchAction')}
+            </Button>
+          </form>
+        </search>
+      </div>
+
+      <div className="grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside
+          aria-label={t('filters')}
+          data-squircle={20}
+          className="sq-tile hidden h-fit border border-line bg-raised p-4 lg:sticky lg:top-20 lg:block"
+        >
+          <LibraryFilters
+            query={query}
+            categories={categories}
+            facets={facets}
+            onChange={applyPatch}
+            onReset={handleResetFilters}
+          />
+        </aside>
+
+        <div className="flex min-w-0 flex-col gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => mobileDialog.current?.showModal()}
+                className="sq-control inline-flex h-10 cursor-pointer items-center gap-2 border border-line bg-raised px-3 text-[13.5px] font-medium text-ink lg:hidden"
+              >
+                <SlidersHorizontal className="size-4" aria-hidden="true" />
+                {t('filterToggle', { count: filterCount })}
+              </button>
+              <p className="font-mono text-[12.5px] text-ink-soft">{t('count', { total })}</p>
+            </div>
+
+            <LibrarySort
+              value={query.urut}
+              hasQuery={Boolean(query.q?.trim())}
+              onChange={(urut) => applyPatch({ urut })}
+            />
+          </div>
+
+          {loading ? (
+            <div className="flex items-center justify-center border border-line bg-raised py-20 text-ink-soft">
+              <LoaderCircle className="mr-2 size-5 animate-spin" aria-hidden="true" />
+              <span className="font-mono text-[13px]">{t('loadingMore')}</span>
+            </div>
+          ) : items.length === 0 ? (
+            <div
+              data-squircle={20}
+              className="sq-tile flex flex-col items-center justify-center gap-3 border border-line bg-raised px-6 py-16 text-center"
+            >
+              <h2 className="display text-[22px] text-ink">{t('emptyTitle')}</h2>
+              <p className="max-w-[44ch] text-[14.5px] text-ink-soft">{t('emptyBody')}</p>
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+                <Button href="/unggah" variant="primary" size="md">
+                  <Upload className="size-4" aria-hidden="true" />
+                  {t('emptyUploadCta')}
+                </Button>
+                {(filterCount > 0 || query.q) && (
+                  <Button type="button" variant="secondary" size="md" onClick={handleResetFilters}>
+                    {t('clearFilters')}
+                  </Button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {items.map((item) => (
+                  <LibraryCard key={item.id} item={item} provisional={provisional} />
+                ))}
+              </div>
+
+              {hasMore && (
+                <div className="flex justify-center pt-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="md"
+                    disabled={loadingMore}
+                    loading={loadingMore}
+                    onClick={handleLoadMore}
+                  >
+                    {loadingMore ? t('loadingMore') : t('loadMore')}
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      <dialog
+        ref={mobileDialog}
+        aria-label={t('filters')}
+        data-pathname={pathname}
+        className="m-0 mt-auto max-h-[85vh] w-full max-w-none overflow-y-auto border-line border-t bg-raised p-5 text-ink backdrop:bg-ink/40"
+      >
+        <LibraryFilters
+          query={query}
+          categories={categories}
+          facets={facets}
+          onChange={applyPatch}
+          onReset={handleResetFilters}
+          onCloseMobile={() => mobileDialog.current?.close()}
+        />
+      </dialog>
+    </div>
+  );
+}
