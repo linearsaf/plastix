@@ -38,6 +38,7 @@ export const CHECK_CODES = [
   'unit_suspect',
   'detail_vs_nozzle',
   'material_vs_printer',
+  'multicolor_slots',
 ] as const;
 
 /** Which message of `workspace.checks.codes.<code>` a check reads as. */
@@ -46,6 +47,7 @@ export function checkVariant(check: QuoteCheck): string {
   if (check.code === 'dimensions_vs_printer' && check.status === 'WARN') {
     return check.details.needs_scale === true ? 'scale' : 'reorient';
   }
+  if (check.code === 'multicolor_slots') return 'tooMany';
   if (check.code === 'unit_suspect') {
     const suggested = check.details.suggested_scales;
     return Array.isArray(suggested) && suggested.some((s) => typeof s === 'number' && s < 1)

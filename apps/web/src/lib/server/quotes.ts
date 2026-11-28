@@ -190,8 +190,7 @@ async function readPricing(db: Database, job: SliceJob, url: string): Promise<Pr
   const primaryId = query.data.filamentId ?? filamentIds[0];
   const filament = await pickFilament(db, material.id, primaryId);
   if (primaryId && !filament) return null;
-  const resolvedIds =
-    filamentIds.length > 0 ? filamentIds : filament ? [filament.id] : [];
+  const resolvedIds = filamentIds.length > 0 ? filamentIds : filament ? [filament.id] : [];
   return { filamentId: filament?.id, filamentIds: resolvedIds, quantity: query.data.quantity };
 }
 

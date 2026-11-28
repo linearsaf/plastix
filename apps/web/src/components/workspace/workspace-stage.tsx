@@ -209,7 +209,11 @@ export function WorkspaceStage({
         onDismissError={intake.dismissError}
         filament={resolved?.multi ? undefined : resolved?.demoFilaments[0]}
         slotFilaments={resolved?.multi ? resolved.demoFilaments : undefined}
-        extraNotes={resolved?.multi && selected.source?.painted ? [t('settings.painted')] : undefined}
+        extraNotes={
+          selected.source?.painted
+            ? [resolved?.multi ? t('settings.amsSlicing') : t('settings.painted')]
+            : undefined
+        }
         slotChips={false}
         renderDock={
           catalog

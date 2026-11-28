@@ -449,19 +449,21 @@ describe('UploadWorkspace', () => {
     api.readQuote.mockResolvedValue({ state: 'done', result: result({ priceIdr: 41_000 }) });
 
     // Multi-colour note on stage and two slot swatch triggers (slot 1: Hijau, slot 2: Merah).
-    expect(
-      screen.getByText(
-        /File ini memakai beberapa warna; harga & slicing sementara dihitung dengan satu warna utama/,
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText('Slicing & harga memakai AMS multi-warna per slot.')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Warna slot 2: Merah' }));
     const slot2Dialog = screen.getByRole('dialog', { name: 'Warna · Slot 2' });
     await user.click(within(slot2Dialog).getByRole('radio', { name: 'Hijau' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('button', { name: 'Warna slot 2: Hijau' })).toBeTruthy();
-    expect(api.readQuote).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(api.readQuote).toHaveBeenLastCalledWith(
+        JOB_A,
+        { filamentId: undefined, filamentIds: ['f-hijau', 'f-hijau'], quantity: 1 },
+        expect.anything(),
+      ),
+    );
 
-    // Primary slot (slot 1) re-prices via readQuote without slicing again.
+    // Primary slot (slot 1) sets both filamentId and filamentIds and updates URL &o=.
     await user.click(screen.getByRole('button', { name: 'Warna slot 1: Hijau' }));
     const slot1Dialog = screen.getByRole('dialog', { name: 'Warna · Slot 1' });
     await user.click(within(slot1Dialog).getByRole('radio', { name: 'Merah' }));
@@ -469,11 +471,27 @@ describe('UploadWorkspace', () => {
     await waitFor(() =>
       expect(api.readQuote).toHaveBeenLastCalledWith(
         JOB_A,
-        { filamentId: 'f-merah', quantity: 1 },
+        { filamentId: 'f-merah', filamentIds: ['f-merah', 'f-hijau'], quantity: 1 },
         expect.anything(),
       ),
     );
+    await waitFor(() => expect(window.location.search).toBe(`?q=${JOB_A}&o=f-merah~f-hijau:1`));
     expect(api.requestQuote).toHaveBeenCalledTimes(1);
+  });
+
+  it('displays per-slot filament weights for AMS multi-colour results', async () => {
+    const user = userEvent.setup();
+    await startQuote(user);
+    act(() =>
+      lastStream()?.handlers.onDone(
+        result({
+          weightG: 26.62,
+          slotCount: 2,
+          slotWeightsG: [16.47, 10.15],
+        }),
+      ),
+    );
+    expect(await findInResults('Slot 1: 16,5 g · Slot 2: 10,2 g')).toBeTruthy();
   });
 
   it('gives a model that needs review its reason and "kami tinjau", without a price', async () => {
@@ -618,6 +636,29 @@ describe('UploadWorkspace', () => {
     expect(screen.getByRole('radio', { name: 'PETG' })).toHaveAttribute('aria-checked', 'true');
     await user.click(screen.getByRole('button', { name: 'Warna: Bening' }));
     expect(screen.getByRole('radio', { name: 'Bening' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('restores all multi-slot AMS colours and quantity after a reload from ?o=id1~id2:qty', async () => {
+    window.history.replaceState(null, '', `/unggah?q=${JOB_A}&o=f-merah~f-hijau:2`);
+    api.readQuote.mockResolvedValue({
+      state: 'done',
+      result: result({ priceIdr: 84_000, slotCount: 2, slotWeightsG: [16.5, 10.2] }),
+      request: {
+        materialCode: 'PLA',
+        presetCode: 'standar',
+        scaleFactorBp: 10_000,
+        rotationDeg: null,
+      },
+    });
+    renderWorkspace();
+
+    expect(await findInResults('Rp 84.000')).toBeTruthy();
+    expect(api.readQuote).toHaveBeenCalledWith(
+      JOB_A,
+      { filamentId: 'f-merah', filamentIds: ['f-merah', 'f-hijau'], quantity: 2 },
+      expect.anything(),
+    );
+    expect(window.location.search).toBe(`?q=${JOB_A}&o=f-merah~f-hijau:2`);
   });
 
   it('lets "Coba lagi" read a restored job again when reading it failed', async () => {

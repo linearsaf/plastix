@@ -155,6 +155,14 @@ export function ResultPanel({ item, reading = false, onRetry, onReupload, onPick
   );
   const time = result?.printTimeSeconds != null ? hoursMinutes(result.printTimeSeconds) : undefined;
   const price = result?.priceIdr !== undefined && !(quote?.state === 'done' && quote.repricing);
+  const slotBreakdown =
+    result?.slotWeightsG && result.slotWeightsG.length > 1
+      ? result.slotWeightsG
+          .map((w, i) =>
+            t('amsSlotWeight', { slot: i + 1, weight: format.number(w, { maximumFractionDigits: 1 }) }),
+          )
+          .join(' · ')
+      : undefined;
   const announcement =
     result && result.priceIdr !== undefined && result.weightG !== null && time
       ? t('priced', {
@@ -217,6 +225,11 @@ export function ResultPanel({ item, reading = false, onRetry, onReupload, onPick
           {price && item && item.quantity > 1 && (
             <span className="block font-mono text-[12px] font-semibold text-ink">
               {t('priceFor', { quantity: item.quantity })}
+            </span>
+          )}
+          {slotBreakdown && (
+            <span className="block font-mono text-[12px] font-semibold text-ink">
+              {t('amsWeights', { breakdown: slotBreakdown })}
             </span>
           )}
           {view.note}

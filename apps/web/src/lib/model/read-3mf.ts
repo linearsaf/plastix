@@ -73,6 +73,8 @@ export interface Read3mfOptions {
 export const MAX_PAINT_TRIANGLES = 5_000_000;
 /** An archive entry that claims more than this when inflated is skipped unread. */
 export const MAX_ENTRY_BYTES = 512 * 1024 * 1024;
+/** Cumulative inflated byte cap across all filtered entries in a single 3MF archive. */
+export const MAX_ARCHIVE_BYTES = 512 * 1024 * 1024;
 /** Meshes the build may place through components (each copy of a mesh counts). */
 const MAX_MESH_COPIES = 10_000;
 /** Objects the walk may visit in all, meshes or not: bounds component fan-out. */
@@ -84,6 +86,17 @@ const MAX_TRIANGLES = 20_000_000;
 export function wanted3mfEntry(file: { name: string; originalSize: number }): boolean {
   if (!(file.originalSize <= MAX_ENTRY_BYTES)) return false;
   return /\.(model|rels)$/i.test(file.name) || /^Metadata\/[^/]+\.config$/i.test(file.name);
+}
+
+/** Tracks cumulative uncompressed size across entries so zip bombs cannot stack under MAX_ENTRY_BYTES. */
+export function create3mfEntryFilter(maxArchiveBytes = MAX_ARCHIVE_BYTES) {
+  let totalBytes = 0;
+  return (file: { name: string; originalSize: number }): boolean => {
+    if (!wanted3mfEntry(file)) return false;
+    if (totalBytes + file.originalSize > maxArchiveBytes) return false;
+    totalBytes += file.originalSize;
+    return true;
+  };
 }
 
 const PRODUCTION_NS = 'http://schemas.microsoft.com/3dmanufacturing/production/2015/06';
@@ -332,7 +345,7 @@ function paintVolumes({ positions, paint, extruder }: PlacedMesh, whole: boolean
 
 export function read3mf(data: ArrayBuffer, options: Read3mfOptions = {}): ThreeMfContents {
   // Thumbnails, textures and slicing caches are never decompressed.
-  const zip = unzipSync(new Uint8Array(data), { filter: wanted3mfEntry });
+  const zip = unzipSync(new Uint8Array(data), { filter: create3mfEntryFilter() });
   const entries = new Map(Object.entries(zip).map(([name, bytes]) => [name.toLowerCase(), bytes]));
   const decoder = new TextDecoder();
   const text = (path: string) => {
