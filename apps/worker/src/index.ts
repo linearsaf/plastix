@@ -1,10 +1,12 @@
 import { catalogItems, createDb } from '@plastix/db';
-import { connectionFromUrl, QUEUE_SLICE, type SliceJobData } from '@plastix/queue';
+import { createMailer } from '@plastix/mail';
+import { connectionFromUrl, QUEUE_MAINTENANCE, QUEUE_SLICE, type SliceJobData } from '@plastix/queue';
 import { createMeiliClient, syncCatalogItem } from '@plastix/search';
 import { createStorage } from '@plastix/storage';
-import { Worker } from 'bullmq';
+import { Queue, Worker } from 'bullmq';
 import { and, eq } from 'drizzle-orm';
 import { loadWorkerEnv, type WorkerEnv } from './env.ts';
+import { expireUnpaidOrders } from './orders/expire-orders.ts';
 import { processSlice, type SliceOutcome } from './slice/processor.ts';
 import { createJobsDirFromEnv, createSlicerTransport } from './slicer/create-transport.ts';
 
@@ -52,14 +54,47 @@ export function startWorker(env: WorkerEnv) {
     console.log(`[worker] ${job.id} ${outcome.status}${outcome.cacheHit ? ' (cache)' : ''}`),
   );
 
+  const mailer = env.mail ? createMailer(env.mail) : null;
+  const maintenanceQueue = new Queue(QUEUE_MAINTENANCE, {
+    connection: connectionFromUrl(env.valkey.VALKEY_URL),
+  });
+  void maintenanceQueue
+    .upsertJobScheduler(
+      'expire-unpaid-orders',
+      { pattern: '*/5 * * * *', tz: 'Asia/Jakarta' },
+      { name: 'expire-unpaid-orders', data: {} },
+    )
+    .catch((err) => {
+      console.warn('[worker] maintenance scheduler failed:', err instanceof Error ? err.message : err);
+    });
+
+  const maintenanceWorker = new Worker(
+    QUEUE_MAINTENANCE,
+    async (job) => {
+      if (job.name === 'expire-unpaid-orders') {
+        return expireUnpaidOrders(db, { appUrl: env.app.APP_URL, mailer });
+      }
+      return null;
+    },
+    {
+      connection: connectionFromUrl(env.valkey.VALKEY_URL),
+      concurrency: 1,
+    },
+  );
+  maintenanceWorker.on('failed', (job, err) =>
+    console.error(`[worker] maintenance ${job?.name} failed:`, err.message),
+  );
+
   let stopping = false;
   const stop = async () => {
     if (stopping) return;
     stopping = true;
     await worker.close();
+    await maintenanceWorker.close();
+    await maintenanceQueue.close();
     await closeDb();
   };
-  return { worker, stop };
+  return { worker, maintenanceWorker, maintenanceQueue, stop };
 }
 
 if (import.meta.main) {
@@ -75,5 +110,5 @@ if (import.meta.main) {
       );
     });
   }
-  console.log('[worker] listening on queue', QUEUE_SLICE);
+  console.log('[worker] listening on queues', QUEUE_SLICE, QUEUE_MAINTENANCE);
 }

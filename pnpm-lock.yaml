@@ -327,12 +327,18 @@ importers:
 
   apps/worker:
     dependencies:
+      '@plastix/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@plastix/db':
         specifier: workspace:*
         version: link:../../packages/db
       '@plastix/env':
         specifier: workspace:*
         version: link:../../packages/env
+      '@plastix/mail':
+        specifier: workspace:*
+        version: link:../../packages/mail
       '@plastix/queue':
         specifier: workspace:*
         version: link:../../packages/queue

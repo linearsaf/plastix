@@ -8,8 +8,10 @@
     "start": "node --env-file-if-exists=../../.env src/index.ts"
   },
   "dependencies": {
+    "@plastix/core": "workspace:*",
     "@plastix/db": "workspace:*",
     "@plastix/env": "workspace:*",
+    "@plastix/mail": "workspace:*",
     "@plastix/queue": "workspace:*",
     "@plastix/search": "workspace:*",
     "@plastix/storage": "workspace:*",
