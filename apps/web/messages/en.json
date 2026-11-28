@@ -157,5 +157,93 @@
     "title": "Plastix — 3D printing service with prices from real slicing",
     "description": "Upload an STL, 3MF or OBJ and see your model on a Bambu Lab P1S plate. Prices come from real slicing, printed in Indonesia, shipped with J&T.",
     "ogLocale": "en_US"
+  },
+  "auth": {
+    "common": {
+      "email": "Email",
+      "password": "Password",
+      "name": "Name",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "showPasswordWarning": "Your password will be visible on screen.",
+      "passwordHint": "At least 10 characters.",
+      "or": "or",
+      "google": "Continue with Google",
+      "required": "required"
+    },
+    "errors": {
+      "invalidCredentials": "Email or password does not match.",
+      "emailTaken": "We cannot create an account with this email. If it is yours, sign in or reset its password.",
+      "passwordShort": "Passwords need at least 10 characters.",
+      "tokenExpired": "This link has expired or has already been used.",
+      "rateLimited": "Too many attempts. Wait a moment, then try again.",
+      "currentPasswordWrong": "Your current password is wrong.",
+      "googleFailed": "Signing in with Google failed. Try again or use email.",
+      "generic": "Something went wrong. Try again."
+    },
+    "signIn": {
+      "title": "Sign in",
+      "lede": "Sign in to check out and see your orders. Files and cart you already made come with you.",
+      "submit": "Sign in",
+      "forgot": "Forgot password?",
+      "noAccount": "No account yet?",
+      "signUp": "Sign up"
+    },
+    "signUp": {
+      "title": "Sign up",
+      "lede": "Create an account to check out. Files and cart you already made come with you.",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "doneTitle": "Check your email",
+      "doneBody": "We sent a verification link to {email}. You are signed in; verification is needed before checkout.",
+      "continue": "Continue"
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "lede": "Enter your account email. We will send a link to reset your password.",
+      "submit": "Send link",
+      "doneTitle": "Check your email",
+      "doneBody": "If {email} has an account, a reset link is on its way. The link is valid for 1 hour.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "Reset password",
+      "lede": "Choose a new password for your account.",
+      "newPassword": "New password",
+      "submit": "Save password",
+      "doneTitle": "Password updated",
+      "doneBody": "Sign in with your new password.",
+      "signIn": "Sign in",
+      "expiredTitle": "Link expired",
+      "requestNew": "Request a new link"
+    },
+    "verify": {
+      "title": "Verify email",
+      "pending": "We sent a verification link to {email}. Open it to be able to check out.",
+      "resend": "Resend link",
+      "resent": "A new link is on its way to {email}.",
+      "expiredTitle": "Verification link expired",
+      "expiredBody": "That link no longer works. Request a new one below.",
+      "signInFirst": "Sign in first to request a new verification link.",
+      "doneTitle": "Email verified",
+      "doneBody": "Thank you. You can check out now.",
+      "continue": "Continue"
+    }
+  },
+  "account": {
+    "title": "Account",
+    "lede": "Your profile, security and email status.",
+    "profile": "Profile",
+    "verified": "Verified",
+    "unverified": "Not verified",
+    "saveName": "Save name",
+    "saved": "Saved.",
+    "security": "Security",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "changePassword": "Change password",
+    "passwordChanged": "Password changed. Other devices were signed out.",
+    "signOut": "Sign out"
   }
 }

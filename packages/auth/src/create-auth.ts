@@ -5,6 +5,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { admin, anonymous } from 'better-auth/plugins';
 import { type AuthEmailKind, authEmail, localeFromUrl } from './emails.ts';
 import { mergeAnonymousData } from './merge-anonymous.ts';
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from './policy.ts';
 import { ac, roles } from './roles.ts';
 
 export interface CreateAuthOptions {
@@ -21,7 +22,7 @@ export interface CreateAuthOptions {
   plugins?: BetterAuthPlugin[];
 }
 
-export const MIN_PASSWORD_LENGTH = 10;
+export { MIN_PASSWORD_LENGTH } from './policy.ts';
 
 export function createAuth(options: CreateAuthOptions) {
   const { db, mailer } = options;
@@ -42,7 +43,7 @@ export function createAuth(options: CreateAuthOptions) {
     emailAndPassword: {
       enabled: true,
       minPasswordLength: MIN_PASSWORD_LENGTH,
-      maxPasswordLength: 128,
+      maxPasswordLength: MAX_PASSWORD_LENGTH,
       sendResetPassword: async ({ user: u, url }) => mail('reset', u.email, u.name, url),
     },
     emailVerification: {
