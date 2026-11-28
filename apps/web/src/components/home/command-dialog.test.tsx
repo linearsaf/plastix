@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '../../../messages/en.json';
 import id from '../../../messages/id.json';
 import { SiteHeader } from './site-header.tsx';
@@ -22,6 +22,10 @@ function renderHeader(locale: 'id' | 'en' = 'id') {
 const dialog = () => screen.getByRole('dialog', { name: /cari|search/i });
 
 describe('command dialog', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('opens with Ctrl K, filters case-insensitively and closes on Esc, returning focus', async () => {
     const user = userEvent.setup();
     renderHeader();
@@ -107,5 +111,43 @@ describe('command dialog', () => {
     expect(
       within(switcher).getByRole('link', { name: 'Bahasa Indonesia' }).getAttribute('aria-current'),
     ).toBe('true');
+  });
+
+  it('fetches live catalog suggestions from /api/library/suggest', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (String(input).startsWith('/api/library/suggest')) {
+        return new Response(
+          JSON.stringify({
+            hits: [
+              {
+                id: 'cat-1',
+                slug: 'stand-hp-meja-p1s',
+                title: 'Stand HP Meja P1S',
+                titleEn: 'Desk Phone Stand P1S',
+                categoryNames: ['Gadget & Elektronik'],
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({ itemCount: 0 }), { status: 200 });
+    });
+
+    const user = userEvent.setup();
+    renderHeader();
+    await user.keyboard('{Control>}k{/Control}');
+    await user.keyboard('stand');
+
+    await waitFor(() =>
+      expect(within(dialog()).getByRole('option', { name: 'Stand HP Meja P1S' })).toBeTruthy(),
+    );
+    expect(within(dialog()).getByRole('option', { name: 'Stand HP Meja P1S' }).getAttribute('href')).toBe(
+      '/library/stand-hp-meja-p1s',
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/library/suggest?q=stand',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
   });
 });

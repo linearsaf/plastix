@@ -1,14 +1,51 @@
+import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { PlaceholderPage } from '@/components/shell/placeholder-page.tsx';
+import { LibraryBrowser } from '@/components/library/library-browser.tsx';
+import { getDb } from '@/lib/auth/server.ts';
 import { type PageProps, pageLocale } from '@/lib/page-params.ts';
+import {
+  getCachedCategoriesTree,
+  listCategoriesTree,
+  parseLibraryParams,
+  queryLibrary,
+} from '@/lib/server/library.ts';
+import { getMeiliClient } from '@/lib/server/search.ts';
 
-export async function generateMetadata({ params }: PageProps) {
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: 'placeholder' });
-  return { title: `${t('library.title')} · Plastix` };
+  const t = await getTranslations({ locale, namespace: 'library' });
+  return {
+    title: `${t('title')} · Plastix`,
+    description: t('lede'),
+    alternates: {
+      languages: {
+        id: '/library',
+        en: '/en/library',
+      },
+    },
+  };
 }
 
-export default async function Page({ params }: PageProps) {
+export default async function Page({
+  params,
+  searchParams,
+}: PageProps & {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await pageLocale(params);
-  return <PlaceholderPage page="library" />;
+  const resolvedSearch = await searchParams;
+  const query = parseLibraryParams(resolvedSearch);
+  const db = getDb();
+  const [categories, initialResult] = await Promise.all([
+    getCachedCategoriesTree().catch(() => listCategoriesTree(db)),
+    queryLibrary(db, getMeiliClient(), query),
+  ]);
+
+  return (
+    <main id="main">
+      <LibraryBrowser initialResult={initialResult} initialQuery={query} categories={categories} />
+    </main>
+  );
 }

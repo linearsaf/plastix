@@ -1,0 +1,110 @@
+'use client';
+
+import type { CatalogSearchDocument } from '@plastix/search';
+import { Box, Clock } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { Link } from '@/i18n/navigation.ts';
+import { catalogMediaUrl, formatIdr, splitDuration } from '@/lib/library-format.ts';
+
+export interface LibraryCardProps {
+  item: CatalogSearchDocument;
+  provisional?: boolean;
+}
+
+export function LibraryCard({ item, provisional = false }: LibraryCardProps) {
+  const t = useTranslations('library');
+  const locale = useLocale();
+  const title = locale === 'en' && item.titleEn ? item.titleEn : item.title;
+  const { hours, minutes } = splitDuration(item.minPrintTimeSec);
+  const primaryCat =
+    locale === 'en' ? (item.categoryNames[1] ?? item.categoryNames[0]) : item.categoryNames[0];
+
+  return (
+    <Link
+      href={{ pathname: '/library/[slug]', params: { slug: item.slug } }}
+      data-squircle={20}
+      className="sq-tile group flex flex-col overflow-hidden border border-line bg-raised transition-[border-color,transform,box-shadow] duration-(--duration-fast) ease-out hover:-translate-y-0.5 hover:border-line-strong hover:shadow-card"
+    >
+      <div className="relative aspect-[4/3] w-full overflow-hidden border-line border-b bg-paper">
+        {item.thumbnailKey ? (
+          // biome-ignore lint/performance/noImgElement: served from authenticated local/S3 proxy endpoint
+          <img
+            src={catalogMediaUrl(item.thumbnailKey)}
+            alt={title}
+            loading="lazy"
+            className="size-full object-cover transition-transform duration-(--duration-base) ease-out group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div className="relative flex size-full flex-col items-center justify-center gap-2 bg-glacier/15 p-4 text-ink-soft">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-3 left-3 size-2.5 border-current border-t border-l opacity-35"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-3 right-3 size-2.5 border-current border-t border-r opacity-35"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-3 left-3 size-2.5 border-current border-b border-l opacity-35"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-3 bottom-3 size-2.5 border-current border-r border-b opacity-35"
+            />
+            <Box className="size-7 text-ink-soft/75" strokeWidth={1.5} aria-hidden="true" />
+            {primaryCat && (
+              <span className="font-mono text-[11px] tracking-[0.06em] text-ink-soft uppercase">
+                {primaryCat}
+              </span>
+            )}
+          </div>
+        )}
+
+        <span className="sq-badge absolute top-2.5 left-2.5 border border-line bg-raised/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-ink">
+          {item.sizeClass}
+        </span>
+
+        {provisional && (
+          <span className="sq-badge absolute top-2.5 right-2.5 border border-line bg-raised/90 px-2 py-0.5 font-mono text-[10.5px] text-ink-soft">
+            {t('provisionalBadge')}
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <div className="flex flex-col gap-1">
+          {primaryCat && (
+            <span className="truncate font-mono text-[11px] tracking-[0.06em] text-ink-soft uppercase">
+              {primaryCat}
+            </span>
+          )}
+          <h2 className="line-clamp-2 text-[16px] leading-snug font-semibold text-ink group-hover:text-racing">
+            {title}
+          </h2>
+        </div>
+
+        <div className="mt-auto flex flex-wrap items-center gap-1.5">
+          {item.recommendedMaterials.map((mat) => (
+            <span
+              key={mat}
+              className="border border-line bg-paper px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink-soft"
+            >
+              {mat}
+            </span>
+          ))}
+        </div>
+
+        <div className="flex items-baseline justify-between gap-2 border-line border-t pt-3">
+          <span className="font-mono text-[14px] font-bold text-ink">
+            {t('fromPrice', { price: formatIdr(item.minPriceIdr) })}
+          </span>
+          <span className="inline-flex items-center gap-1 font-mono text-[12px] text-ink-soft">
+            <Clock className="size-3.5" aria-hidden="true" />
+            {t('printTime', { hours, minutes })}
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}

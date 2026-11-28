@@ -27,7 +27,7 @@ export interface CommandDialogProps {
   account?: Account | null;
 }
 
-type Group = 'navigation' | 'categories' | 'actions';
+type Group = 'catalog' | 'navigation' | 'categories' | 'actions';
 
 /**
  * One row of the palette. A source adds rows to a group; M7 adds a `catalog` source fed by
@@ -52,6 +52,7 @@ export function CommandDialog({ open, onOpenChange, account = null }: CommandDia
   const t = useTranslations('home.command');
   const header = useTranslations('home.header');
   const categories = useTranslations('categories');
+  const library = useTranslations('library');
   const locale = useLocale();
   const pathname = usePathname();
   const params = useParams<{ slug?: string }>();
@@ -66,6 +67,7 @@ export function CommandDialog({ open, onOpenChange, account = null }: CommandDia
   const uid = useId();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
+  const [catalogHits, setCatalogHits] = useState<CommandItem[]>([]);
 
   const items = useMemo<CommandItem[]>(() => {
     const other = locale === 'id' ? 'en' : 'id';
@@ -106,11 +108,52 @@ export function CommandDialog({ open, onOpenChange, account = null }: CommandDia
     return [...pages, ...cats, ...actions];
   }, [header, categories, t, account, locale, currentHref]);
   const needle = query.trim().toLocaleLowerCase();
-  const matches = needle
+
+  useEffect(() => {
+    if (!open || needle.length < 2 || typeof fetch !== 'function') {
+      setCatalogHits([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      void fetch(`/api/library/suggest?q=${encodeURIComponent(needle)}`, { signal: controller.signal })
+        .then(async (res) => {
+          if (!res.ok) return;
+          const data = (await res.json()) as {
+            hits?: Array<{
+              id: string;
+              slug: string;
+              title: string;
+              titleEn: string | null;
+              categoryNames: string[];
+            }>;
+          };
+          if (controller.signal.aborted) return;
+          const rows: CommandItem[] = (data.hits ?? []).map((hit) => ({
+            id: `catalog-${hit.id}`,
+            label: locale === 'en' && hit.titleEn ? hit.titleEn : hit.title,
+            group: 'catalog',
+            keywords: [hit.title, ...(hit.titleEn ? [hit.titleEn] : []), ...hit.categoryNames],
+            href: { pathname: '/library/[slug]', params: { slug: hit.slug } },
+          }));
+          setCatalogHits(rows);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setCatalogHits([]);
+        });
+    }, 150);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, needle, locale]);
+
+  const staticMatches = needle
     ? items.filter((item) =>
         [item.label, ...(item.keywords ?? [])].some((text) => text.toLocaleLowerCase().includes(needle)),
       )
     : items;
+  const matches = [...catalogHits, ...staticMatches];
   const current = Math.min(active, Math.max(0, matches.length - 1));
 
   useEffect(() => {
@@ -154,7 +197,7 @@ export function CommandDialog({ open, onOpenChange, account = null }: CommandDia
     if (event.target === event.currentTarget) onOpenChange(false);
   }
 
-  const groups = (['navigation', 'categories', 'actions'] as const).map((group) => ({
+  const groups = (['catalog', 'navigation', 'categories', 'actions'] as const).map((group) => ({
     group,
     rows: matches.filter((item) => item.group === group),
   }));
@@ -205,7 +248,7 @@ export function CommandDialog({ open, onOpenChange, account = null }: CommandDia
                   aria-hidden="true"
                   className="px-3 pt-2.5 pb-1.5 font-mono text-[11px] tracking-[0.08em] text-ink-soft uppercase"
                 >
-                  {t(group)}
+                  {group === 'catalog' ? library('suggestGroup') : t(group)}
                 </p>
                 {rows.map((item) => {
                   const selected = highlighted?.id === item.id;
@@ -264,9 +307,20 @@ export function CommandDialog({ open, onOpenChange, account = null }: CommandDia
           )}
         </div>
         {matches.length === 0 && (
-          <p role="status" className="px-4 py-8 text-center text-[14px] text-ink-soft">
-            {t('empty', { query: query.trim() })}
-          </p>
+          <div className="px-4 py-8 text-center">
+            <p role="status" className="text-[14px] text-ink-soft">
+              {t('empty', { query: query.trim() })}
+            </p>
+            {query.trim().length >= 2 && (
+              <Link
+                href={{ pathname: '/library', query: { q: query.trim() } }}
+                onClick={() => onOpenChange(false)}
+                className="mt-3 inline-block font-mono text-[12.5px] font-semibold text-racing hover:underline"
+              >
+                {library('searchInLibrary', { query: query.trim() })}
+              </Link>
+            )}
+          </div>
         )}
       </div>
 
