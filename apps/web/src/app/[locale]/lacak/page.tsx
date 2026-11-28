@@ -31,8 +31,8 @@ export default async function TrackOrdersPage({ params }: PageProps) {
 
       {!signedInCustomer ? (
         <section
-          data-squircle={20}
-          className="sq-card flex flex-col items-start gap-4 border border-line bg-raised p-6 sm:p-8"
+          data-squircle={28}
+          className="sq-panel flex flex-col items-start gap-4 border border-line bg-raised p-6 shadow-card sm:p-8"
         >
           <Package className="size-7 text-glacier-ink" aria-hidden="true" />
           <div className="flex flex-col gap-1">
@@ -45,8 +45,8 @@ export default async function TrackOrdersPage({ params }: PageProps) {
         </section>
       ) : orders.length === 0 ? (
         <section
-          data-squircle={20}
-          className="sq-card flex flex-col items-start gap-4 border border-line bg-raised p-6 sm:p-8"
+          data-squircle={28}
+          className="sq-panel flex flex-col items-start gap-4 border border-line bg-raised p-6 shadow-card sm:p-8"
         >
           <Package className="size-7 text-glacier-ink" aria-hidden="true" />
           <div className="flex flex-col gap-1">
@@ -67,8 +67,8 @@ export default async function TrackOrdersPage({ params }: PageProps) {
           {orders.map((order) => (
             <li
               key={order.id}
-              data-squircle={20}
-              className="sq-card flex flex-col gap-4 border border-line bg-raised p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+              data-squircle={28}
+              className="sq-panel flex flex-col gap-4 border border-line bg-raised p-5 shadow-card sm:flex-row sm:items-center sm:justify-between sm:p-6"
             >
               <div className="flex min-w-0 flex-col gap-1.5">
                 <div className="flex flex-wrap items-center gap-2.5">

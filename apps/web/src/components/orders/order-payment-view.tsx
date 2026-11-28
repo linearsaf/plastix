@@ -173,12 +173,12 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
       {/* Status banners & Duitku payment box */}
       {isAwaitingPayment ? (
         <section
-          data-squircle={20}
-          className="sq-card grid gap-6 border border-glacier-deep bg-glacier p-5 sm:p-6 lg:grid-cols-[auto_1fr]"
+          data-squircle={28}
+          className="sq-panel surface-glacier grid gap-6 p-5 shadow-card sm:p-6 lg:grid-cols-[auto_1fr]"
         >
           {qrData && (
-            <div className="flex flex-col items-center gap-2">
-              <div data-squircle={16} className="sq-card border border-line-strong bg-raised p-4 shadow-pop">
+            <div className="flex flex-col items-center gap-2.5">
+              <div data-squircle={16} className="sq-group border border-ink/10 bg-raised p-4 shadow-pop">
                 <svg
                   data-testid="payment-qr-svg"
                   viewBox={`0 0 ${qrData.size + 2} ${qrData.size + 2}`}
@@ -190,17 +190,21 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
                   <path d={qrData.path} transform="translate(1, 1)" className="fill-ink" />
                 </svg>
               </div>
-              <p className="max-w-56 text-center text-[12.5px] text-glacier-ink">{t('payment.qrisHint')}</p>
+              <p className="max-w-56 text-center text-[12.5px] font-medium text-glacier-ink">
+                {t('payment.qrisHint')}
+              </p>
             </div>
           )}
 
           <div className="flex min-w-0 flex-col justify-between gap-4">
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-[19px] font-bold text-ink">{t('payment.title')}</h2>
+                <h2 className="font-stretch-[110%] text-[19px] font-extrabold tracking-[-0.01em] text-ink">
+                  {t('payment.title')}
+                </h2>
                 <div
                   data-squircle={10}
-                  className="sq-badge flex items-center gap-2 border border-line bg-raised px-3 py-1.5 font-mono text-[13px] font-bold text-ink"
+                  className="sq-mark flex items-center gap-2 border border-ink/10 bg-raised/85 px-3 py-1.5 font-mono text-[13px] font-bold text-ink tabular"
                 >
                   <Clock className="size-4 text-glacier-ink" aria-hidden="true" />
                   <span>
@@ -214,11 +218,11 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
               {order.payment?.vaNumber && (
                 <div
                   data-squircle={14}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-line bg-raised px-4 py-3"
+                  className="sq-tile flex flex-wrap items-center justify-between gap-3 border border-ink/10 bg-raised/85 px-4 py-3"
                 >
                   <div className="flex flex-col">
                     <span className="text-[12px] font-medium text-ink-soft">{t('payment.vaLabel')}</span>
-                    <span className="font-mono text-[20px] font-bold tracking-wider text-ink">
+                    <span className="font-mono text-[20px] font-bold tracking-wider text-ink tabular">
                       {order.payment.vaNumber}
                     </span>
                   </div>
@@ -247,6 +251,7 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
                 <Button
                   type="button"
                   variant="secondary"
+                  tone="glacier"
                   size="md"
                   loading={checking}
                   onClick={() => void refreshOrder()}
@@ -261,7 +266,7 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
                     target="_blank"
                     rel="noreferrer"
                     data-squircle={12}
-                    className="sq-control inline-flex h-10 items-center gap-2 border border-transparent bg-racing px-4 text-[14px] font-semibold text-raised hover:bg-racing-hover"
+                    className="sq-control gloss sweep inline-flex h-10 items-center gap-2 border border-transparent bg-racing px-4 text-[14px] font-semibold text-raised shadow-cta-red hover:bg-racing-hover"
                   >
                     <span>{t('payment.openDuitku')}</span>
                     <ExternalLink className="size-4" aria-hidden="true" />
@@ -275,16 +280,16 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
         </section>
       ) : order.status === 'cancelled' ? (
         <div
-          data-squircle={16}
-          className="flex items-center gap-3 rounded-[16px] border border-fail/30 bg-fail/5 p-4 text-[14.5px] font-medium text-fail"
+          data-squircle={14}
+          className="sq-tile flex items-center gap-3 border border-fail/30 bg-fail/5 p-4 text-[14.5px] font-medium text-fail"
         >
           <XCircle className="size-5 shrink-0" aria-hidden="true" />
           <span>{t('payment.cancelledBanner')}</span>
         </div>
       ) : (
         <div
-          data-squircle={16}
-          className="flex items-center gap-3 rounded-[16px] border border-ok/30 bg-ok/5 p-4 text-[14.5px] font-medium text-ok-ink"
+          data-squircle={14}
+          className="sq-tile flex items-center gap-3 border border-ok/30 bg-ok/5 p-4 text-[14.5px] font-medium text-ok-ink"
         >
           <CheckCircle2 className="size-5 shrink-0 text-ok" aria-hidden="true" />
           <span>{t('payment.paidBanner')}</span>
@@ -294,10 +299,12 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
       {/* 8-step order progress tracker */}
       {order.status !== 'cancelled' && (
         <section
-          data-squircle={20}
-          className="sq-card flex flex-col gap-4 border border-line bg-raised p-5 sm:p-6"
+          data-squircle={28}
+          className="sq-panel flex flex-col gap-4 border border-line bg-raised p-5 shadow-card sm:p-6"
         >
-          <h2 className="text-[17px] font-bold text-ink">{t('tracker.title')}</h2>
+          <h2 className="font-stretch-[110%] text-[17px] font-extrabold tracking-[-0.01em] text-ink">
+            {t('tracker.title')}
+          </h2>
           <ol className="grid gap-2.5 sm:grid-cols-4 lg:grid-cols-8">
             {TRACKER_STEPS.map((step, index) => {
               const reached = activeStepIndex >= index;
@@ -307,18 +314,18 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
                   key={step}
                   data-squircle={12}
                   className={cx(
-                    'flex items-center gap-2 rounded-[12px] border px-3 py-2.5 text-[12.5px] font-medium',
+                    'sq-control flex items-center gap-2 border px-3 py-2.5 text-[12.5px] font-medium',
                     current
-                      ? 'border-ink bg-glacier-top font-bold text-ink'
+                      ? 'border-glacier-deep bg-glacier/25 font-bold text-ink'
                       : reached
-                        ? 'border-ok/30 bg-ok/5 text-ok-ink'
+                        ? 'border-ok/30 bg-ok/10 text-ok-ink'
                         : 'border-line bg-paper text-ink-muted',
                   )}
                 >
                   <span
                     className={cx(
                       'size-2 shrink-0 rounded-full',
-                      current ? 'bg-ink' : reached ? 'bg-ok' : 'bg-line-strong',
+                      current ? 'bg-glacier-ink' : reached ? 'bg-ok' : 'bg-line-strong',
                     )}
                     aria-hidden="true"
                   />
@@ -333,12 +340,14 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
       {/* Items + Shipping */}
       <div className="grid gap-6 lg:grid-cols-[1fr_24rem] lg:items-start">
         <section
-          data-squircle={20}
-          className="sq-card flex flex-col gap-4 border border-line bg-raised p-5 sm:p-6"
+          data-squircle={28}
+          className="sq-panel flex flex-col gap-4 border border-line bg-raised p-5 shadow-card sm:p-6"
         >
           <div className="flex items-center gap-2.5">
             <Package className="size-5 text-glacier-ink" aria-hidden="true" />
-            <h2 className="text-[17px] font-bold text-ink">{t('items.title')}</h2>
+            <h2 className="font-stretch-[110%] text-[17px] font-extrabold tracking-[-0.01em] text-ink">
+              {t('items.title')}
+            </h2>
           </div>
 
           <ul className="divide-y divide-line">
@@ -357,7 +366,7 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
                       : ''}
                   </p>
                 </div>
-                <span className="shrink-0 font-mono text-[14px] font-bold text-ink">
+                <span className="shrink-0 font-mono text-[14px] font-bold text-ink tabular whitespace-nowrap [word-spacing:-0.3em]">
                   Rp {formatIdr(item.lockedLineTotalIdr)}
                 </span>
               </li>
@@ -367,31 +376,37 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
           <dl className="flex flex-col gap-1.5 border-t border-line pt-3 text-[14px]">
             <div className="flex justify-between text-ink-soft">
               <dt>{t('items.subtotal')}</dt>
-              <dd className="font-mono text-ink">Rp {formatIdr(order.subtotalIdr)}</dd>
+              <dd className="font-mono text-ink tabular [word-spacing:-0.3em]">
+                Rp {formatIdr(order.subtotalIdr)}
+              </dd>
             </div>
             <div className="flex justify-between text-ink-soft">
               <dt>{t('items.shipping')}</dt>
-              <dd className="font-mono text-ink">Rp {formatIdr(order.shippingCostIdr)}</dd>
+              <dd className="font-mono text-ink tabular [word-spacing:-0.3em]">
+                Rp {formatIdr(order.shippingCostIdr)}
+              </dd>
             </div>
             <div className="mt-1 flex justify-between border-t border-line pt-2 text-[16px] font-bold text-ink">
               <dt>{t('items.total')}</dt>
-              <dd className="font-mono">Rp {formatIdr(order.totalIdr)}</dd>
+              <dd className="font-mono tabular [word-spacing:-0.3em]">Rp {formatIdr(order.totalIdr)}</dd>
             </div>
           </dl>
         </section>
 
         <section
-          data-squircle={20}
-          className="sq-card flex flex-col gap-3 border border-line bg-raised p-5 sm:p-6"
+          data-squircle={28}
+          className="sq-panel flex flex-col gap-3 border border-line bg-raised p-5 shadow-card sm:p-6"
         >
           <div className="flex items-center gap-2.5">
             <Truck className="size-5 text-glacier-ink" aria-hidden="true" />
-            <h2 className="text-[17px] font-bold text-ink">{t('shipping.title')}</h2>
+            <h2 className="font-stretch-[110%] text-[17px] font-extrabold tracking-[-0.01em] text-ink">
+              {t('shipping.title')}
+            </h2>
           </div>
 
           <div className="text-[14px] text-ink">
             <p className="font-semibold">{addr.recipientName}</p>
-            <p className="font-mono text-[12.5px] text-ink-soft">{addr.phone}</p>
+            <p className="font-mono text-[12.5px] text-ink-soft tabular">{addr.phone}</p>
             <p className="mt-1 text-ink-soft">
               {addr.street}, {addr.districtName}, {addr.cityName}, {addr.provinceName} {addr.postalCode ?? ''}
             </p>
@@ -405,13 +420,13 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
                   service: order.shipment.serviceCode ?? '-',
                 })}
               </p>
-              <p className="font-mono text-[12px]">
+              <p className="font-mono text-[12px] tabular">
                 {t('shipping.weights', {
                   actual: order.shipment.weightGrams,
                   volumetric: order.shipment.volumetricWeightGrams,
                 })}
               </p>
-              <div className="mt-2 rounded-[10px] border border-line bg-paper px-3 py-2">
+              <div data-squircle={12} className="sq-control mt-2 border border-line bg-paper px-3 py-2">
                 <span className="block text-[11.5px] font-medium text-ink-soft">{t('shipping.awb')}</span>
                 <span className="font-mono text-[14px] font-bold text-ink">
                   {order.shipment.awbNumber ?? t('shipping.awbPending')}
