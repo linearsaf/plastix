@@ -1,0 +1,154 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { NextIntlClientProvider } from 'next-intl';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import id from '../../../messages/id.json';
+import type { CatalogProductDetail } from '../../lib/server/library.ts';
+import { ProductDetail } from './product-detail.tsx';
+
+const authMock = vi.hoisted(() => ({ ensureAnonymousSession: vi.fn(async () => undefined) }));
+vi.mock('@/lib/auth/client.ts', () => authMock);
+
+const PRODUCT: CatalogProductDetail = {
+  id: '00000000-0000-4000-8000-000000000010',
+  slug: 'kotak-organizer-ccby',
+  title: 'Kotak Organizer Modular',
+  titleEn: 'Modular Organizer Box',
+  description: 'Kotak serbaguna untuk meja kerja.',
+  descriptionEn: null,
+  photos: ['catalog/test/kotak.png'],
+  previewStorageKey: null,
+  dimensionsMm: [90, 90, 45],
+  sizeClass: 'M',
+  isScalable: false,
+  minScalePct: 100,
+  maxScalePct: 100,
+  needsSupport: false,
+  assemblyType: 'MULTI_PART',
+  purpose: 'FUNCTIONAL',
+  designSource: 'COMMUNITY',
+  licenseType: 'CC_BY',
+  attribution: {
+    creator: 'Raka Maker',
+    title: 'Modular Box V2',
+    license: 'CC BY 4.0',
+    sourceUrl: 'https://example.com/modular-box',
+    modified: true,
+  },
+  categories: [
+    { name: 'Organizer & Penyimpanan', nameEn: 'Organizers & Storage', slug: 'organizer-penyimpanan' },
+  ],
+  tags: ['kotak', 'meja'],
+  estimatedShipDate: '2026-12-03',
+  provisional: true,
+  pricingParams: {
+    wasteFactor: 0.05,
+    machineRatePerHour: 12_000,
+    postProcessPerUnit: 2_000,
+    setupPerLine: 3_000,
+    paymentFeeReservePct: 0.02,
+    minLinePrice: 15_000,
+    roundingStepIdr: 500,
+  },
+  combinations: [
+    {
+      materialCode: 'PLA',
+      materialName: 'PLA',
+      supportsMultiColor: true,
+      presetCode: 'standar',
+      presetName: 'Standar',
+      layerHeightMm: 0.2,
+      infillPercent: 15,
+      weightG: 30,
+      slotCount: 1,
+      slotWeightsG: [30],
+      printTimeSeconds: 3600,
+      cheapestPriceIdr: 25_000,
+      timeCorrectionFactor: 1,
+      filaments: [
+        {
+          id: '00000000-0000-4000-8000-000000000101',
+          slug: 'pla-hijau',
+          colorName: 'Hijau',
+          colorHex: '#2f855a',
+          finish: 'matte',
+          translucent: false,
+          pricePerKgIdr: 180_000,
+        },
+        {
+          id: '00000000-0000-4000-8000-000000000102',
+          slug: 'pla-merah-silk',
+          colorName: 'Merah Silk',
+          colorHex: '#e11d48',
+          finish: 'silk',
+          translucent: false,
+          pricePerKgIdr: 320_000,
+        },
+      ],
+    },
+    {
+      materialCode: 'PLA',
+      materialName: 'PLA',
+      supportsMultiColor: true,
+      presetCode: 'detail',
+      presetName: 'Detail',
+      layerHeightMm: 0.12,
+      infillPercent: 15,
+      weightG: 32,
+      slotCount: 1,
+      slotWeightsG: [32],
+      printTimeSeconds: 7200,
+      cheapestPriceIdr: 38_500,
+      timeCorrectionFactor: 1,
+      filaments: [
+        {
+          id: '00000000-0000-4000-8000-000000000101',
+          slug: 'pla-hijau',
+          colorName: 'Hijau',
+          colorHex: '#2f855a',
+          finish: 'matte',
+          translucent: false,
+          pricePerKgIdr: 180_000,
+        },
+      ],
+    },
+  ],
+};
+
+describe('ProductDetail', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    authMock.ensureAnonymousSession.mockClear();
+  });
+
+  it('recalculates price immediately across presets, displays CC BY attribution & non-food-safe note, and adds to cart', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ items: [], itemCount: 1, subtotalIdr: 38_500, provisional: true }), {
+        status: 201,
+      }),
+    );
+
+    render(
+      <NextIntlClientProvider locale="id" messages={id}>
+        <ProductDetail product={PRODUCT} />
+      </NextIntlClientProvider>,
+    );
+
+    expect(screen.getByText('Kotak Organizer Modular')).toBeTruthy();
+    expect(screen.getByText('Raka Maker')).toBeTruthy();
+    expect(screen.getByText('Produk cetak FDM tidak diklaim food-safe.')).toBeTruthy();
+
+    const priceBefore = screen.getByTestId('product-price').textContent;
+    await user.click(screen.getByRole('button', { name: /Detail/i }));
+    const priceAfter = screen.getByTestId('product-price').textContent;
+    expect(priceAfter).not.toBe(priceBefore);
+
+    await user.click(screen.getByRole('button', { name: 'Tambah ke keranjang' }));
+    await waitFor(() => expect(screen.getByText('Ditambahkan ke keranjang.')).toBeTruthy());
+
+    expect(authMock.ensureAnonymousSession).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledWith('/api/cart', expect.objectContaining({ method: 'POST' }));
+    expect(screen.getByRole('link', { name: 'Lihat keranjang' }).getAttribute('href')).toBe('/keranjang');
+  });
+});
