@@ -4,9 +4,7 @@ import { LogOut } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
-import { getPathname } from '@/i18n/navigation.ts';
-import { authClient } from '@/lib/auth/client.ts';
-import { hardNavigate } from '@/lib/hard-navigate.ts';
+import { signOutAndGoHome } from '@/lib/auth/sign-out.ts';
 
 export function SignOutButton({ className }: { className?: string }) {
   const t = useTranslations('account');
@@ -20,8 +18,7 @@ export function SignOutButton({ className }: { className?: string }) {
       {...(className && { className })}
       onClick={async () => {
         setBusy(true);
-        await authClient.signOut();
-        hardNavigate(getPathname({ locale, href: '/' }));
+        await signOutAndGoHome(locale);
       }}
     >
       <LogOut aria-hidden="true" strokeWidth={1.75} />

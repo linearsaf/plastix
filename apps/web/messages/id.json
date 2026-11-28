@@ -14,7 +14,14 @@
       "language": "Bahasa",
       "languageId": "Bahasa Indonesia",
       "languageEn": "English",
-      "how": "Cara kerja"
+      "how": "Cara kerja",
+      "account": "Akun",
+      "accountMenu": "Menu akun",
+      "accountMenuFor": "Menu akun: {name}",
+      "admin": "Admin",
+      "signOut": "Keluar",
+      "upload": "Unggah file",
+      "skip": "Lewati ke konten"
     },
     "hero": {
       "title": "Taruh modelmu di <hl>pelat P1S.</hl>",
@@ -136,7 +143,11 @@
       "categories": "Kategori library",
       "empty": "Tidak ada hasil untuk “{query}”. Coba kata lain.",
       "hint": "↑ ↓ memilih · Enter membuka · Esc menutup",
-      "close": "Tutup"
+      "close": "Tutup",
+      "actions": "Aksi",
+      "cart": "Keranjang",
+      "policies": "Kebijakan toko",
+      "switchLanguage": "Switch to English"
     }
   },
   "categories": {
@@ -245,5 +256,60 @@
     "changePassword": "Ganti kata sandi",
     "passwordChanged": "Kata sandi diganti. Sesi di perangkat lain sudah dikeluarkan.",
     "signOut": "Keluar"
+  },
+  "footer": {
+    "label": "Tautan situs",
+    "policies": "Kebijakan toko",
+    "how": "Cara kerja",
+    "track": "Lacak pesanan",
+    "tagline": "Jasa cetak 3D FDM di Bambu Lab P1S. Harga dari hasil slicing nyata.",
+    "copyright": "© {year} Plastix"
+  },
+  "placeholder": {
+    "back": "Kembali ke beranda",
+    "upload": {
+      "title": "Unggah file",
+      "body": "Workspace upload sedang dibangun: unggah STL, 3MF, atau OBJ dan lihat harga dari hasil slicing nyata."
+    },
+    "library": {
+      "title": "Library",
+      "body": "Koleksi model siap cetak sedang disiapkan, lengkap dengan filter kategori dan harga pre-slice."
+    },
+    "track": {
+      "title": "Lacak pesanan",
+      "body": "Pelacakan pesanan dan resi J&T akan tersedia di sini setelah checkout aktif."
+    },
+    "cart": {
+      "title": "Keranjang",
+      "body": "Keranjang untuk item upload dan library sedang dibangun."
+    },
+    "policies": {
+      "title": "Kebijakan toko",
+      "body": "Kebijakan toleransi dimensi, cetak ulang dan refund, barang yang ditolak, dan privasi file sedang disusun."
+    },
+    "how": {
+      "title": "Cara kerja",
+      "body": "Unggah file atau pilih dari library, harga keluar dari slicing nyata, bayar, lalu kami cetak dan kirim lewat J&T."
+    }
+  },
+  "admin": {
+    "title": "Admin",
+    "lede": "Kerangka panel internal. Bagian di bawah dibangun di M9 dan hanya tampil sesuai peranmu.",
+    "role": "Peran",
+    "roles": {
+      "owner": "Owner",
+      "operator": "Operator",
+      "curator": "Kurator",
+      "customer": "Pelanggan"
+    },
+    "soon": "Menyusul",
+    "sections": {
+      "orders": "Pesanan",
+      "production": "Antrean produksi",
+      "review": "Review manual",
+      "catalog": "Katalog & lisensi",
+      "pricing": "Harga & operasional",
+      "reports": "Laporan"
+    }
   }
 }

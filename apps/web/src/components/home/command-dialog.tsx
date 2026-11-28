@@ -1,7 +1,7 @@
 'use client';
 
 import { CornerDownLeft, Search } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   Fragment,
   type KeyboardEvent,
@@ -14,20 +14,33 @@ import {
 } from 'react';
 import { Kbd } from '@/components/ui/kbd.tsx';
 import { cellHover } from '@/components/ui/tone.ts';
-import { type AppHref, Link } from '@/i18n/navigation.ts';
+import { type AppHref, Link, usePathname } from '@/i18n/navigation.ts';
+import { isStaffRole } from '@/lib/auth/roles-client.ts';
+import { signOutAndGoHome } from '@/lib/auth/sign-out.ts';
+import type { Account } from '@/lib/auth/use-account.ts';
 import { CATEGORIES, categoryHref } from '@/lib/categories.ts';
 import { cx } from '@/lib/cx.ts';
 
 export interface CommandDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  account?: Account | null;
 }
 
-interface Item {
+type Group = 'navigation' | 'categories' | 'actions';
+
+/**
+ * One row of the palette. A source adds rows to a group; M7 adds a `catalog` source fed by
+ * Meilisearch. `keywords` are matched as well as the label (e.g. the other language's name).
+ */
+export interface CommandItem {
   id: string;
   label: string;
-  href: AppHref;
-  group: 'navigation' | 'categories';
+  group: Group;
+  keywords?: readonly string[];
+  href?: AppHref;
+  locale?: string;
+  run?: () => void;
 }
 
 /**
@@ -35,10 +48,12 @@ interface Item {
  * substring ignoring case; the highlight is virtual (`aria-activedescendant`), so typing never
  * leaves the field. Enter follows the highlighted link; Esc, the backdrop and following a link close.
  */
-export function CommandDialog({ open, onOpenChange }: CommandDialogProps) {
+export function CommandDialog({ open, onOpenChange, account = null }: CommandDialogProps) {
   const t = useTranslations('home.command');
   const header = useTranslations('home.header');
   const categories = useTranslations('categories');
+  const locale = useLocale();
+  const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -47,23 +62,50 @@ export function CommandDialog({ open, onOpenChange }: CommandDialogProps) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
 
-  const items = useMemo<Item[]>(
-    () => [
+  const items = useMemo<CommandItem[]>(() => {
+    const other = locale === 'id' ? 'en' : 'id';
+    const pages: CommandItem[] = [
+      { id: 'upload', label: header('upload'), href: '/unggah', group: 'navigation' },
       { id: 'library', label: header('library'), href: '/library', group: 'navigation' },
+      { id: 'cart', label: t('cart'), href: '/keranjang', group: 'navigation' },
       { id: 'track', label: header('track'), href: '/lacak', group: 'navigation' },
       { id: 'how', label: header('how'), href: '/cara-kerja', group: 'navigation' },
-      { id: 'signIn', label: header('signIn'), href: '/masuk', group: 'navigation' },
-      ...CATEGORIES.map(({ key }) => ({
-        id: key,
-        label: categories(key),
-        href: categoryHref(key),
-        group: 'categories' as const,
-      })),
-    ],
-    [header, categories],
-  );
+      { id: 'policies', label: t('policies'), href: '/kebijakan', group: 'navigation' },
+      account
+        ? { id: 'account', label: header('account'), href: '/akun', group: 'navigation' }
+        : { id: 'signIn', label: header('signIn'), href: '/masuk', group: 'navigation' },
+      ...(account && isStaffRole(account.role)
+        ? [{ id: 'admin', label: header('admin'), href: '/admin' as const, group: 'navigation' as const }]
+        : []),
+    ];
+    const cats: CommandItem[] = CATEGORIES.map(({ key, names }) => ({
+      id: key,
+      label: categories(key),
+      keywords: [names.id, names.en],
+      href: categoryHref(key),
+      group: 'categories',
+    }));
+    const actions: CommandItem[] = [
+      { id: 'language', label: t('switchLanguage'), href: pathname, locale: other, group: 'actions' },
+      ...(account
+        ? [
+            {
+              id: 'signOut',
+              label: header('signOut'),
+              run: () => void signOutAndGoHome(locale),
+              group: 'actions' as const,
+            },
+          ]
+        : []),
+    ];
+    return [...pages, ...cats, ...actions];
+  }, [header, categories, t, account, locale, pathname]);
   const needle = query.trim().toLocaleLowerCase();
-  const matches = needle ? items.filter((item) => item.label.toLocaleLowerCase().includes(needle)) : items;
+  const matches = needle
+    ? items.filter((item) =>
+        [item.label, ...(item.keywords ?? [])].some((text) => text.toLocaleLowerCase().includes(needle)),
+      )
+    : items;
   const current = Math.min(active, Math.max(0, matches.length - 1));
 
   useEffect(() => {
@@ -107,7 +149,7 @@ export function CommandDialog({ open, onOpenChange }: CommandDialogProps) {
     if (event.target === event.currentTarget) onOpenChange(false);
   }
 
-  const groups = (['navigation', 'categories'] as const).map((group) => ({
+  const groups = (['navigation', 'categories', 'actions'] as const).map((group) => ({
     group,
     rows: matches.filter((item) => item.group === group),
   }));
@@ -161,27 +203,49 @@ export function CommandDialog({ open, onOpenChange }: CommandDialogProps) {
                 </p>
                 {rows.map((item) => {
                   const selected = highlighted?.id === item.id;
-                  return (
-                    <Link
-                      key={item.id}
-                      id={`${uid}-${item.id}`}
-                      href={item.href}
-                      role="option"
-                      aria-selected={selected}
-                      tabIndex={-1}
-                      onClick={() => onOpenChange(false)}
-                      onMouseMove={() => setActive(matches.indexOf(item))}
-                      className={cx(
-                        'flex h-11 items-center justify-between gap-3 px-4 text-[15px]',
-                        'transition-[background-color] duration-(--duration-fast) ease-out',
-                        selected ? 'bg-forest text-paper' : cx('text-forest', cellHover.paper),
-                      )}
-                    >
+                  const rowClass = cx(
+                    'flex h-11 w-full cursor-pointer items-center justify-between gap-3 px-4 text-left text-[15px]',
+                    'transition-[background-color] duration-(--duration-fast) ease-out',
+                    selected ? 'bg-forest text-paper' : cx('text-forest', cellHover.paper),
+                  );
+                  const body = (
+                    <>
                       <span className="truncate">{item.label}</span>
                       {selected && (
                         <CornerDownLeft aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
                       )}
+                    </>
+                  );
+                  const common = {
+                    id: `${uid}-${item.id}`,
+                    role: 'option',
+                    'aria-selected': selected,
+                    tabIndex: -1,
+                    onMouseMove: () => setActive(matches.indexOf(item)),
+                    className: rowClass,
+                  } as const;
+                  return item.href !== undefined ? (
+                    <Link
+                      key={item.id}
+                      {...common}
+                      href={item.href}
+                      {...(item.locale && { locale: item.locale as 'id' | 'en' })}
+                      onClick={() => onOpenChange(false)}
+                    >
+                      {body}
                     </Link>
+                  ) : (
+                    <button
+                      key={item.id}
+                      {...common}
+                      type="button"
+                      onClick={() => {
+                        onOpenChange(false);
+                        item.run?.();
+                      }}
+                    >
+                      {body}
+                    </button>
                   );
                 })}
               </div>
