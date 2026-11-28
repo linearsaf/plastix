@@ -375,6 +375,11 @@
     "settings": {
       "label": "Pengaturan cetak",
       "material": "Material",
+      "materialColor": "Material & warna",
+      "dockButton": "Material · {material}",
+      "dockCaption": "Material & warna",
+      "changeOnPlate": "Ubah di pelat",
+      "closePicker": "Tutup pilihan material & warna",
       "color": "Warna",
       "colorName": "Warna · {name}",
       "colorDefault": "Harga dihitung dengan warna {material} termurah; pilih warna dan harganya mengikuti.",

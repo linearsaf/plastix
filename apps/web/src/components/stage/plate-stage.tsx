@@ -18,7 +18,7 @@ import {
   type ModelLoading,
   megabytes,
 } from '@/lib/model-state.ts';
-import { PlateFallback } from './plate-fallback.tsx';
+import { PlateFallback, SAMPLE_SIZE_MM } from './plate-fallback.tsx';
 import { SlotChips } from './slot-chips.tsx';
 import { StageFrame, type StageMode } from './stage-frame.tsx';
 
@@ -87,6 +87,8 @@ export interface PlateStageProps {
   filament?: DemoFilament | undefined;
   /** The AMS slot chips dock (default on); off where colour is picked elsewhere. */
   slotChips?: boolean;
+  /** Optional custom dock rendered bottom-right on the plate when `slotChips` is false. */
+  renderDock?: ((stageMode: StageMode, onOpenChange: (open: boolean) => void) => ReactNode) | undefined;
   /** The six markers' states, when real checks are known (the upload workspace). */
   checks?: Record<Check, CheckState> | undefined;
   /** The second label line, instead of "Contoh · …" / "Pratinjau lokal · …". */
@@ -114,6 +116,7 @@ export function PlateStage({
   onDismissError,
   filament,
   slotChips = true,
+  renderDock,
   checks,
   fileLabel,
   defaultStageMode = 'light',
@@ -182,11 +185,11 @@ export function PlateStage({
   const shown = model ? { name: model.name, sizeMm: model.sizeMm } : undefined;
   const plateLabel = shown
     ? t('modelAlt', {
-        name: shown.name,
-        x: mm(shown.sizeMm[0]),
-        y: mm(shown.sizeMm[1]),
-        z: mm(shown.sizeMm[2]),
-      })
+      name: shown.name,
+      x: mm(shown.sizeMm[0]),
+      y: mm(shown.sizeMm[1]),
+      z: mm(shown.sizeMm[2]),
+    })
     : t('plateAlt');
   const withScene = webgl === 'available' && !sceneFailed;
   const sceneVisible = withScene && sceneShown;
@@ -196,8 +199,8 @@ export function PlateStage({
   const primary = useMemo(() => (model ? dominantSlot(model.parts) : 0), [model]);
   const notes = [
     (model?.slotCount ?? 1) > 1 &&
-      !isMulticolor(material) &&
-      t('singleColorOnly', { material: code, slot: primary + 1 }),
+    !isMulticolor(material) &&
+    t('singleColorOnly', { material: code, slot: primary + 1 }),
     model?.paintSimplified && t('paintSimplified'),
   ].filter((note): note is string => typeof note === 'string');
 
@@ -276,7 +279,7 @@ export function PlateStage({
       onStageModeChange={setStageMode}
       onChooseFile={onChooseFile}
       fileLabel={fileLabel ?? (shown ? t('local', { name: shown.name }) : t('sample'))}
-      checks={checks ?? checkStates(shown?.sizeMm)}
+      checks={checks ?? checkStates(shown?.sizeMm ?? SAMPLE_SIZE_MM)}
       notice={notice}
       action={tryMulticolor}
       dragging={dragging}
@@ -385,7 +388,7 @@ export function PlateStage({
           )}
         </div>
 
-        {slotChips && (
+        {slotChips ? (
           <SlotChips
             material={material}
             slots={slots}
@@ -394,6 +397,8 @@ export function PlateStage({
             onChange={onSlotChange}
             onOpenChange={setListOpen}
           />
+        ) : (
+          renderDock?.(stageMode, setListOpen)
         )}
       </div>
     </StageFrame>

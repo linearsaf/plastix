@@ -375,6 +375,11 @@
     "settings": {
       "label": "Print settings",
       "material": "Material",
+      "materialColor": "Material & colour",
+      "dockButton": "Material · {material}",
+      "dockCaption": "Material & colour",
+      "changeOnPlate": "Change on plate",
+      "closePicker": "Close material & colour picker",
       "color": "Colour",
       "colorName": "Colour · {name}",
       "colorDefault": "Priced with the cheapest {material} colour; pick a colour and the price follows it.",

@@ -11,9 +11,10 @@ import type { LoadedModel } from '@/lib/load-model.ts';
 import type { Axis } from '@/lib/model/orient.ts';
 import { fitsPlate, megabytes } from '@/lib/model-state.ts';
 import type { Catalog } from '@/lib/workspace/api.ts';
-import type { Item } from '@/lib/workspace/items.ts';
+import type { Item, Settings } from '@/lib/workspace/items.ts';
 import { stageChecks } from '@/lib/workspace/view.ts';
 import { Dropzone, useFileDrop } from './dropzone.tsx';
+import { MaterialColorDock } from './material-color-dock.tsx';
 import { OrientationTools } from './orientation-tools.tsx';
 import type { Intake } from './use-intake.ts';
 
@@ -49,6 +50,9 @@ export interface WorkspaceStageProps {
   catalog: Catalog | undefined;
   rights: boolean;
   onRightsChange: (checked: boolean) => void;
+  pickerOpen: boolean;
+  onPickerOpenChange: (open: boolean) => void;
+  onChange: (settings: Settings) => void;
   intake: Pick<Intake, 'waiting' | 'reading' | 'error' | 'add' | 'dismissError'>;
   /** Opens the picker; `replace` puts the file in that item's place. */
   onChoose: (replace?: string) => void;
@@ -69,6 +73,9 @@ export function WorkspaceStage({
   catalog,
   rights,
   onRightsChange,
+  pickerOpen,
+  onPickerOpenChange,
+  onChange,
   intake,
   onChoose,
   onAuto,
@@ -156,7 +163,7 @@ export function WorkspaceStage({
       <PlateStage
         material={selected.materialCode.toLowerCase() as DemoMaterial}
         slots={[]}
-        onSlotChange={() => {}}
+        onSlotChange={() => { }}
         model={preview}
         loading={intake.reading ? { name: intake.reading, progress: 0, phase: 'parse' } : undefined}
         error={intake.error}
@@ -165,6 +172,21 @@ export function WorkspaceStage({
         onDismissError={intake.dismissError}
         filament={previewFilament(catalog, selected)}
         slotChips={false}
+        renderDock={
+          catalog
+            ? (stageMode, onHoldChange) => (
+                <MaterialColorDock
+                  item={selected}
+                  catalog={catalog}
+                  stageMode={stageMode}
+                  open={pickerOpen}
+                  onOpenChange={onPickerOpenChange}
+                  onChange={onChange}
+                  onHoldChange={onHoldChange}
+                />
+              )
+            : undefined
+        }
         checks={stageChecks(selected, fitsPlate(preview.sizeMm))}
         fileLabel={selectedName}
         className={STAGE_HEIGHT}
