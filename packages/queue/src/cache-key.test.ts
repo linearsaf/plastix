@@ -60,10 +60,13 @@ describe('sliceJobData', () => {
     source: 'upload',
   };
 
-  it('accepts a valid job and rejects scale outside 10 %–400 %', () => {
+  it('accepts a valid job and rejects scale outside 1 %–10 160 % (unit factor × 10 %–400 %)', () => {
     expect(sliceJobData.parse(ok)).toEqual(ok);
-    expect(sliceJobData.safeParse({ ...ok, scaleFactorBp: 999 }).success).toBe(false);
-    expect(sliceJobData.safeParse({ ...ok, scaleFactorBp: 40_001 }).success).toBe(false);
+    // A 2 mm model saved in inches, at 400 %; a model in tenths of a millimetre, at 10 %.
+    expect(sliceJobData.safeParse({ ...ok, scaleFactorBp: 1_016_000 }).success).toBe(true);
+    expect(sliceJobData.safeParse({ ...ok, scaleFactorBp: 100 }).success).toBe(true);
+    expect(sliceJobData.safeParse({ ...ok, scaleFactorBp: 99 }).success).toBe(false);
+    expect(sliceJobData.safeParse({ ...ok, scaleFactorBp: 1_016_001 }).success).toBe(false);
     expect(sliceJobData.safeParse({ ...ok, nozzleMm: 0.5 }).success).toBe(false);
     expect(sliceJobData.safeParse({ ...ok, presetCode: 'standard' }).success).toBe(false);
   });

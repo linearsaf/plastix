@@ -14,10 +14,13 @@ import {
   useState,
 } from 'react';
 import { cx } from '@/lib/cx.ts';
+import type { DemoFilament } from '@/lib/demo-filaments.ts';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
 import type { LoadedModel } from '@/lib/load-model.ts';
 import { dominantSlot, isMulticolor, slotColor } from '@/lib/model-colors.ts';
 import {
+  type Check,
+  type CheckState,
   checkStates,
   MM_FORMAT,
   type ModelErrorInfo,
@@ -90,6 +93,14 @@ export interface PlateStageProps {
   onFile: (file: File) => void;
   onChooseFile: () => void;
   onDismissError: () => void;
+  /** One colour for the whole model (the upload workspace's chosen filament), instead of the AMS slots. */
+  filament?: DemoFilament | undefined;
+  /** The AMS slot chips on the bed (default on); off where colour is picked elsewhere. */
+  slotChips?: boolean;
+  /** The six markers' states, when real checks are known (the upload workspace). */
+  checks?: Record<Check, CheckState> | undefined;
+  /** The second label line, instead of "Contoh · …" / "Pratinjau lokal · …". */
+  fileLabel?: string | undefined;
   className?: string;
 }
 
@@ -109,6 +120,10 @@ export function PlateStage({
   onFile,
   onChooseFile,
   onDismissError,
+  filament,
+  slotChips = true,
+  checks,
+  fileLabel,
   className,
 }: PlateStageProps) {
   const t = useTranslations('home.stage');
@@ -258,8 +273,8 @@ export function PlateStage({
   return (
     <StageFrame
       onChooseFile={onChooseFile}
-      fileLabel={shown ? t('local', { name: shown.name }) : t('sample')}
-      checks={checkStates(shown?.sizeMm)}
+      fileLabel={fileLabel ?? (shown ? t('local', { name: shown.name }) : t('sample'))}
+      checks={checks ?? checkStates(shown?.sizeMm)}
       notice={notice}
       action={tryMulticolor}
       dragging={dragging}
@@ -280,7 +295,7 @@ export function PlateStage({
             loading && !sceneVisible && 'opacity-40',
           )}
         >
-          <PlateFallback filament={slotColor(material, slots, primary, primary)} model={shown} />
+          <PlateFallback filament={filament ?? slotColor(material, slots, primary, primary)} model={shown} />
         </div>
 
         {withScene && (
@@ -299,7 +314,8 @@ export function PlateStage({
                 slots={slots}
                 primary={primary}
                 model={model}
-                chipRow={chipRow}
+                filament={filament}
+                chipRow={slotChips ? chipRow : undefined}
                 chipsLive={sceneVisible}
                 holdSway={listOpen}
                 formatMm={mm}
@@ -310,14 +326,16 @@ export function PlateStage({
           </SceneBoundary>
         )}
 
-        <SlotChips
-          material={material}
-          slots={slots}
-          primary={primary}
-          onChange={onSlotChange}
-          rowRef={chipRow}
-          onOpenChange={setListOpen}
-        />
+        {slotChips && (
+          <SlotChips
+            material={material}
+            slots={slots}
+            primary={primary}
+            onChange={onSlotChange}
+            rowRef={chipRow}
+            onOpenChange={setListOpen}
+          />
+        )}
 
         {loading && (
           <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">

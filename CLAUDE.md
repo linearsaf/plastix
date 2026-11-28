@@ -17,7 +17,8 @@ Toko jasa cetak 3D (FDM) di `plastix.id`: upload file atau pilih dari library, h
 - `pnpm --filter @plastix/db db:generate | db:migrate | db:seed`: migrasi Drizzle dibuat dengan `generate` (tidak pernah `push`); script dijalankan Node langsung dengan `--env-file-if-exists=../../.env`. Seed idempoten dan tidak menimpa data yang sudah ada.
 - Sandbox slicer: `docker build -t plastix-slicer-sandbox services/slicer-sandbox` lalu `docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL plastix-slicer-sandbox pytest -q` (di Git Bash Windows awali dengan `MSYS_NO_PATHCONV=1`). Gerbang waktu: `node --env-file-if-exists=../../.env src/scripts/slice-sample.ts` di `apps/worker`. Worker: `pnpm --filter @plastix/worker start`.
 - Owner pertama: `pnpm --filter @plastix/auth create-owner -- --email … --name …` (email atur ulang kata sandi dikirim; tidak ada kata sandi yang dicetak).
-- Web: halaman privat memanggil `requireSession('/path', { verified?, staff?, permission? })` di server; `proxy.ts` hanya redirect optimistik. Path internal = path Bahasa Indonesia (`/masuk`, `/akun`); link memakai `AppHref`.
+- Web: halaman privat memanggil `requireSession('/path', { verified?, staff?, permission? })` di server; `proxy.ts` hanya redirect optimistik. Path internal = path Bahasa Indonesia (`/masuk`, `/akun`); link memakai `AppHref`. Alur upload/quote M6 berada di `/unggah` (`/api/uploads`, `/api/storage/{upload,download}`, `/api/quotes` + SSE `/events`, `ensureAnonymousSession`).
+- `pnpm e2e`: menjalankan Playwright E2E di `apps/web` (`upload-to-price.spec.ts`); butuh stack lokal aktif (`pnpm infra:up`, `db:migrate`, `db:seed`, `pnpm --filter @plastix/worker start`; memakai dev server lokal port 3000 bila sudah jalan atau menyalakan sendiri).
 - Test integrasi (Testcontainers, `*.integration.test.ts`) butuh Docker: dilewati dengan peringatan bila daemon mati, gagal bila `REQUIRE_DOCKER=1` (CI).
 
 ## Struktur

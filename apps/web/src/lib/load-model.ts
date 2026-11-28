@@ -1,38 +1,25 @@
-import { BufferGeometry, Float32BufferAttribute, type Mesh, type Object3D, Vector3 } from 'three';
-import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
-import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
 import { MAX_SLOTS } from './demo-filaments.ts';
-import { read3mf } from './read-3mf.ts';
+import { readModel } from './model/parse-client.ts';
+import { concat, ModelLoadError, type RawModel } from './model/parse-core.ts';
 
 /*
  * Reads a model the visitor dropped on the plate, entirely in the browser: nothing is uploaded.
- * The result is a triangle soup in millimetres, Z up (the slicer's convention), centred on the
- * plate origin in X/Y and resting on Z = 0, with its bounding size and enclosed volume, split into
- * parts by AMS slot: one slot for STL and OBJ, one per assigned or painted extruder for a slicer's 3MF.
+ * Reading and parsing run in the parse worker (model/parse-client.ts); this module turns the
+ * worker's triangle soups into the plate preview: millimetres, Z up (the slicer's convention),
+ * centred on the plate origin in X/Y and resting on Z = 0, with its bounding size and enclosed
+ * volume, split into parts by AMS slot: one slot for STL and OBJ, one per assigned or painted
+ * extruder for a slicer's 3MF.
  */
 
-/** 100 MB, the same limit the upload will enforce. */
-export const MAX_MODEL_BYTES = 104_857_600;
-
-export const MODEL_FORMATS = ['stl', '3mf', 'obj'] as const;
-export type ModelFormat = (typeof MODEL_FORMATS)[number];
-
-export type ModelLoadErrorCode =
-  | 'unsupported-format'
-  | 'too-large'
-  | 'parse-failed'
-  | 'empty-geometry'
-  | 'too-many-colors';
-
-export class ModelLoadError extends Error {
-  readonly code: ModelLoadErrorCode;
-
-  constructor(code: ModelLoadErrorCode, options?: { cause?: unknown }) {
-    super(`Model could not be loaded: ${code}`, options);
-    this.name = 'ModelLoadError';
-    this.code = code;
-  }
-}
+export {
+  MAX_MODEL_BYTES,
+  MODEL_FORMATS,
+  type ModelFormat,
+  ModelLoadError,
+  type ModelLoadErrorCode,
+  modelFormat,
+} from './model/parse-core.ts';
 
 /** The triangles printed from one AMS slot. */
 export interface LoadedPart {
@@ -70,61 +57,16 @@ export interface LoadModelOptions {
 
 /** Share of the progress that reading the file takes; parsing is the remainder. */
 const READ_SHARE = 0.9;
-/** Above this size parsing takes long enough that the "parsing" state should paint first. */
-const YIELD_BEFORE_PARSE_BYTES = 4 * 1024 * 1024;
-
-export function modelFormat(name: string): ModelFormat | undefined {
-  const ext = name.slice(name.lastIndexOf('.') + 1).toLowerCase();
-  return (MODEL_FORMATS as readonly string[]).includes(ext) ? (ext as ModelFormat) : undefined;
-}
 
 export async function loadModel(file: File, options: LoadModelOptions = {}): Promise<LoadedModel> {
   const { onProgress } = options;
-  const format = modelFormat(file.name);
-  if (!format) throw new ModelLoadError('unsupported-format');
-  if (file.size > MAX_MODEL_BYTES) throw new ModelLoadError('too-large');
-
-  const data = await readFile(file, format === 'obj' ? 'text' : 'buffer', (read) =>
-    onProgress?.(read * READ_SHARE, 'read'),
-  );
-  onProgress?.(READ_SHARE, 'parse');
-  if (file.size > YIELD_BEFORE_PARSE_BYTES) await nextPaint();
-
-  let parsed: Parsed;
-  try {
-    parsed = parse(format, data);
-  } catch (error) {
-    if (error instanceof ModelLoadError) throw error;
-    throw new ModelLoadError('parse-failed', { cause: error });
-  }
-
-  const model = measure(file.name, parsed);
+  const raw = await readModel(file, {
+    onProgress: (fraction, phase) =>
+      onProgress?.(phase === 'read' ? fraction * READ_SHARE : READ_SHARE, phase),
+  });
+  const model = measure(file.name, bySlot(raw));
   onProgress?.(1, 'parse');
   return model;
-}
-
-function readFile(file: File, as: 'buffer' | 'text', onRead: (fraction: number) => void) {
-  return new Promise<ArrayBuffer | string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0) onRead(event.loaded / event.total);
-    };
-    reader.onload = () => {
-      onRead(1);
-      resolve(reader.result as ArrayBuffer | string);
-    };
-    reader.onerror = () => reject(new ModelLoadError('parse-failed', { cause: reader.error }));
-    if (as === 'text') reader.readAsText(file);
-    else reader.readAsArrayBuffer(file);
-  });
-}
-
-/** Lets the browser paint once (the "parsing" state) before a long synchronous parse. */
-function nextPaint() {
-  return new Promise<void>((resolve) => {
-    if (typeof requestAnimationFrame !== 'function') return resolve();
-    requestAnimationFrame(() => setTimeout(resolve, 0));
-  });
 }
 
 /** Triangle soups per slot (slot order), before measuring. */
@@ -134,74 +76,25 @@ interface Parsed {
   paintSimplified: boolean;
 }
 
-const oneSlot = (positions: Float32Array): Parsed => ({
-  slots: [positions],
-  slotColors: [undefined],
-  paintSimplified: false,
-});
-
-function parse(format: ModelFormat, data: ArrayBuffer | string): Parsed {
-  switch (format) {
-    case 'stl': {
-      const parsed = new STLLoader().parse(data as ArrayBuffer);
-      const array = parsed.getAttribute('position')?.array;
-      parsed.dispose();
-      // The loader's own array is used as is when it holds whole triangles (no 100 MB copy).
-      return oneSlot(array instanceof Float32Array && array.length % 9 === 0 ? array : concat([array]));
-    }
-    case '3mf':
-      return bySlot(read3mf(data as ArrayBuffer));
-    case 'obj':
-      return oneSlot(meshPositions(new OBJLoader().parse(data as string)));
-  }
-}
-
 /**
- * Groups a 3MF's volumes by extruder. Slots follow the extruders in the slicer's order, so the
- * chips read 1, 2, ... as the slicer's filament list does even when extruder 1 is unused.
+ * Groups the volumes of every object by extruder. Slots follow the extruders in the slicer's order,
+ * so the chips read 1, 2, ... as the slicer's filament list does even when extruder 1 is unused.
+ * STL and OBJ arrive as one volume on extruder 1: one slot, its soup used as is.
  */
-function bySlot({ volumes, filamentColors, paintSimplified }: ReturnType<typeof read3mf>): Parsed {
+function bySlot({ objects, filamentColors, paintSimplified }: RawModel): Parsed {
+  const volumes = objects.flatMap((object) => object.volumes);
   const extruders = [...new Set(volumes.map((v) => v.extruder))].sort((a, b) => a - b);
   if (extruders.length > MAX_SLOTS) throw new ModelLoadError('too-many-colors');
-  if (extruders.length === 0) return oneSlot(new Float32Array());
+  if (extruders.length === 0)
+    return { slots: [new Float32Array()], slotColors: [undefined], paintSimplified };
   return {
-    slots: extruders.map((extruder) =>
-      concat(volumes.filter((v) => v.extruder === extruder).map((v) => v.positions)),
-    ),
+    slots: extruders.map((extruder) => {
+      const own = volumes.filter((v) => v.extruder === extruder).map((v) => v.positions);
+      return own.length === 1 ? (own[0] as Float32Array) : concat(own);
+    }),
     slotColors: extruders.map((extruder) => filamentColors[extruder - 1]),
     paintSimplified,
   };
-}
-
-/** Every mesh under `root`, in world space, as one non-indexed triangle list. */
-function meshPositions(root: Object3D): Float32Array {
-  root.updateMatrixWorld(true);
-  const parts: ArrayLike<number>[] = [];
-  root.traverse((object) => {
-    if (!(object as Mesh).isMesh) return;
-    const mesh = object as Mesh;
-    const flat = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
-    flat.applyMatrix4(mesh.matrixWorld);
-    parts.push(flat.getAttribute('position').array);
-    flat.dispose();
-    mesh.geometry.dispose();
-  });
-  return concat(parts);
-}
-
-/** Concatenated xyz arrays, each cut to whole triangles. */
-function concat(arrays: (ArrayLike<number> | undefined)[]): Float32Array {
-  const present = arrays.filter((a): a is ArrayLike<number> => a !== undefined);
-  const length = present.reduce((sum, a) => sum + a.length - (a.length % 9), 0);
-  const positions = new Float32Array(length);
-  let offset = 0;
-  for (const array of present) {
-    const take = array.length - (array.length % 9);
-    if (array instanceof Float32Array) positions.set(array.subarray(0, take), offset);
-    else for (let i = 0; i < take; i++) positions[offset + i] = array[i] as number;
-    offset += take;
-  }
-  return positions;
 }
 
 function geometryOf(positions: Float32Array): BufferGeometry {

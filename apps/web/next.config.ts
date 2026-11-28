@@ -10,7 +10,17 @@ const rootEnv = resolve(import.meta.dirname, '../../.env');
 if (existsSync(rootEnv) && process.env.CI !== 'true') process.loadEnvFile(rootEnv);
 
 const nextConfig: NextConfig = {
-  transpilePackages: ['@plastix/env', '@plastix/auth', '@plastix/db', '@plastix/mail'],
+  transpilePackages: [
+    '@plastix/env',
+    '@plastix/auth',
+    '@plastix/core',
+    '@plastix/db',
+    '@plastix/mail',
+    '@plastix/queue',
+    '@plastix/storage',
+  ],
+  // BullMQ loads its Lua scripts and child-process sandbox at runtime: keep it a Node require.
+  serverExternalPackages: ['bullmq'],
   agentRules: false,
 };
 

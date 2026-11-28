@@ -16,6 +16,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import type { DemoFilament } from '@/lib/demo-filaments.ts';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
 import { disposeModel } from '@/lib/dispose-model.ts';
 import { type LoadedModel, loadModel } from '@/lib/load-model.ts';
@@ -380,8 +381,10 @@ export interface PlateSceneProps {
   primary?: number;
   /** The visitor's model; the sample until there is one. */
   model?: LoadedModel | undefined;
+  /** One colour for every part, instead of the slots' colours. */
+  filament?: DemoFilament | undefined;
   /** The DOM row of slot chips: the scene lays it on the bed while `chipsLive`. */
-  chipRow?: { current: HTMLElement | null };
+  chipRow?: { current: HTMLElement | null } | undefined;
   /** The canvas is the visible stage, so the chips follow it (the SVG plate places them otherwise). */
   chipsLive?: boolean;
   /** A colour list is open over the plate: keep the plate still under it. */
@@ -404,6 +407,7 @@ export function PlateScene({
   slots,
   primary = 0,
   model,
+  filament,
   chipRow,
   chipsLive = false,
   holdSway = false,
@@ -456,7 +460,7 @@ export function PlateScene({
   // Each part in its slot's filament; recolouring is live, the geometry is never re-read.
   const parts = current?.parts.map((part) => ({
     geometry: part.geometry,
-    look: filamentLook(palette, material, slotColor(material, slots, part.slot, primary)),
+    look: filamentLook(palette, material, filament ?? slotColor(material, slots, part.slot, primary)),
   }));
   const values = current ? (current.sizeMm.map((n) => formatMm(n)) as [string, string, string]) : undefined;
 

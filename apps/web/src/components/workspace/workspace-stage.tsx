@@ -1,0 +1,185 @@
+'use client';
+
+import { FileUp, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { PlateStage } from '@/components/stage/plate-stage.tsx';
+import { Button } from '@/components/ui/button.tsx';
+import { cx } from '@/lib/cx.ts';
+import type { DemoFilament } from '@/lib/demo-filaments.ts';
+import type { DemoMaterial } from '@/lib/demo-quote.ts';
+import type { LoadedModel } from '@/lib/load-model.ts';
+import type { Axis } from '@/lib/model/orient.ts';
+import { fitsPlate, megabytes } from '@/lib/model-state.ts';
+import type { Catalog } from '@/lib/workspace/api.ts';
+import type { Item } from '@/lib/workspace/items.ts';
+import { stageChecks } from '@/lib/workspace/view.ts';
+import { Dropzone, useFileDrop } from './dropzone.tsx';
+import { OrientationTools } from './orientation-tools.tsx';
+import type { Intake } from './use-intake.ts';
+
+/** Desktop stage height (definite: the plate sizes itself in container units). */
+const STAGE_HEIGHT = 'lg:h-[clamp(560px,calc(100svh-270px),660px)]';
+
+const LOAD_ERROR_KEY = {
+  'unsupported-format': 'unsupportedFormat',
+  'too-large': 'tooLarge',
+  'parse-failed': 'parseFailed',
+  'empty-geometry': 'emptyGeometry',
+  'too-many-colors': 'tooManyColors',
+} as const;
+
+/** The colour the preview shows: the chosen filament, else the material's first in stock order. */
+function previewFilament(catalog: Catalog | undefined, item: Item): DemoFilament | undefined {
+  const material = catalog?.materials.find((m) => m.code === item.materialCode);
+  const filament = material?.filaments.find((f) => f.id === item.filamentId) ?? material?.filaments[0];
+  if (!filament) return undefined;
+  return {
+    id: filament.slug,
+    label: filament.colorName,
+    hex: filament.colorHex,
+    clear: filament.translucent,
+    finish: filament.finish,
+  };
+}
+
+export interface WorkspaceStageProps {
+  selected: Item | undefined;
+  selectedName: string;
+  preview: LoadedModel | undefined;
+  catalog: Catalog | undefined;
+  rights: boolean;
+  onRightsChange: (checked: boolean) => void;
+  intake: Pick<Intake, 'waiting' | 'reading' | 'error' | 'add' | 'dismissError'>;
+  /** Opens the picker; `replace` puts the file in that item's place. */
+  onChoose: (replace?: string) => void;
+  onAuto: () => void;
+  onRotate: (axis: Axis) => void;
+  onReset: () => void;
+}
+
+/**
+ * The right-hand column: the dropzone while there is nothing yet, the P1S plate with the selected
+ * item (its own colour, its real checks) and the orientation tools once there is, and after a
+ * reload without the file a clear "pilih file lagi untuk melihat model".
+ */
+export function WorkspaceStage({
+  selected,
+  selectedName,
+  preview,
+  catalog,
+  rights,
+  onRightsChange,
+  intake,
+  onChoose,
+  onAuto,
+  onRotate,
+  onReset,
+}: WorkspaceStageProps) {
+  const t = useTranslations('workspace');
+  const tStage = useTranslations('home.stage');
+  const { dragging, handlers } = useFileDrop((files) => intake.add(files), rights);
+
+  const loadNotice = intake.error && (
+    <div
+      role="alert"
+      className="flex max-w-[460px] items-start gap-3 border border-coral/70 bg-forest/35 px-3 py-2.5 text-left text-[13px] leading-5 text-paper"
+    >
+      <span aria-hidden="true" className="mt-[6px] size-[7px] shrink-0 bg-coral" />
+      <p className="min-w-0 flex-1">
+        {tStage(`errors.${LOAD_ERROR_KEY[intake.error.code]}`, {
+          name: intake.error.name,
+          size: megabytes(intake.error.bytes ?? 0),
+        })}
+      </p>
+      <button
+        type="button"
+        onClick={intake.dismissError}
+        aria-label={t('drop.dismiss')}
+        className="-my-1 -mr-1 grid size-8 shrink-0 cursor-pointer place-items-center focus-visible:outline-chartreuse"
+      >
+        <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
+      </button>
+    </div>
+  );
+
+  let stage: React.ReactNode;
+  if (!selected) {
+    stage = (
+      <Dropzone
+        rightsConfirmed={rights}
+        onRightsChange={onRightsChange}
+        onFiles={(files) => intake.add(files)}
+        onChooseFile={() => onChoose()}
+        waiting={intake.waiting}
+        reading={intake.reading}
+        notice={loadNotice}
+        className={STAGE_HEIGHT}
+      />
+    );
+  } else if (!preview) {
+    // After a reload the quote is back but the file is not: say how to see the model again.
+    stage = (
+      <section
+        aria-label={t('drop.label')}
+        {...handlers}
+        className={cx(
+          'stage-neutral flex min-h-[min(100vw,480px)] flex-col items-center justify-center gap-4 px-4 py-10 text-center text-paper',
+          'outline-2 outline-transparent -outline-offset-8',
+          dragging && 'outline-dashed outline-chartreuse',
+          STAGE_HEIGHT,
+        )}
+      >
+        <FileUp aria-hidden="true" className="size-8 text-chartreuse" strokeWidth={1.5} />
+        {intake.reading ? (
+          <p className="font-mono text-[12px]">{t('drop.reading', { name: intake.reading })}</p>
+        ) : (
+          <Button
+            variant="primary"
+            tone="dark"
+            size="lg"
+            disabled={!rights}
+            onClick={() => onChoose(selected.key)}
+          >
+            {t('result.pickAgain')}
+          </Button>
+        )}
+        {!rights && <p className="max-w-[40ch] text-[12.5px] leading-[1.45]">{t('rights.required')}</p>}
+        {loadNotice}
+      </section>
+    );
+  } else {
+    stage = (
+      <PlateStage
+        material={selected.materialCode.toLowerCase() as DemoMaterial}
+        slots={[]}
+        onSlotChange={() => {}}
+        model={preview}
+        loading={intake.reading ? { name: intake.reading, progress: 0, phase: 'parse' } : undefined}
+        error={intake.error}
+        onFile={(file) => intake.add([file])}
+        onChooseFile={() => onChoose()}
+        onDismissError={intake.dismissError}
+        filament={previewFilament(catalog, selected)}
+        slotChips={false}
+        checks={stageChecks(selected, fitsPlate(preview.sizeMm))}
+        fileLabel={selectedName}
+        className={STAGE_HEIGHT}
+      />
+    );
+  }
+
+  return (
+    <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-[76px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+      {stage}
+      {selected && (
+        <OrientationTools
+          rotation={selected.rotation}
+          disabled={!preview}
+          onAuto={onAuto}
+          onRotate={onRotate}
+          onReset={onReset}
+        />
+      )}
+    </div>
+  );
+}

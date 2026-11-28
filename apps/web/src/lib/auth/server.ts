@@ -1,4 +1,5 @@
 import { type Auth, createAuthFromEnv } from '@plastix/auth';
+import type { Database } from '@plastix/db';
 import { nextCookies } from 'better-auth/next-js';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -9,7 +10,7 @@ import { type GuardOptions, guardDecision } from './guard.ts';
 
 // One instance per server process (also across dev hot reloads), built on first use so that
 // `next build` never needs runtime secrets. Same factory as the CLI scripts (shared tokens).
-const cache = globalThis as unknown as { plastixAuth?: { auth: Auth; googleEnabled: boolean } };
+const cache = globalThis as unknown as { plastixAuth?: { auth: Auth; db: Database; googleEnabled: boolean } };
 
 function instance() {
   cache.plastixAuth ??= createAuthFromEnv(process.env, { plugins: [nextCookies()] });
@@ -18,6 +19,8 @@ function instance() {
 
 export const getAuth = (): Auth => instance().auth;
 export const googleEnabled = (): boolean => instance().googleEnabled;
+/** The app's database, sharing the auth instance's pool. */
+export const getDb = (): Database => instance().db;
 
 export async function getSession() {
   // headers() first: it marks the page dynamic before any env is read, so `next build` never

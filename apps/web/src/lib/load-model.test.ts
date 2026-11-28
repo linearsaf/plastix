@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { zipSync } from 'three/addons/libs/fflate.module.js';
 import { describe, expect, it } from 'vitest';
 import { loadModel, MAX_MODEL_BYTES, ModelLoadError } from './load-model.ts';
-import { read3mf, wanted3mfEntry } from './read-3mf.ts';
+import { read3mf, wanted3mfEntry } from './model/read-3mf.ts';
 
 type Vec3 = [number, number, number];
 

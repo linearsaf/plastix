@@ -207,6 +207,23 @@ describe.skipIf(!dockerAvailable)('slice processor', () => {
     expect(transport.calls).toBe(1);
   });
 
+  it('rejects a file whose bytes no longer match the declared sha256, without calling the sandbox', async () => {
+    const [row] = await ctx.db.select().from(modelFiles).where(eq(modelFiles.id, modelFileId));
+    await deps.storage.putObject({ key: row?.storageKey ?? '', body: Buffer.from(asciiCubeStl(30)) });
+    const outcome = await processSlice(job(data(), 'slice-hash-mismatch'), deps);
+    expect(outcome).toEqual({
+      status: 'REJECT',
+      sliceResultIds: [],
+      cacheHit: false,
+      reason: 'File berubah setelah diunggah.',
+    });
+    expect(transport.calls).toBe(0);
+    const rows = await ctx.db.select().from(sliceResults).where(eq(sliceResults.modelFileId, modelFileId));
+    expect(rows).toHaveLength(0);
+    const left = existsSync(jobsHost) ? await readdir(jobsHost) : [];
+    expect(left).toEqual([]);
+  });
+
   it('a different rotation is a different slice', async () => {
     await processSlice(job(data()), deps);
     await processSlice(job(data({ rotationDeg: [0, 0, 90] })), deps);

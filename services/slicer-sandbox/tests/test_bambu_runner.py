@@ -207,3 +207,27 @@ def test_concurrent_socket_requests_are_all_answered(tmp_path: Path) -> None:
     finally:
         server.terminate()
         server.wait(timeout=10)
+
+
+def test_usable_volumes_are_both_rectangles_around_the_exclusion_corner() -> None:
+    from bambu_runner import usable_volumes
+
+    p1s = {
+        "printable_area": ["0x0", "256x0", "256x256", "0x256"],
+        "bed_exclude_area": ["0x0", "18x0", "18x28", "0x28"],
+        "printable_height": "250",
+    }
+    # Beside the corner 238 x 256, above it 256 x 228; minus a 5 mm brim per side. Largest first.
+    assert usable_volumes(p1s, brim_mm=5) == [[228.0, 246.0, 250.0], [246.0, 218.0, 250.0]]
+    tall = {**p1s, "bed_exclude_area": ["0x0", "40x0", "40x10", "0x10"]}
+    assert usable_volumes(tall, brim_mm=0) == [[256.0, 246.0, 250.0], [216.0, 256.0, 250.0]]
+    assert usable_volumes({**p1s, "bed_exclude_area": []}, brim_mm=5) == [[246.0, 246.0, 250.0]]
+    # A strip the other one contains adds nothing.
+    middle = {**p1s, "bed_exclude_area": ["0x0", "256x0", "256x28", "0x28"]}
+    assert usable_volumes(middle, brim_mm=0) == [[256.0, 228.0, 250.0]]
+
+
+def test_p1s_usable_volumes_come_from_the_machine_profile() -> None:
+    from bambu_runner import printer_usable_volumes
+
+    assert printer_usable_volumes(0.4) == [[228.0, 246.0, 250.0], [246.0, 218.0, 250.0]]

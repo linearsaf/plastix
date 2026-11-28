@@ -8,6 +8,7 @@ import {
   majorityState,
   type PaintNode,
 } from './paint-segmentation.ts';
+import { attr, attrNS, childrenNamed, descendants, parseXml, type XmlElement } from './xml.ts';
 
 /*
  * A small 3MF reader for the plate preview: printable volumes in plate millimetres, each with the
@@ -18,7 +19,8 @@ import {
  * the production extension's `p:path`). Bambu Studio and OrcaSlicer key their extruder assignment
  * by object id and part id (Metadata/model_settings.config), and save negative volumes and
  * modifiers as `type="other"` objects that must not be drawn. So the archive is read here directly:
- * one unzip (fflate, as ThreeMFLoader uses), one DOMParser pass per model part.
+ * one unzip (fflate, as ThreeMFLoader uses), one XML pass per model part. The XML reader is our own
+ * (xml.ts) because this runs in a Web Worker, where DOMParser does not exist.
  *
  * Per-triangle colour painting (Bambu's `paint_color`, Prusa's `slic3rpe:mmu_segmentation`) is
  * decoded (paint-segmentation.ts): a painted triangle is cut into its painted pieces and each
@@ -44,8 +46,18 @@ export interface ThreeMfVolume {
   extruder: number;
 }
 
-export interface ThreeMfContents {
+/** One build item: what the slicer shows as one object on the plate. */
+export interface ThreeMfObject {
   volumes: ThreeMfVolume[];
+}
+
+export interface ThreeMfContents {
+  /** Every volume of every object, in build order. */
+  volumes: ThreeMfVolume[];
+  /** The volumes per build item; items without anything printable are left out. */
+  objects: ThreeMfObject[];
+  /** Some triangle carries per-triangle colour painting. */
+  painted: boolean;
   /** Bambu/Orca `filament_colour` per extruder (index 0 = extruder 1), `#rrggbb`. */
   filamentColors: (string | undefined)[];
   /** Painting was over the piece budget, so each painted triangle shows its majority colour whole. */
@@ -91,7 +103,7 @@ const NOT_PRINTED = new Set(['other', 'support', 'solidsupport', 'surface']);
 type Affine = readonly number[];
 const IDENTITY: Affine = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
 
-function parseTransform(value: string | null): Affine {
+function parseTransform(value: string | undefined): Affine {
   if (!value) return IDENTITY;
   const t = value.trim().split(/\s+/).map(Number);
   return t.length === 12 && t.every(Number.isFinite) ? t : IDENTITY;
@@ -128,7 +140,7 @@ interface Component {
 
 interface ObjectDef {
   type: string;
-  mesh: Element | undefined;
+  mesh: XmlElement | undefined;
   components: Component[];
 }
 
@@ -150,40 +162,25 @@ interface ObjectSettings {
   parts: Map<string, PartSettings>;
 }
 
-const byLocalName = (root: Element | Document, name: string) =>
-  Array.from(root.getElementsByTagNameNS('*', name));
-const childrenNamed = (parent: Element, name: string) =>
-  Array.from(parent.children).filter((child) => child.localName === name);
-
-function parseXml(text: string): Document {
-  const doc = new DOMParser().parseFromString(text, 'application/xml');
-  if (byLocalName(doc, 'parsererror').length > 0) throw new Error('3MF part is not well-formed XML');
-  return doc;
-}
-
 const normalise = (path: string) => path.replace(/^\/+/, '');
 
 function parseModelPart(text: string): ModelPart {
-  const doc = parseXml(text);
-  const model = doc.documentElement;
+  const model = parseXml(text);
   if (model.localName !== 'model') throw new Error('3MF part has no <model>');
 
   const objects = new Map<string, ObjectDef>();
-  for (const object of byLocalName(model, 'object')) {
-    const id = object.getAttribute('id');
+  for (const object of descendants(model, 'object')) {
+    const id = attr(object, 'id');
     if (!id) continue;
     const componentsNode = childrenNamed(object, 'components')[0];
     objects.set(id, {
-      type: object.getAttribute('type') ?? 'model',
+      type: attr(object, 'type') ?? 'model',
       mesh: childrenNamed(object, 'mesh')[0],
       components: componentsNode
         ? childrenNamed(componentsNode, 'component').map((component) => ({
-            objectId: component.getAttribute('objectid') ?? '',
-            path:
-              component.getAttributeNS(PRODUCTION_NS, 'path') ??
-              component.getAttribute('p:path') ??
-              undefined,
-            transform: parseTransform(component.getAttribute('transform')),
+            objectId: attr(component, 'objectid') ?? '',
+            path: attrNS(component, PRODUCTION_NS, 'path') ?? attr(component, 'p:path'),
+            transform: parseTransform(attr(component, 'transform')),
           }))
         : [],
     });
@@ -192,15 +189,15 @@ function parseModelPart(text: string): ModelPart {
   const buildNode = childrenNamed(model, 'build')[0];
   const build = buildNode
     ? childrenNamed(buildNode, 'item').map((item) => ({
-        objectId: item.getAttribute('objectid') ?? '',
-        transform: parseTransform(item.getAttribute('transform')),
+        objectId: attr(item, 'objectid') ?? '',
+        transform: parseTransform(attr(item, 'transform')),
       }))
     : [];
 
   return {
     objects,
     build,
-    unit: UNIT_MM[model.getAttribute('unit') ?? 'millimeter'] ?? 1,
+    unit: UNIT_MM[attr(model, 'unit') ?? 'millimeter'] ?? 1,
     hasPaint: text.includes('paint_color=') || text.includes('mmu_segmentation='),
   };
 }
@@ -210,20 +207,19 @@ function parseModelSettings(text: string | undefined): Map<string, ObjectSetting
   const settings = new Map<string, ObjectSettings>();
   if (!text) return settings;
   const doc = parseXml(text);
-  const extruderOf = (node: Element) => {
-    const meta = childrenNamed(node, 'metadata').find((m) => m.getAttribute('key') === 'extruder');
-    const value = Number(meta?.getAttribute('value'));
+  const extruderOf = (node: XmlElement) => {
+    const meta = childrenNamed(node, 'metadata').find((m) => attr(m, 'key') === 'extruder');
+    const value = Number(meta && attr(meta, 'value'));
     // 0 means "inherit" for a part.
     return Number.isInteger(value) && value > 0 ? value : undefined;
   };
-  for (const object of byLocalName(doc, 'object')) {
-    const id = object.getAttribute('id');
+  for (const object of descendants(doc, 'object')) {
+    const id = attr(object, 'id');
     if (!id) continue;
     const parts = new Map<string, PartSettings>();
     for (const part of childrenNamed(object, 'part')) {
-      const partId = part.getAttribute('id');
-      if (partId)
-        parts.set(partId, { extruder: extruderOf(part), subtype: part.getAttribute('subtype') ?? undefined });
+      const partId = attr(part, 'id');
+      if (partId) parts.set(partId, { extruder: extruderOf(part), subtype: attr(part, 'subtype') });
     }
     settings.set(id, { extruder: extruderOf(object), parts });
   }
@@ -255,14 +251,14 @@ interface PlacedMesh {
 }
 
 /** The mesh's triangles in plate space, as a flat non-indexed position list, with their paint. */
-function placeMesh(mesh: Element, transform: Affine, triangles: Element[], withPaint: boolean) {
-  const vertexNodes = byLocalName(mesh, 'vertex');
+function placeMesh(mesh: XmlElement, transform: Affine, triangles: XmlElement[], withPaint: boolean) {
+  const vertexNodes = descendants(mesh, 'vertex');
   const vertices = new Float64Array(vertexNodes.length * 3);
   const t = transform as number[];
   vertexNodes.forEach((node, i) => {
-    const x = Number(node.getAttribute('x'));
-    const y = Number(node.getAttribute('y'));
-    const z = Number(node.getAttribute('z'));
+    const x = Number(attr(node, 'x'));
+    const y = Number(attr(node, 'y'));
+    const z = Number(attr(node, 'z'));
     vertices[i * 3] = x * (t[0] as number) + y * (t[3] as number) + z * (t[6] as number) + (t[9] as number);
     vertices[i * 3 + 1] =
       x * (t[1] as number) + y * (t[4] as number) + z * (t[7] as number) + (t[10] as number);
@@ -274,14 +270,10 @@ function placeMesh(mesh: Element, transform: Affine, triangles: Element[], withP
   const paint = withPaint ? new Map<number, PaintNode>() : undefined;
   let offset = 0;
   for (const triangle of triangles) {
-    const corners = [
-      triangle.getAttribute('v1'),
-      triangle.getAttribute('v2'),
-      triangle.getAttribute('v3'),
-    ].map(Number);
+    const corners = [attr(triangle, 'v1'), attr(triangle, 'v2'), attr(triangle, 'v3')].map(Number);
     if (!corners.every((v) => Number.isInteger(v) && v >= 0 && v < vertexNodes.length)) continue;
     if (paint) {
-      const code = triangle.getAttribute('paint_color') ?? triangle.getAttribute('slic3rpe:mmu_segmentation');
+      const code = attr(triangle, 'paint_color') ?? attr(triangle, 'slic3rpe:mmu_segmentation');
       const node = code ? decodePaint(code) : undefined;
       if (node && (isSplit(node) || node.state !== 0)) paint.set(offset / 9, node);
     }
@@ -352,10 +344,11 @@ export function read3mf(data: ArrayBuffer, options: Read3mfOptions = {}): ThreeM
   let root = '3D/3dmodel.model';
   const rels = text('_rels/.rels');
   if (rels) {
-    const target = byLocalName(parseXml(rels), 'Relationship').find((rel) =>
-      rel.getAttribute('Type')?.endsWith(MODEL_REL),
+    const target = descendants(parseXml(rels), 'Relationship').find((rel) =>
+      attr(rel, 'Type')?.endsWith(MODEL_REL),
     );
-    if (target?.getAttribute('Target')) root = normalise(target.getAttribute('Target') as string);
+    const targetPath = target && attr(target, 'Target');
+    if (targetPath) root = normalise(targetPath);
   }
 
   const parts = new Map<string, ModelPart>();
@@ -400,7 +393,7 @@ export function read3mf(data: ArrayBuffer, options: Read3mfOptions = {}): ThreeM
     if (partSettings?.subtype && partSettings.subtype !== 'normal_part') return;
 
     if (def.mesh) {
-      const triangles = byLocalName(def.mesh, 'triangle');
+      const triangles = descendants(def.mesh, 'triangle');
       copies += 1;
       triangleTotal += triangles.length;
       if (copies > MAX_MESH_COPIES || triangleTotal > MAX_TRIANGLES)
@@ -423,7 +416,10 @@ export function read3mf(data: ArrayBuffer, options: Read3mfOptions = {}): ThreeM
   };
 
   const unit = scaling(rootPart.unit);
+  /** Where each build item's meshes start in `placed`. */
+  const itemStarts: number[] = [];
   for (const item of rootPart.build) {
+    itemStarts.push(placed.length);
     visit(root, item.objectId, compose(unit, item.transform), settings.get(item.objectId), undefined, 0);
   }
 
@@ -432,8 +428,18 @@ export function read3mf(data: ArrayBuffer, options: Read3mfOptions = {}): ThreeM
   for (const mesh of placed) for (const node of mesh.paint?.values() ?? []) pieces += countLeaves(node);
   const paintSimplified = pieces > (options.maxPaintTriangles ?? MAX_PAINT_TRIANGLES);
 
+  const objects = itemStarts
+    .map((start, i) => ({
+      volumes: placed
+        .slice(start, itemStarts[i + 1] ?? placed.length)
+        .flatMap((mesh) => paintVolumes(mesh, paintSimplified)),
+    }))
+    .filter((object) => object.volumes.some((volume) => volume.positions.length > 0));
+
   return {
-    volumes: placed.flatMap((mesh) => paintVolumes(mesh, paintSimplified)),
+    volumes: objects.flatMap((object) => object.volumes),
+    objects,
+    painted: placed.some((mesh) => mesh.paint !== undefined),
     filamentColors: parseFilamentColors(text('Metadata/project_settings.config')),
     paintSimplified,
   };

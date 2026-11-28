@@ -52,7 +52,7 @@ def archive_problem(path: Path) -> str | None:
 
 
 def load_parts(path: Path) -> tuple[list[trimesh.Trimesh], Check]:
-    """Load STL/3MF/OBJ; a multi-object scene becomes several parts."""
+    """Load STL/3MF/OBJ; a multi-object scene gives one mesh per object, in scene coordinates."""
     def reject(message: str) -> tuple[list[trimesh.Trimesh], Check]:
         return [], make_check("file_valid", "REJECT", message)
 
@@ -74,16 +74,27 @@ def load_parts(path: Path) -> tuple[list[trimesh.Trimesh], Check]:
     return parts, make_check("file_valid", "PASS", "File terbaca.", part_count=len(parts))
 
 
-def transform(mesh: trimesh.Trimesh, rotation_deg: list[float] | None, scale: float) -> trimesh.Trimesh:
-    """Rotate (XYZ degrees), scale, then rest the part on the bed (min Z = 0)."""
+def orient(mesh: trimesh.Trimesh, rotation_deg: list[float] | None, scale: float) -> trimesh.Trimesh:
+    """Rotate (XYZ degrees) and scale about the file origin, so a scene keeps its layout."""
     out = mesh.copy()
     if rotation_deg:
         rx, ry, rz = (np.radians(float(a)) for a in rotation_deg)
         out.apply_transform(trimesh.transformations.euler_matrix(rx, ry, rz, "sxyz"))
     if scale != 1.0:
         out.apply_scale(scale)
+    return out
+
+
+def rest_on_bed(mesh: trimesh.Trimesh) -> trimesh.Trimesh:
+    """Translate so the bounding box starts at the origin (min Z = 0)."""
+    out = mesh.copy()
     out.apply_translation(-out.bounds[0])
     return out
+
+
+def merge(meshes: list[trimesh.Trimesh]) -> trimesh.Trimesh:
+    """One plate from every object, at their positions relative to each other."""
+    return rest_on_bed(meshes[0] if len(meshes) == 1 else trimesh.util.concatenate(meshes))
 
 
 def repair(mesh: trimesh.Trimesh) -> tuple[trimesh.Trimesh, Check, bool]:
@@ -118,36 +129,57 @@ def repair(mesh: trimesh.Trimesh) -> tuple[trimesh.Trimesh, Check, bool]:
     return mesh, make_check("mesh_health", "MANUAL_REVIEW", "Mesh tidak tertutup dan tidak bisa diperbaiki otomatis."), False
 
 
-def check_dimensions(mesh: trimesh.Trimesh, build_volume: list[float], margin_mm: float) -> Check:
-    """Effective volume = build volume minus the safety margin (PRD §5: 256 − 6 = 250 mm)."""
+def effective_volumes(
+    build_volume: list[float], margin_mm: float, usable: list[list[float]] | None
+) -> list[list[float]]:
+    """PRD §5 rule (256 − 6 = 250 mm) as an upper bound on each of the printer's real usable volumes."""
+    prd = np.maximum(np.asarray(build_volume, dtype=float) - margin_mm, 1.0)
+    if not usable:
+        return [[float(x) for x in prd]]
+    return [[float(x) for x in np.minimum(prd, np.maximum(np.asarray(u, dtype=float), 1.0))] for u in usable]
+
+
+def check_dimensions(mesh: trimesh.Trimesh, effective_mm: list[list[float]]) -> Check:
+    """PASS when the plate fits one usable volume as placed; otherwise reorientation, then scale."""
     extents = np.asarray(mesh.extents, dtype=float)
-    effective = np.maximum(np.asarray(build_volume, dtype=float) - margin_mm, 1.0)
-    base = {
-        "dimensions_mm": [round(float(x), 2) for x in extents],
-        "effective_build_volume_mm": [round(float(x), 2) for x in effective],
-    }
-    if np.all(extents <= effective + 1e-6):
+    volumes = [np.asarray(v, dtype=float) for v in effective_mm]
+
+    def base(effective: np.ndarray) -> dict[str, Any]:
+        return {
+            "dimensions_mm": [round(float(x), 2) for x in extents],
+            "effective_build_volume_mm": [round(float(x), 2) for x in effective],
+            "effective_build_volumes_mm": [[round(float(x), 2) for x in v] for v in volumes],
+        }
+
+    fits = next((v for v in volumes if np.all(extents <= v + 1e-6)), None)
+    if fits is not None:
         return make_check("dimensions_vs_printer", "PASS", "Model muat di area cetak.",
-                          needs_scale=False, requires_reorientation=False, **base)  # fmt: skip
+                          needs_scale=False, requires_reorientation=False, **base(fits))  # fmt: skip
     # trimesh's cached bounding_box_oriented misses rotated flat parts; oriented_bounds does not.
     obb = np.sort(np.asarray(trimesh.bounds.oriented_bounds(mesh)[1], dtype=float))
-    if np.all(np.sort(extents) <= np.sort(effective) + 1e-6) or np.all(obb <= np.sort(effective) + 1e-6):
+    turned = next(
+        (v for v in volumes if np.all(np.sort(extents) <= np.sort(v) + 1e-6) or np.all(obb <= np.sort(v) + 1e-6)),
+        None,
+    )
+    if turned is not None:
         return make_check(
             "dimensions_vs_printer", "WARN", "Model muat bila diputar; ubah orientasi sebelum slicing.",
-            needs_scale=False, requires_reorientation=True, **base,
+            needs_scale=False, requires_reorientation=True, **base(turned),
         )  # fmt: skip
     best = obb if obb.max() < extents.max() else np.sort(extents)
-    max_scale = float(np.floor(np.min(np.sort(effective) / np.maximum(best, 1e-6)) * 10_000) / 10_000)
+    scales = [float(np.min(np.sort(v) / np.maximum(best, 1e-6))) for v in volumes]
+    effective = volumes[int(np.argmax(scales))]
+    max_scale = float(np.floor(max(scales) * 10_000) / 10_000)
     if max_scale < 0.05:
         return make_check(
             "dimensions_vs_printer", "MANUAL_REVIEW", "Model jauh melebihi area cetak; perlu ditinjau (opsi dipotong).",
-            needs_scale=True, requires_reorientation=False, max_scale=max_scale, **base,
+            needs_scale=True, requires_reorientation=False, max_scale=max_scale, **base(effective),
         )  # fmt: skip
     eff = " × ".join(str(int(x)) for x in effective)
     return make_check(
         "dimensions_vs_printer", "WARN",
         f"Model melebihi area cetak efektif {eff} mm. Skala maksimal agar muat: {max_scale * 100:.2f} %.",
-        needs_scale=True, requires_reorientation=False, max_scale=max_scale, **base,
+        needs_scale=True, requires_reorientation=False, max_scale=max_scale, **base(effective),
     )  # fmt: skip
 
 
