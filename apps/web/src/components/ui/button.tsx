@@ -2,7 +2,7 @@
 
 import { LoaderCircle } from 'lucide-react';
 import type { ButtonHTMLAttributes, ComponentProps, MouseEvent, ReactNode } from 'react';
-import { Link } from '@/i18n/navigation.ts';
+import { type AppHref, Link } from '@/i18n/navigation.ts';
 import { cx } from '@/lib/cx.ts';
 import { focusRing, type Tone } from './tone.ts';
 
@@ -25,7 +25,7 @@ type LinkProps = Omit<ComponentProps<typeof Link>, keyof ButtonBaseProps | 'href
 
 export type ButtonProps =
   | (ButtonBaseProps & NativeButtonProps & { href?: undefined })
-  | (ButtonBaseProps & LinkProps & { href: string });
+  | (ButtonBaseProps & LinkProps & { href: AppHref });
 
 const sizes: Record<ButtonSize, string> = {
   md: 'h-10 gap-2 px-4 text-[14.5px] font-semibold [&_svg]:size-4',
@@ -69,11 +69,20 @@ const looks: Record<ButtonVariant, Record<Tone, { rest: string; live: string }>>
  * Square-cornered action. `primary` is glossy with a light sweep: forest/chartreuse on paper,
  * chartreuse/forest on dark panels. With `href` it renders the next-intl `Link`.
  */
-export function Button(props: ButtonProps) {
-  const { variant, tone = 'paper', size = 'md', loading = false, className, children } = props;
+/** The classes of a button, for elements that must stay plain (e.g. an `<a>` to an already localized path). */
+export function buttonClassName(
+  variant: ButtonVariant,
+  options: {
+    tone?: Tone;
+    size?: ButtonSize;
+    inert?: boolean;
+    loading?: boolean;
+    className?: string | undefined;
+  } = {},
+): string {
+  const { tone = 'paper', size = 'md', inert = false, loading = false, className } = options;
   const look = looks[variant][tone];
-  const inert = loading || (props.href === undefined && Boolean(props.disabled));
-  const classes = cx(
+  return cx(
     'relative inline-flex shrink-0 items-center justify-center border leading-none whitespace-nowrap select-none',
     'transition-[translate,scale,box-shadow,background-color,border-color,color,text-decoration-color] duration-(--duration-fast) ease-out',
     '[&_svg]:shrink-0',
@@ -86,6 +95,12 @@ export function Button(props: ButtonProps) {
     !loading && inert && 'cursor-not-allowed opacity-45',
     className,
   );
+}
+
+export function Button(props: ButtonProps) {
+  const { variant, tone = 'paper', size = 'md', loading = false, className, children } = props;
+  const inert = loading || (props.href === undefined && Boolean(props.disabled));
+  const classes = buttonClassName(variant, { tone, size, inert, loading, className });
   const content = (
     <>
       <span className={cx('inline-flex items-center gap-[inherit]', loading && 'opacity-0')}>{children}</span>

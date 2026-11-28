@@ -15,6 +15,13 @@
       "when": 1795783719125,
       "tag": "0001_slice_parts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795789529059,
+      "tag": "0002_auth_plugins",
+      "breakpoints": true
     }
   ]
 }

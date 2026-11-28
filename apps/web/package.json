@@ -10,9 +10,13 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@plastix/auth": "workspace:*",
+    "@plastix/db": "workspace:*",
     "@plastix/env": "workspace:*",
+    "@plastix/mail": "workspace:*",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
+    "better-auth": "1.7.28",
     "lucide-react": "1.81.0",
     "next": "16.4.6",
     "next-intl": "4.16.2",
@@ -23,6 +27,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",
     "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.13",
     "@types/node": "^26.6.11",

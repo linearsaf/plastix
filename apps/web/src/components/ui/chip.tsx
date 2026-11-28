@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from '@/i18n/navigation.ts';
+import { type AppHref, Link } from '@/i18n/navigation.ts';
 import { cx } from '@/lib/cx.ts';
 import { Tile, type TileColor } from './tile.tsx';
 import { cellHover, focusRing, type Tone } from './tone.ts';
@@ -8,7 +8,7 @@ export interface ChipProps {
   /** Leading glossy tile in a palette colour (category, filament). */
   tileColor?: TileColor;
   /** Makes the chip a locale-aware link that lifts on hover. */
-  href?: string;
+  href?: AppHref;
   tone?: Tone;
   className?: string;
   children: ReactNode;

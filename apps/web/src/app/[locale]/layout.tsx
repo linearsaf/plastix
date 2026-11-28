@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { SiteHeader } from '@/components/home/site-header.tsx';
+import { SiteFooter } from '@/components/shell/site-footer.tsx';
 import { routing } from '@/i18n/routing.ts';
 import { archivo, fragmentMono } from '@/lib/fonts.ts';
 import '@/styles/globals.css';
@@ -50,11 +52,22 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
+  const skip = (await getTranslations({ locale, namespace: 'home.header' }))('skip');
 
   return (
     <html lang={locale} className={`${archivo.variable} ${fragmentMono.variable}`}>
-      <body>
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+      <body className="flex min-h-dvh flex-col">
+        <NextIntlClientProvider>
+          <a
+            href="#main"
+            className="sr-only bg-forest px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
+          >
+            {skip}
+          </a>
+          <SiteHeader />
+          <div className="flex flex-1 flex-col">{children}</div>
+          <SiteFooter />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

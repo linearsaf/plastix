@@ -12,11 +12,16 @@ if (!dockerAvailable && process.env.REQUIRE_DOCKER === '1') {
 if (!dockerAvailable) console.warn('[db] Docker not reachable: skipping Testcontainers suites');
 
 export async function startMigratedDb() {
-  const container: StartedPostgreSqlContainer = await new PostgreSqlContainer('postgres:18-alpine').start();
-  const handle = createDb(container.getConnectionUri(), { max: 4 });
+  // A password that passes databaseEnv's guard, so tests can build instances from a real env.
+  const container: StartedPostgreSqlContainer = await new PostgreSqlContainer('postgres:18-alpine')
+    .withPassword('test-db-password-123')
+    .start();
+  const connectionUri = container.getConnectionUri();
+  const handle = createDb(connectionUri, { max: 4 });
   await runMigrations(handle.db);
   return {
     ...handle,
+    connectionUri,
     stop: async () => {
       await handle.close();
       await container.stop();

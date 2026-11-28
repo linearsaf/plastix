@@ -1,8 +1,16 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
+// Secrets live in the repo-root .env (shared with worker and scripts); Next only reads apps/web.
+// Real environments inject variables directly and have no file.
+const rootEnv = resolve(import.meta.dirname, '../../.env');
+// CI mirrors production: never read a local file there, even if one exists.
+if (existsSync(rootEnv) && process.env.CI !== 'true') process.loadEnvFile(rootEnv);
+
 const nextConfig: NextConfig = {
-  transpilePackages: ['@plastix/env'],
+  transpilePackages: ['@plastix/env', '@plastix/auth', '@plastix/db', '@plastix/mail'],
   agentRules: false,
 };
 

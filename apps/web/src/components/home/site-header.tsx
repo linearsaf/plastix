@@ -5,6 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { SearchField } from '@/components/ui/search-field.tsx';
 import { Link } from '@/i18n/navigation.ts';
+import { useAccount } from '@/lib/auth/use-account.ts';
+import { AccountMenu } from './account-menu.tsx';
 import { CommandDialog } from './command-dialog.tsx';
 import { LocaleSwitch } from './locale-switch.tsx';
 
@@ -19,12 +21,12 @@ const navLink =
 const MENU_LINKS = [
   { href: '/library', key: 'library' },
   { href: '/lacak', key: 'track' },
-  { href: '/masuk', key: 'signIn' },
 ] as const;
 
 /** Sticky, blurred topbar: wordmark, Ctrl K search, Library, order tracking, sign-in and cart. */
 export function SiteHeader() {
   const t = useTranslations('home.header');
+  const account = useAccount();
   const cartCount = 0;
   const [searchOpen, setSearchOpen] = useState(false);
   const [shortcut, setShortcut] = useState('Ctrl K');
@@ -133,9 +135,13 @@ export function SiteHeader() {
             <Link href="/lacak" className={`hidden lg:inline-flex ${navLink}`}>
               {t('track')}
             </Link>
-            <Link href="/masuk" className={`hidden sm:inline-flex ${navLink}`}>
-              {t('signIn')}
-            </Link>
+            {account ? (
+              <AccountMenu account={account} className="hidden sm:block" />
+            ) : (
+              <Link href="/masuk" className={`hidden sm:inline-flex ${navLink}`}>
+                {t('signIn')}
+              </Link>
+            )}
             {/* Below sm the language switch lives in the menu, so the bar keeps its gutter. */}
             <div className="hidden sm:block">
               <LocaleSwitch className="-mx-1.5" />
@@ -165,7 +171,12 @@ export function SiteHeader() {
           className="border-line border-t bg-paper lg:hidden"
         >
           <ul className="mx-auto flex max-w-[1440px] flex-col px-4 sm:px-10">
-            {MENU_LINKS.map(({ href, key }) => (
+            {[
+              ...MENU_LINKS,
+              account
+                ? ({ href: '/akun', key: 'account' } as const)
+                : ({ href: '/masuk', key: 'signIn' } as const),
+            ].map(({ href, key }) => (
               <li key={key} className="border-line border-t first:border-t-0">
                 <Link
                   href={href}
@@ -182,7 +193,7 @@ export function SiteHeader() {
           </ul>
         </nav>
       )}
-      <CommandDialog open={searchOpen} onOpenChange={setSearchOpen} />
+      <CommandDialog open={searchOpen} onOpenChange={setSearchOpen} account={account} />
     </header>
   );
 }

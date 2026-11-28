@@ -1,0 +1,30 @@
+{
+  "name": "@plastix/auth",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./roles": "./src/roles.ts",
+    "./policy": "./src/policy.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "create-owner": "node --env-file-if-exists=../../.env src/scripts/create-owner.ts"
+  },
+  "dependencies": {
+    "@plastix/db": "workspace:*",
+    "@plastix/env": "workspace:*",
+    "@plastix/mail": "workspace:*",
+    "better-auth": "1.7.28",
+    "drizzle-orm": "0.45.4",
+    "ioredis": "^6.1.0"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.2",
+    "@types/node": "^26.6.11",
+    "testcontainers": "^12.2.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

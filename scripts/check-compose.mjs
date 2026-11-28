@@ -10,7 +10,7 @@ const failures = [];
 const fail = (msg) => failures.push(msg);
 
 // The caller's env minus everything docker-compose.yml interpolates, so only the env file counts.
-const COMPOSE_VARS = /^(POSTGRES_|MEILI|PG_PORT$|VALKEY_|SLICER_)/;
+const COMPOSE_VARS = /^(POSTGRES_|MEILI|PG_PORT$|VALKEY_|SLICER_|MAILPIT_)/;
 const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !COMPOSE_VARS.test(k)));
 
 function composeConfig(envFileContent) {

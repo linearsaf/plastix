@@ -1,9 +1,11 @@
 export { EnvError, type EnvIssue, loadEnv } from './load-env.ts';
-export type { SlicerEnv, StorageEnv } from './schemas.ts';
+export type { MailEnv, SlicerEnv, StorageEnv } from './schemas.ts';
 export {
   authEnv,
   baseEnv,
   databaseEnv,
+  googleEnv,
+  mailEnv,
   meilisearchEnv,
   slicerEnv,
   storageEnv,

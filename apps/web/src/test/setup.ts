@@ -1,5 +1,9 @@
+import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
+
+// The shell reads the session through this hook; tests start signed out and opt in per case.
+vi.mock('@/lib/auth/use-account.ts', () => ({ useAccount: vi.fn(() => null) }));
 
 // Vitest runs without globals, so Testing Library cannot register its own cleanup.
 afterEach(() => {

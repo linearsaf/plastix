@@ -31,7 +31,8 @@ describe('command dialog', () => {
     trigger.focus();
     await user.keyboard('{Control>}k{/Control}');
     expect(dialog().hasAttribute('open')).toBe(true);
-    expect(within(dialog()).getAllByRole('option')).toHaveLength(4 + 12);
+    // 7 pages (upload, library, cart, track, how, policies, sign in) + 12 categories + language switch.
+    expect(within(dialog()).getAllByRole('option')).toHaveLength(7 + 12 + 1);
 
     await user.keyboard('ORGAN');
     const options = within(dialog()).getAllByRole('option');

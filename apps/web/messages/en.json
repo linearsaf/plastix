@@ -14,7 +14,14 @@
       "language": "Language",
       "languageId": "Bahasa Indonesia",
       "languageEn": "English",
-      "how": "How it works"
+      "how": "How it works",
+      "account": "Account",
+      "accountMenu": "Account menu",
+      "accountMenuFor": "Account menu: {name}",
+      "admin": "Admin",
+      "signOut": "Sign out",
+      "upload": "Upload a file",
+      "skip": "Skip to content"
     },
     "hero": {
       "title": "Place your model on a <hl>P1S plate.</hl>",
@@ -136,7 +143,11 @@
       "categories": "Library categories",
       "empty": "No results for “{query}”. Try another word.",
       "hint": "↑ ↓ to choose · Enter to open · Esc to close",
-      "close": "Close"
+      "close": "Close",
+      "actions": "Actions",
+      "cart": "Cart",
+      "policies": "Shop policies",
+      "switchLanguage": "Ganti ke Bahasa Indonesia"
     }
   },
   "categories": {
@@ -157,5 +168,148 @@
     "title": "Plastix — 3D printing service with prices from real slicing",
     "description": "Upload an STL, 3MF or OBJ and see your model on a Bambu Lab P1S plate. Prices come from real slicing, printed in Indonesia, shipped with J&T.",
     "ogLocale": "en_US"
+  },
+  "auth": {
+    "common": {
+      "email": "Email",
+      "password": "Password",
+      "name": "Name",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "showPasswordWarning": "Your password will be visible on screen.",
+      "passwordHint": "At least 10 characters.",
+      "or": "or",
+      "google": "Continue with Google",
+      "required": "required"
+    },
+    "errors": {
+      "invalidCredentials": "Email or password does not match.",
+      "emailTaken": "We cannot create an account with this email. If it is yours, sign in or reset its password.",
+      "passwordShort": "Passwords need at least 10 characters.",
+      "tokenExpired": "This link has expired or has already been used.",
+      "rateLimited": "Too many attempts. Wait a moment, then try again.",
+      "currentPasswordWrong": "Your current password is wrong.",
+      "googleFailed": "Signing in with Google failed. Try again or use email.",
+      "generic": "Something went wrong. Try again."
+    },
+    "signIn": {
+      "title": "Sign in",
+      "lede": "Sign in to check out and see your orders. Files and cart you already made come with you.",
+      "submit": "Sign in",
+      "forgot": "Forgot password?",
+      "noAccount": "No account yet?",
+      "signUp": "Sign up"
+    },
+    "signUp": {
+      "title": "Sign up",
+      "lede": "Create an account to check out. Files and cart you already made come with you.",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "doneTitle": "Check your email",
+      "doneBody": "We sent a verification link to {email}. You are signed in; verification is needed before checkout.",
+      "continue": "Continue"
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "lede": "Enter your account email. We will send a link to reset your password.",
+      "submit": "Send link",
+      "doneTitle": "Check your email",
+      "doneBody": "If {email} has an account, a reset link is on its way. The link is valid for 1 hour.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "Reset password",
+      "lede": "Choose a new password for your account.",
+      "newPassword": "New password",
+      "submit": "Save password",
+      "doneTitle": "Password updated",
+      "doneBody": "Sign in with your new password.",
+      "signIn": "Sign in",
+      "expiredTitle": "Link expired",
+      "requestNew": "Request a new link"
+    },
+    "verify": {
+      "title": "Verify email",
+      "pending": "We sent a verification link to {email}. Open it to be able to check out.",
+      "resend": "Resend link",
+      "resent": "A new link is on its way to {email}.",
+      "expiredTitle": "Verification link expired",
+      "expiredBody": "That link no longer works. Request a new one below.",
+      "signInFirst": "Sign in first to request a new verification link.",
+      "doneTitle": "Email verified",
+      "doneBody": "Thank you. You can check out now.",
+      "continue": "Continue"
+    }
+  },
+  "account": {
+    "title": "Account",
+    "lede": "Your profile, security and email status.",
+    "profile": "Profile",
+    "verified": "Verified",
+    "unverified": "Not verified",
+    "saveName": "Save name",
+    "saved": "Saved.",
+    "security": "Security",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "changePassword": "Change password",
+    "passwordChanged": "Password changed. Other devices were signed out.",
+    "signOut": "Sign out"
+  },
+  "footer": {
+    "label": "Site links",
+    "policies": "Shop policies",
+    "how": "How it works",
+    "track": "Track order",
+    "tagline": "FDM 3D printing on a Bambu Lab P1S. Prices come from real slicing.",
+    "copyright": "© {year} Plastix"
+  },
+  "placeholder": {
+    "back": "Back to home",
+    "upload": {
+      "title": "Upload a file",
+      "body": "The upload workspace is being built: upload STL, 3MF or OBJ and see a price from real slicing."
+    },
+    "library": {
+      "title": "Library",
+      "body": "The collection of ready-to-print models is being prepared, with category filters and pre-sliced prices."
+    },
+    "track": {
+      "title": "Track order",
+      "body": "Order tracking and J&T waybills will appear here once checkout is live."
+    },
+    "cart": {
+      "title": "Cart",
+      "body": "The cart for upload and library items is being built."
+    },
+    "policies": {
+      "title": "Shop policies",
+      "body": "Policies on dimensional tolerance, reprints and refunds, refused items and file privacy are being written."
+    },
+    "how": {
+      "title": "How it works",
+      "body": "Upload a file or pick one from the library, get a price from real slicing, pay, and we print and ship with J&T."
+    }
+  },
+  "admin": {
+    "title": "Admin",
+    "lede": "Frame of the internal panel. The sections below arrive in M9 and only show for your role.",
+    "role": "Role",
+    "roles": {
+      "owner": "Owner",
+      "operator": "Operator",
+      "curator": "Curator",
+      "customer": "Customer"
+    },
+    "soon": "Coming",
+    "sections": {
+      "orders": "Orders",
+      "production": "Production queue",
+      "review": "Manual review",
+      "catalog": "Catalog & licences",
+      "pricing": "Pricing & operations",
+      "reports": "Reports"
+    }
   }
 }

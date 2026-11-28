@@ -14,4 +14,26 @@ describe('routing', () => {
   it('never detects the locale: / always serves Indonesian', () => {
     expect(routing.localeDetection).toBe(false);
   });
+
+  it('keeps Indonesian paths as the internal names and translates them for English', () => {
+    const p = routing.pathnames as Record<string, string | Record<string, string>>;
+    expect(p['/masuk']).toEqual({ id: '/masuk', en: '/sign-in' });
+    expect(p['/akun']).toEqual({ id: '/akun', en: '/account' });
+    expect(p['/library']).toBe('/library');
+    for (const internal of [
+      '/',
+      '/unggah',
+      '/lacak',
+      '/keranjang',
+      '/kebijakan',
+      '/cara-kerja',
+      '/daftar',
+      '/lupa-sandi',
+      '/atur-ulang-sandi',
+      '/verifikasi-email',
+      '/admin',
+    ]) {
+      expect(p[internal]).toBeDefined();
+    }
+  });
 });
