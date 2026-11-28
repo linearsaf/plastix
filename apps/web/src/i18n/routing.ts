@@ -15,6 +15,7 @@ export const routing = defineRouting({
     '/lacak': { id: '/lacak', en: '/track' },
     '/cara-kerja': { id: '/cara-kerja', en: '/how-it-works' },
     '/keranjang': { id: '/keranjang', en: '/cart' },
+    '/checkout': '/checkout',
     '/kebijakan': { id: '/kebijakan', en: '/policies' },
     '/masuk': { id: '/masuk', en: '/sign-in' },
     '/daftar': { id: '/daftar', en: '/sign-up' },

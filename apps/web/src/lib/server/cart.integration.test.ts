@@ -1,5 +1,6 @@
 // @vitest-environment node
 import {
+  assessments,
   catalogItems,
   categories,
   filaments,
@@ -19,6 +20,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   addLibraryItemToCart,
+  addUploadItemToCart,
   CartInputError,
   CartNotFoundError,
   deleteCartItem,
@@ -178,5 +180,67 @@ describe.skipIf(!dockerAvailable)('cart service', () => {
     const afterDelete = await deleteCartItem(ctx.db, 'cart-u1', lineId);
     expect(afterDelete.items).toHaveLength(0);
     expect((await getCartSnapshot(ctx.db, 'cart-u1')).itemCount).toBe(0);
+    expect(afterDelete.checkoutBlockedReasons).toEqual(['empty']);
+  });
+
+  it('supports mixed UPLOAD_PRINT items, MANUAL_REVIEW holds, and expired quotes', async () => {
+    const { item, plaHijau } = await setupCatalogFixture();
+    await addLibraryItemToCart(ctx.db, 'cart-u2', {
+      catalogItemId: item.id,
+      materialCode: 'PLA',
+      presetCode: 'standar',
+      filamentId: plaHijau.id,
+      quantity: 1,
+    });
+
+    const [printer] = await ctx.db.select().from(printers).limit(1);
+    const [reviewModel] = await ctx.db
+      .insert(modelFiles)
+      .values({
+        ownerId: 'cart-u2',
+        originalFilename: 'custom-part.stl',
+        sha256: 'd'.repeat(64),
+        format: 'stl',
+        sizeBytes: 1200,
+        storageKey: 'uploads/custom-part.stl',
+        dimXMm: 40,
+        dimYMm: 50,
+        dimZMm: 30,
+        sourceType: 'UPLOAD',
+      })
+      .returning();
+    if (!printer || !reviewModel) throw new Error('upload fixture failed');
+
+    const [assessment] = await ctx.db
+      .insert(assessments)
+      .values({
+        modelFileId: reviewModel.id,
+        printerId: printer.id,
+        nozzleDiameterMm: 0.4,
+        materialCode: 'PLA',
+        scaleFactor: 1,
+        status: 'MANUAL_REVIEW',
+        checksJson: { checks: [], parts: [] },
+      })
+      .returning();
+    if (!assessment) throw new Error('assessment insert failed');
+
+    const mixed = await addUploadItemToCart(
+      ctx.db,
+      { user: { id: 'cart-u2' } },
+      {
+        itemType: 'UPLOAD_PRINT',
+        modelFileId: reviewModel.id,
+        assessmentId: assessment.id,
+        materialCode: 'PLA',
+        presetCode: 'standar',
+        scaleFactorBp: 10_000,
+        quantity: 1,
+        quoteExpiresAt: new Date(Date.now() - 60_000).toISOString(),
+      },
+    );
+
+    expect(mixed.items).toHaveLength(2);
+    expect(mixed.checkoutBlockedReasons).toEqual(expect.arrayContaining(['needs_review', 'quote_expired']));
   });
 });

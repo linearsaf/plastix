@@ -439,7 +439,15 @@
       "expired": "Hasil ini tidak tersedia lagi. Pilih file lagi untuk menghitung ulang.",
       "pickAgain": "Pilih file lagi untuk melihat model",
       "validUntil": "Harga berlaku sampai {date}",
-      "orderSoon": "Pemesanan dibuka segera. Hasil ini tetap terbuka di browser ini untuk sementara; setelah itu, pilih file lagi untuk menghitung ulang."
+      "orderSoon": "Siap dipesan? Tambahkan item ini ke keranjang lalu lanjut ke checkout."
+    },
+    "cart": {
+      "add": "Tambah ke keranjang",
+      "adding": "Menambahkan...",
+      "added": "Masuk ke keranjang.",
+      "viewCart": "Lihat keranjang",
+      "error": "Gagal menambahkan ke keranjang. Coba lagi.",
+      "needsReviewNote": "Item perlu review tetap bisa masuk keranjang; checkout menunggu hasil review."
     },
     "checks": {
       "label": "Pemeriksaan",
@@ -609,8 +617,16 @@
     "weight": "{weight} g",
     "duration": "{hours} j {minutes} m",
     "subtotal": "Subtotal sementara",
-    "provisionalNote": "Harga bersifat sementara sebelum tarif final diaktifkan dan checkout Duitku + J&T dibuka di M8.",
-    "checkoutSoon": "Checkout & pembayaran Duitku akan aktif di tahap berikutnya (M8)."
+    "provisionalNote": "Harga bersifat sementara sebelum tarif final diaktifkan; ongkir J&T dihitung di checkout.",
+    "checkout": "Lanjut ke checkout",
+    "blockedNeedsReview": "Ada item yang masih perlu ditinjau admin sebelum checkout dibuka.",
+    "blockedQuoteExpired": "Ada item dengan quote kedaluwarsa; hitung ulang di halaman unggah sebelum checkout.",
+    "needsReviewBadge": "Perlu ditinjau",
+    "expiredBadge": "Quote kedaluwarsa",
+    "uploadLabel": "File unggahan",
+    "libraryLabel": "Model Library",
+    "reviewPricePending": "Menunggu review",
+    "checkoutSoon": "Checkout & pembayaran Duitku tersedia setelah seluruh item siap."
   },
   "adminCatalog": {
     "title": "Katalog Library",

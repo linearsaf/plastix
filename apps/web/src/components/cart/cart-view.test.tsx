@@ -11,6 +11,7 @@ const POPULATED: CartSnapshot = {
     {
       id: 'item-1',
       itemType: 'LIBRARY_PRINT',
+      modelFileId: 'model-1',
       catalogItemId: 'cat-1',
       slug: 'stand-hp-meja-p1s',
       title: 'Stand HP Meja P1S',
@@ -27,14 +28,18 @@ const POPULATED: CartSnapshot = {
       quantity: 1,
       weightG: 28,
       printTimeSeconds: 3600,
+      dimensionsMm: [70, 80, 77],
       unitPriceIdr: 25_000,
       linePriceIdr: 25_000,
       provisional: true,
+      needsReview: false,
+      quoteExpired: false,
     },
   ],
   itemCount: 1,
   subtotalIdr: 25_000,
   provisional: true,
+  checkoutBlockedReasons: [],
 };
 
 describe('CartView', () => {
@@ -44,9 +49,16 @@ describe('CartView', () => {
 
   it('shows empty state with library and upload links', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify({ items: [], itemCount: 0, subtotalIdr: 0, provisional: true }), {
-        status: 200,
-      }),
+      new Response(
+        JSON.stringify({
+          items: [],
+          itemCount: 0,
+          subtotalIdr: 0,
+          provisional: true,
+          checkoutBlockedReasons: ['empty'],
+        }),
+        { status: 200 },
+      ),
     );
 
     render(
@@ -60,7 +72,7 @@ describe('CartView', () => {
     expect(screen.getByRole('link', { name: 'Unggah file' }).getAttribute('href')).toBe('/unggah');
   });
 
-  it('updates quantity and removes items cleanly', async () => {
+  it('updates quantity, links to /checkout when clear, and removes items cleanly', async () => {
     const user = userEvent.setup();
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')
@@ -76,9 +88,16 @@ describe('CartView', () => {
         ),
       )
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ items: [], itemCount: 0, subtotalIdr: 0, provisional: true }), {
-          status: 200,
-        }),
+        new Response(
+          JSON.stringify({
+            items: [],
+            itemCount: 0,
+            subtotalIdr: 0,
+            provisional: true,
+            checkoutBlockedReasons: ['empty'],
+          }),
+          { status: 200 },
+        ),
       );
 
     render(
@@ -88,6 +107,7 @@ describe('CartView', () => {
     );
 
     expect(screen.getByTestId('cart-subtotal').textContent).toBe('Rp 25.000');
+    expect(screen.getByRole('link', { name: 'Lanjut ke checkout' }).getAttribute('href')).toBe('/checkout');
 
     await user.click(screen.getByRole('button', { name: 'Jumlah +' }));
     await waitFor(() => expect(screen.getByTestId('cart-subtotal').textContent).toBe('Rp 45.000'));
@@ -99,5 +119,35 @@ describe('CartView', () => {
     await user.click(screen.getByRole('button', { name: 'Hapus' }));
     await waitFor(() => expect(screen.getByText('Keranjang masih kosong')).toBeTruthy());
     expect(fetchMock).toHaveBeenCalledWith('/api/cart/items/item-1', { method: 'DELETE' });
+  });
+
+  it('disables checkout and warns when an upload item needs review or is expired', () => {
+    const baseItem = POPULATED.items[0];
+    if (!baseItem) throw new Error('missing populated fixture');
+    render(
+      <NextIntlClientProvider locale="id" messages={id}>
+        <CartView
+          initialCart={{
+            ...POPULATED,
+            checkoutBlockedReasons: ['needs_review'],
+            items: [
+              {
+                ...baseItem,
+                itemType: 'UPLOAD_PRINT',
+                slug: null,
+                needsReview: true,
+                linePriceIdr: 0,
+              },
+            ],
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(
+      screen.getByText('Ada item yang masih perlu ditinjau admin sebelum checkout dibuka.'),
+    ).toBeTruthy();
+    const cta = screen.getByRole('button', { name: 'Lanjut ke checkout' });
+    expect((cta as HTMLButtonElement).disabled).toBe(true);
   });
 });

@@ -1,5 +1,6 @@
 import { computeLinePrice } from '@plastix/core';
 import {
+  assessments,
   cartItems,
   carts,
   catalogItems,
@@ -7,6 +8,7 @@ import {
   filaments,
   funnelEvents,
   materials,
+  modelFiles,
   printerNozzles,
   printers,
   qualityPresets,
@@ -16,15 +18,19 @@ import { CURATED_PRESLICE } from '@plastix/queue';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { latestPricingConfig, MAX_QUANTITY, pickFilament } from './price.ts';
+import { canAccessModel, type UploadSession } from './uploads.ts';
 
 export const CUSTOMER_NOZZLE_MM = 0.4;
 
 export class CartInputError extends Error {}
 export class CartNotFoundError extends Error {}
 
+export type CheckoutBlockReason = 'empty' | 'needs_review' | 'quote_expired';
+
 export interface CartItemView {
   id: string;
   itemType: 'UPLOAD_PRINT' | 'LIBRARY_PRINT' | 'DIGITAL';
+  modelFileId: string;
   catalogItemId: string | null;
   slug: string | null;
   title: string;
@@ -41,9 +47,12 @@ export interface CartItemView {
   quantity: number;
   weightG: number;
   printTimeSeconds: number;
+  dimensionsMm: [number, number, number] | null;
   unitPriceIdr: number;
   linePriceIdr: number;
   provisional: boolean;
+  needsReview: boolean;
+  quoteExpired: boolean;
 }
 
 export interface CartSnapshot {
@@ -51,15 +60,31 @@ export interface CartSnapshot {
   itemCount: number;
   subtotalIdr: number;
   provisional: boolean;
+  checkoutBlockedReasons: CheckoutBlockReason[];
 }
 
 export const addCartItemSchema = z.object({
+  itemType: z.literal('LIBRARY_PRINT').optional(),
   catalogItemId: z.uuid(),
   materialCode: z.string().trim().min(1),
   presetCode: z.string().trim().min(1),
   filamentId: z.uuid().optional(),
   filamentIds: z.array(z.uuid()).min(1).max(4).optional(),
   quantity: z.coerce.number().int().min(1).max(MAX_QUANTITY).default(1),
+});
+
+export const addUploadCartItemSchema = z.object({
+  itemType: z.literal('UPLOAD_PRINT'),
+  modelFileId: z.uuid(),
+  sliceResultId: z.uuid().optional(),
+  assessmentId: z.uuid().optional(),
+  materialCode: z.string().trim().min(1).default('PLA'),
+  presetCode: z.string().trim().min(1).default('standar'),
+  filamentId: z.uuid().optional(),
+  filamentIds: z.array(z.uuid()).min(1).max(4).optional(),
+  scaleFactorBp: z.coerce.number().int().min(1000).max(40_000).default(10_000),
+  quantity: z.coerce.number().int().min(1).max(MAX_QUANTITY).default(1),
+  quoteExpiresAt: z.string().datetime().optional(),
 });
 
 export const updateCartItemSchema = z.object({
@@ -74,23 +99,38 @@ export async function getCartSnapshot(db: Database, userId: string): Promise<Car
   const config = await latestPricingConfig(db);
   const provisional = !config.isConfigured;
   const [cart] = await db.select({ id: carts.id }).from(carts).where(eq(carts.userId, userId)).limit(1);
-  if (!cart) return { items: [], itemCount: 0, subtotalIdr: 0, provisional };
+  if (!cart) {
+    return {
+      items: [],
+      itemCount: 0,
+      subtotalIdr: 0,
+      provisional,
+      checkoutBlockedReasons: ['empty'],
+    };
+  }
 
   const rows = await db
     .select({
       id: cartItems.id,
       itemType: cartItems.itemType,
+      modelFileId: cartItems.modelFileId,
       catalogItemId: cartItems.catalogItemId,
       slug: catalogItems.slug,
-      title: catalogItems.title,
-      titleEn: catalogItems.titleEn,
+      catalogTitle: catalogItems.title,
+      catalogTitleEn: catalogItems.titleEn,
       photosJson: catalogItems.photosJson,
+      originalFilename: modelFiles.originalFilename,
+      dimXMm: modelFiles.dimXMm,
+      dimYMm: modelFiles.dimYMm,
+      dimZMm: modelFiles.dimZMm,
       quantity: cartItems.quantity,
+      scaleFactor: cartItems.scaleFactor,
+      quoteExpiresAt: cartItems.quoteExpiresAt,
       slotFilamentIds: cartItems.slotFilamentIds,
       filamentId: cartItems.filamentId,
       presetCode: qualityPresets.code,
       presetName: qualityPresets.name,
-      materialId: sliceResults.materialId,
+      sliceResultId: cartItems.sliceResultId,
       materialCode: materials.code,
       materialName: materials.name,
       weightG: sliceResults.filamentWeightG,
@@ -98,13 +138,18 @@ export async function getCartSnapshot(db: Database, userId: string): Promise<Car
       slotWeightsJson: sliceResults.slotWeightsJson,
       printTimeSeconds: sliceResults.printTimeSeconds,
       timeCorrectionFactor: printers.timeCorrectionFactor,
+      assessmentStatus: assessments.status,
+      assessmentMaterialCode: assessments.materialCode,
+      assessmentOverridePriceIdr: assessments.overridePriceIdr,
     })
     .from(cartItems)
+    .leftJoin(modelFiles, eq(modelFiles.id, cartItems.modelFileId))
     .leftJoin(catalogItems, eq(catalogItems.id, cartItems.catalogItemId))
     .leftJoin(sliceResults, eq(sliceResults.id, cartItems.sliceResultId))
     .leftJoin(qualityPresets, eq(qualityPresets.id, cartItems.presetId))
     .leftJoin(materials, eq(materials.id, sliceResults.materialId))
     .leftJoin(printers, eq(printers.id, sliceResults.printerId))
+    .leftJoin(assessments, eq(assessments.id, cartItems.assessmentId))
     .where(eq(cartItems.cartId, cart.id))
     .orderBy(asc(cartItems.createdAt), asc(cartItems.id));
 
@@ -117,72 +162,117 @@ export async function getCartSnapshot(db: Database, userId: string): Promise<Car
       : [];
   const filamentById = new Map(filamentRows.map((f) => [f.id, f]));
 
+  const now = Date.now();
   const items: CartItemView[] = [];
   for (const r of rows) {
-    if (!r.materialCode || !r.materialName || !r.presetCode || !r.presetName || r.weightG === null) {
+    const isReviewItem =
+      r.itemType === 'UPLOAD_PRINT' && r.sliceResultId === null && r.assessmentStatus === 'MANUAL_REVIEW';
+    const overridePrice = r.assessmentOverridePriceIdr;
+
+    if (
+      !isReviewItem &&
+      (!r.materialCode || !r.materialName || !r.presetCode || !r.presetName || r.weightG === null)
+    ) {
       continue;
     }
-    const primaryFilament = r.filamentId ? filamentById.get(r.filamentId) : undefined;
-    const basePricePerKg = primaryFilament?.pricePerKgIdr ?? 0;
-    const isMulti = (r.slotCount ?? 1) > 1 && (r.slotWeightsJson?.length ?? 0) === (r.slotCount ?? 1);
-    const pricingParams = {
-      materialPricePerKg: basePricePerKg,
-      wasteFactor: config.wasteAndRiskPct,
-      machineRatePerHour: config.machineRatePerHourIdr,
-      timeCorrectionFactor: r.timeCorrectionFactor ?? 1.0,
-      postProcessPerUnit: config.postProcessingPerUnitIdr,
-      setupPerLine: config.setupFeePerLineIdr,
-      paymentFeeReservePct: config.paymentFeeReservePct,
-      minLinePrice: config.minLinePriceIdr,
-      roundingStepIdr: config.roundingStepIdr,
-    };
-    const buildLineInput = (quantity: number) =>
-      isMulti
-        ? {
-            weightGrams: r.weightG ?? 0,
-            slots: (r.slotWeightsJson ?? []).map((w, idx) => {
-              const slotFid = r.slotFilamentIds[idx] ?? r.filamentId;
-              const slotFilament = slotFid ? filamentById.get(slotFid) : undefined;
-              return {
-                weightGrams: w,
-                materialPricePerKg: slotFilament?.pricePerKgIdr ?? basePricePerKg,
-              };
-            }),
-            printSeconds: r.printTimeSeconds ?? 0,
-            quantity,
-          }
-        : {
-            weightGrams: r.weightG ?? 0,
-            printSeconds: r.printTimeSeconds ?? 0,
-            quantity,
-          };
 
-    const unitPriceIdr = computeLinePrice(buildLineInput(1), pricingParams);
-    const linePriceIdr = computeLinePrice(buildLineInput(r.quantity), pricingParams);
+    const primaryFilament = r.filamentId ? filamentById.get(r.filamentId) : undefined;
+    const scale = Number.isFinite(r.scaleFactor) && r.scaleFactor > 0 ? r.scaleFactor : 1;
+    const dimensionsMm: [number, number, number] | null =
+      r.dimXMm !== null && r.dimYMm !== null && r.dimZMm !== null
+        ? [r.dimXMm * scale, r.dimYMm * scale, r.dimZMm * scale]
+        : null;
+
+    let unitPriceIdr = 0;
+    let linePriceIdr = 0;
+    let needsReview = false;
+    let quoteExpired = false;
+
+    if (isReviewItem && overridePrice === null) {
+      needsReview = true;
+    } else if (overridePrice !== null && overridePrice !== undefined && r.sliceResultId === null) {
+      unitPriceIdr = overridePrice;
+      linePriceIdr = overridePrice * r.quantity;
+    } else if (r.weightG !== null) {
+      const basePricePerKg = primaryFilament?.pricePerKgIdr ?? 0;
+      const isMulti = (r.slotCount ?? 1) > 1 && (r.slotWeightsJson?.length ?? 0) === (r.slotCount ?? 1);
+      const pricingParams = {
+        materialPricePerKg: basePricePerKg,
+        wasteFactor: config.wasteAndRiskPct,
+        machineRatePerHour: config.machineRatePerHourIdr,
+        timeCorrectionFactor: r.timeCorrectionFactor ?? 1.0,
+        postProcessPerUnit: config.postProcessingPerUnitIdr,
+        setupPerLine: config.setupFeePerLineIdr,
+        paymentFeeReservePct: config.paymentFeeReservePct,
+        minLinePrice: config.minLinePriceIdr,
+        roundingStepIdr: config.roundingStepIdr,
+      };
+      const buildLineInput = (quantity: number) =>
+        isMulti
+          ? {
+              weightGrams: r.weightG ?? 0,
+              slots: (r.slotWeightsJson ?? []).map((w, idx) => {
+                const slotFid = r.slotFilamentIds[idx] ?? r.filamentId;
+                const slotFilament = slotFid ? filamentById.get(slotFid) : undefined;
+                return {
+                  weightGrams: w,
+                  materialPricePerKg: slotFilament?.pricePerKgIdr ?? basePricePerKg,
+                };
+              }),
+              printSeconds: r.printTimeSeconds ?? 0,
+              quantity,
+            }
+          : {
+              weightGrams: r.weightG ?? 0,
+              printSeconds: r.printTimeSeconds ?? 0,
+              quantity,
+            };
+      unitPriceIdr = computeLinePrice(buildLineInput(1), pricingParams);
+      linePriceIdr = computeLinePrice(buildLineInput(r.quantity), pricingParams);
+    }
+
+    if (r.itemType === 'UPLOAD_PRINT' && r.quoteExpiresAt && r.quoteExpiresAt.getTime() <= now) {
+      quoteExpired = true;
+    }
+
+    const materialCode = r.materialCode ?? r.assessmentMaterialCode ?? 'PLA';
+    const title = r.catalogTitle ?? r.originalFilename ?? 'Model 3D';
 
     items.push({
       id: r.id,
       itemType: r.itemType,
+      modelFileId: r.modelFileId,
       catalogItemId: r.catalogItemId,
       slug: r.slug ?? null,
-      title: r.title ?? 'Model 3D',
-      titleEn: r.titleEn ?? null,
+      title,
+      titleEn: r.catalogTitleEn ?? null,
       thumbnailKey: r.photosJson?.[0] ?? null,
-      materialCode: r.materialCode,
-      materialName: r.materialName,
-      presetCode: r.presetCode,
-      presetName: r.presetName,
+      materialCode,
+      materialName: r.materialName ?? materialCode,
+      presetCode: r.presetCode ?? 'standar',
+      presetName: r.presetName ?? 'Standar',
       filamentId: r.filamentId,
       filamentName: primaryFilament?.colorName ?? null,
       filamentHex: primaryFilament?.colorHex ?? null,
       slotFilamentIds: r.slotFilamentIds,
       quantity: r.quantity,
-      weightG: r.weightG,
+      weightG: r.weightG ?? 0,
       printTimeSeconds: r.printTimeSeconds ?? 0,
+      dimensionsMm,
       unitPriceIdr,
       linePriceIdr,
       provisional,
+      needsReview,
+      quoteExpired,
     });
+  }
+
+  const checkoutBlockedReasons: CheckoutBlockReason[] = [];
+  if (items.length === 0) {
+    checkoutBlockedReasons.push('empty');
+  } else {
+    if (items.some((i) => i.needsReview)) checkoutBlockedReasons.push('needs_review');
+    if (items.some((i) => i.quoteExpired)) checkoutBlockedReasons.push('quote_expired');
   }
 
   return {
@@ -190,6 +280,7 @@ export async function getCartSnapshot(db: Database, userId: string): Promise<Car
     itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
     subtotalIdr: items.reduce((sum, item) => sum + item.linePriceIdr, 0),
     provisional,
+    checkoutBlockedReasons,
   };
 }
 
@@ -317,6 +408,167 @@ export async function addLibraryItemToCart(
   });
 
   return getCartSnapshot(db, userId);
+}
+
+export async function addUploadItemToCart(
+  db: Database,
+  session: UploadSession,
+  input: z.output<typeof addUploadCartItemSchema>,
+): Promise<CartSnapshot> {
+  const [model] = await db.select().from(modelFiles).where(eq(modelFiles.id, input.modelFileId)).limit(1);
+  if (!model || !canAccessModel(session, model)) {
+    throw new CartNotFoundError('File model tidak ditemukan.');
+  }
+
+  let resolvedMaterialId: string | undefined;
+  let resolvedPresetId: string | undefined;
+  let resolvedSliceId: string | null = null;
+  let resolvedAssessmentId: string | null = null;
+  let resolvedSlotCount = 1;
+
+  if (input.sliceResultId) {
+    const [slice] = await db
+      .select({
+        id: sliceResults.id,
+        materialId: sliceResults.materialId,
+        presetId: sliceResults.presetId,
+        slotCount: sliceResults.slotCount,
+      })
+      .from(sliceResults)
+      .where(and(eq(sliceResults.id, input.sliceResultId), eq(sliceResults.modelFileId, model.id)))
+      .limit(1);
+    if (!slice) throw new CartInputError('Hasil slicing tidak ditemukan.');
+    resolvedSliceId = slice.id;
+    resolvedMaterialId = slice.materialId;
+    resolvedPresetId = slice.presetId;
+    resolvedSlotCount = slice.slotCount;
+  }
+
+  if (input.assessmentId) {
+    const [assessment] = await db
+      .select({ id: assessments.id, status: assessments.status, materialCode: assessments.materialCode })
+      .from(assessments)
+      .where(and(eq(assessments.id, input.assessmentId), eq(assessments.modelFileId, model.id)))
+      .limit(1);
+    if (!assessment) throw new CartInputError('Asesmen model tidak ditemukan.');
+    if (!resolvedSliceId && assessment.status !== 'MANUAL_REVIEW') {
+      throw new CartInputError('Model ini tidak dapat dimasukkan ke keranjang.');
+    }
+    resolvedAssessmentId = assessment.id;
+  }
+
+  if (!resolvedSliceId && !resolvedAssessmentId) {
+    throw new CartInputError('Hasil slicing atau asesmen review wajib disertakan.');
+  }
+
+  if (!resolvedMaterialId) {
+    const [mat] = await db
+      .select({ id: materials.id })
+      .from(materials)
+      .where(and(eq(materials.code, input.materialCode.toUpperCase()), eq(materials.isActive, true)))
+      .limit(1);
+    resolvedMaterialId = mat?.id;
+  }
+  if (!resolvedPresetId) {
+    const [preset] = await db
+      .select({ id: qualityPresets.id })
+      .from(qualityPresets)
+      .where(
+        and(
+          eq(qualityPresets.code, input.presetCode.toLowerCase()),
+          eq(qualityPresets.nozzleDiameterMm, CUSTOMER_NOZZLE_MM),
+        ),
+      )
+      .limit(1);
+    resolvedPresetId = preset?.id;
+  }
+  if (!resolvedMaterialId || !resolvedPresetId) {
+    throw new CartInputError('Material atau preset cetak tidak valid.');
+  }
+
+  const primaryCandidate = input.filamentId ?? input.filamentIds?.[0];
+  const resolvedPrimary = await pickFilament(db, resolvedMaterialId, primaryCandidate);
+  if (!resolvedPrimary) throw new CartInputError('Warna filamen tidak valid atau habis.');
+
+  let slotFilamentIds: string[] = [];
+  if (input.filamentIds && input.filamentIds.length > 0) {
+    for (const id of new Set(input.filamentIds)) {
+      if (!(await pickFilament(db, resolvedMaterialId, id))) {
+        throw new CartInputError('Salah satu filamen slot tidak valid untuk material ini.');
+      }
+    }
+    slotFilamentIds = [...input.filamentIds];
+  } else if (resolvedSlotCount > 1) {
+    slotFilamentIds = Array.from({ length: resolvedSlotCount }, () => resolvedPrimary.id);
+  }
+
+  const config = await latestPricingConfig(db);
+  const expiresAt = input.quoteExpiresAt
+    ? new Date(input.quoteExpiresAt)
+    : new Date(Date.now() + config.quoteValidityDays * 24 * 60 * 60 * 1000);
+  const scaleFactor = input.scaleFactorBp / 10_000;
+
+  await db.transaction(async (tx) => {
+    await tx.insert(carts).values({ userId: session.user.id }).onConflictDoNothing({ target: carts.userId });
+    const [cart] = await tx
+      .select({ id: carts.id })
+      .from(carts)
+      .where(eq(carts.userId, session.user.id))
+      .limit(1);
+    if (!cart) throw new Error('cart row missing');
+
+    const existingRows = await tx
+      .select()
+      .from(cartItems)
+      .where(
+        and(
+          eq(cartItems.cartId, cart.id),
+          eq(cartItems.itemType, 'UPLOAD_PRINT'),
+          eq(cartItems.modelFileId, model.id),
+          eq(cartItems.filamentId, resolvedPrimary.id),
+          eq(cartItems.presetId, resolvedPresetId),
+        ),
+      );
+    const duplicate = existingRows.find(
+      (row) =>
+        row.sliceResultId === resolvedSliceId &&
+        row.assessmentId === resolvedAssessmentId &&
+        Math.round(row.scaleFactor * 10_000) === input.scaleFactorBp &&
+        sameSlots(row.slotFilamentIds, slotFilamentIds),
+    );
+    if (duplicate) {
+      await tx
+        .update(cartItems)
+        .set({
+          quantity: Math.min(MAX_QUANTITY, duplicate.quantity + input.quantity),
+          quoteExpiresAt: expiresAt,
+        })
+        .where(eq(cartItems.id, duplicate.id));
+    } else {
+      await tx.insert(cartItems).values({
+        cartId: cart.id,
+        itemType: 'UPLOAD_PRINT',
+        modelFileId: model.id,
+        sliceResultId: resolvedSliceId,
+        assessmentId: resolvedAssessmentId,
+        filamentId: resolvedPrimary.id,
+        slotFilamentIds,
+        presetId: resolvedPresetId,
+        quantity: input.quantity,
+        scaleFactor,
+        quoteExpiresAt: expiresAt,
+      });
+    }
+
+    await tx.insert(funnelEvents).values({
+      event: 'cart_added',
+      sessionId: session.user.id,
+      userId: session.user.id,
+      refId: model.id,
+    });
+  });
+
+  return getCartSnapshot(db, session.user.id);
 }
 
 export async function updateCartItem(

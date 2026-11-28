@@ -439,7 +439,15 @@
       "expired": "This result is no longer available. Choose the file again to recalculate.",
       "pickAgain": "Choose the file again to see the model",
       "validUntil": "Price valid until {date}",
-      "orderSoon": "Ordering opens soon. This result stays open in this browser for a while; after that, choose the file again to recalculate."
+      "orderSoon": "Ready to order? Add this item to your cart and continue to checkout."
+    },
+    "cart": {
+      "add": "Add to cart",
+      "adding": "Adding...",
+      "added": "Added to cart.",
+      "viewCart": "View cart",
+      "error": "Could not add to cart. Try again.",
+      "needsReviewNote": "Items needing review can be saved in your cart; checkout unlocks once reviewed."
     },
     "checks": {
       "label": "Checks",
@@ -609,8 +617,16 @@
     "weight": "{weight} g",
     "duration": "{hours}h {minutes}m",
     "subtotal": "Provisional subtotal",
-    "provisionalNote": "Prices remain provisional until final pricing is enabled and Duitku + J&T checkout opens in M8.",
-    "checkoutSoon": "Checkout & Duitku payment opens in the next milestone (M8)."
+    "provisionalNote": "Prices remain provisional until final tariffs are enabled; J&T shipping is calculated at checkout.",
+    "checkout": "Proceed to checkout",
+    "blockedNeedsReview": "One or more items still need manual review before checkout.",
+    "blockedQuoteExpired": "One or more quotes have expired; re-quote them in the upload workspace before checkout.",
+    "needsReviewBadge": "Needs review",
+    "expiredBadge": "Quote expired",
+    "uploadLabel": "Uploaded file",
+    "libraryLabel": "Library model",
+    "reviewPricePending": "Pending review",
+    "checkoutSoon": "All items must have a valid price before proceeding to Duitku & J&T checkout."
   },
   "adminCatalog": {
     "title": "Library Catalog",

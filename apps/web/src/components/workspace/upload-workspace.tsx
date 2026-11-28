@@ -1,10 +1,16 @@
 'use client';
 
+import { Check, ShoppingBag } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ChangeEvent, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button.tsx';
+import { Link } from '@/i18n/navigation.ts';
+import { ensureAnonymousSession } from '@/lib/auth/client.ts';
+import { notifyCartChanged } from '@/lib/cart/cart-store.ts';
 import { cx } from '@/lib/cx.ts';
 import { disposeModel } from '@/lib/dispose-model.ts';
 import { unitSuspicion } from '@/lib/model/units.ts';
+import type { CartSnapshot } from '@/lib/server/cart.ts';
 import { type Catalog, fetchCatalog } from '@/lib/workspace/api.ts';
 import {
   type Defaults,
@@ -52,6 +58,10 @@ export function UploadWorkspace() {
   const [items, dispatch] = useReducer(itemsReducer, []);
   const [selectedKey, setSelectedKey] = useState<string>();
   const [rights, setRights] = useState(false);
+  const [cartStatus, setCartStatus] = useState<{
+    key: string;
+    state: 'idle' | 'adding' | 'added' | 'error';
+  }>({ key: '', state: 'idle' });
   const fileInput = useRef<HTMLInputElement>(null);
   const resultBlock = useRef<HTMLDivElement>(null);
   const replaceTarget = useRef<string | undefined>(undefined);
@@ -146,6 +156,50 @@ export function UploadWorkspace() {
 
   const suspicion = source && !selected?.unitAnswered ? unitSuspicion(source.sizeMm) : null;
   const result = selected?.quote.state === 'done' ? selected.quote.result : undefined;
+  const addableModelId = selected ? (result?.modelFileId ?? selected.modelFileId) : undefined;
+  const canSaveToCart = Boolean(
+    selected &&
+      result &&
+      result.status !== 'REJECT' &&
+      addableModelId &&
+      (result.sliceResultId || result.assessmentId),
+  );
+  const activeCartState = selected && cartStatus.key === selected.key ? cartStatus.state : 'idle';
+
+  async function addSelectedToCart() {
+    if (!selected || !result || !addableModelId) return;
+    setCartStatus({ key: selected.key, state: 'adding' });
+    try {
+      await ensureAnonymousSession();
+      const filamentIds = selected.slotFilamentIds?.filter((id): id is string => Boolean(id));
+      const res = await fetch('/api/cart', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          itemType: 'UPLOAD_PRINT',
+          modelFileId: addableModelId,
+          ...(result.sliceResultId ? { sliceResultId: result.sliceResultId } : {}),
+          ...(result.assessmentId ? { assessmentId: result.assessmentId } : {}),
+          materialCode: selected.materialCode,
+          presetCode: selected.presetCode,
+          ...(selected.filamentId ? { filamentId: selected.filamentId } : {}),
+          ...(filamentIds && filamentIds.length > 0 ? { filamentIds } : {}),
+          scaleFactorBp: totalScaleBp(selected),
+          quantity: selected.quantity,
+          quoteExpiresAt: result.expiresAt,
+        }),
+      });
+      if (!res.ok) {
+        setCartStatus({ key: selected.key, state: 'error' });
+        return;
+      }
+      const snapshot = (await res.json()) as CartSnapshot;
+      notifyCartChanged(snapshot.itemCount);
+      setCartStatus({ key: selected.key, state: 'added' });
+    } catch {
+      setCartStatus({ key: selected.key, state: 'error' });
+    }
+  }
 
   return (
     <div
@@ -255,6 +309,42 @@ export function UploadWorkspace() {
           <p className="border-ink/10 border-t px-5 py-3.5 text-[13px] leading-5 text-glacier-ink">
             {t('settings.empty')}
           </p>
+        )}
+        {canSaveToCart && result && (
+          <div className="flex flex-col gap-2.5 border-ink/10 border-t px-5 py-3.5">
+            <Button
+              type="button"
+              variant="primary"
+              tone="glacier"
+              size="md"
+              disabled={activeCartState === 'adding'}
+              loading={activeCartState === 'adding'}
+              onClick={() => void addSelectedToCart()}
+              className="w-full"
+            >
+              <ShoppingBag className="size-4" aria-hidden="true" />
+              {activeCartState === 'adding' ? t('cart.adding') : t('cart.add')}
+            </Button>
+            {result.status === 'MANUAL_REVIEW' && (
+              <p className="text-[12px] text-glacier-ink">{t('cart.needsReviewNote')}</p>
+            )}
+            {activeCartState === 'added' && (
+              <div role="status" className="flex items-center justify-between gap-2 text-[12.5px]">
+                <span className="inline-flex items-center gap-1 font-medium text-ink">
+                  <Check className="size-3.5 text-ok-ink" aria-hidden="true" />
+                  {t('cart.added')}
+                </span>
+                <Link href="/keranjang" className="font-mono font-semibold text-racing hover:underline">
+                  {t('cart.viewCart')}
+                </Link>
+              </div>
+            )}
+            {activeCartState === 'error' && (
+              <p role="alert" className="text-[12px] font-medium text-fail">
+                {t('cart.error')}
+              </p>
+            )}
+          </div>
         )}
         <p className="border-ink/10 border-t px-5 py-3.5 text-[12.5px] leading-[1.45] text-pretty text-glacier-ink">
           {t('result.orderSoon')}

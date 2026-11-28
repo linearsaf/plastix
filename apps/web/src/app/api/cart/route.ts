@@ -2,6 +2,8 @@ import { getDb, getSession } from '@/lib/auth/server.ts';
 import {
   addCartItemSchema,
   addLibraryItemToCart,
+  addUploadCartItemSchema,
+  addUploadItemToCart,
   CartInputError,
   CartNotFoundError,
   getCartSnapshot,
@@ -15,7 +17,13 @@ export async function GET() {
   const db = getDb();
   if (!session) {
     const config = await latestPricingConfig(db);
-    return Response.json({ items: [], itemCount: 0, subtotalIdr: 0, provisional: !config.isConfigured });
+    return Response.json({
+      items: [],
+      itemCount: 0,
+      subtotalIdr: 0,
+      provisional: !config.isConfigured,
+      checkoutBlockedReasons: ['empty'],
+    });
   }
   return Response.json(await getCartSnapshot(db, session.user.id));
 }
@@ -30,12 +38,20 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ reason: 'invalid_request' }, { status: 400 });
   }
-  const parsed = addCartItemSchema.safeParse(body);
-  if (!parsed.success) {
-    return Response.json({ reason: 'invalid_request' }, { status: 400 });
-  }
+
+  const isUpload =
+    typeof body === 'object' && body !== null && (body as { itemType?: unknown }).itemType === 'UPLOAD_PRINT';
 
   try {
+    if (isUpload) {
+      const parsed = addUploadCartItemSchema.safeParse(body);
+      if (!parsed.success) return Response.json({ reason: 'invalid_request' }, { status: 400 });
+      const snapshot = await addUploadItemToCart(getDb(), { user: session.user }, parsed.data);
+      return Response.json(snapshot, { status: 201 });
+    }
+
+    const parsed = addCartItemSchema.safeParse(body);
+    if (!parsed.success) return Response.json({ reason: 'invalid_request' }, { status: 400 });
     const snapshot = await addLibraryItemToCart(getDb(), session.user.id, parsed.data);
     return Response.json(snapshot, { status: 201 });
   } catch (error) {

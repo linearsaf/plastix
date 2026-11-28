@@ -51,6 +51,9 @@ export interface QuoteResult {
   status: QuoteStatus;
   checks: QuoteCheck[];
   parts: QuotePart[];
+  modelFileId?: string;
+  sliceResultId?: string;
+  assessmentId?: string;
   /** From the real slice; null when the model was not sliced (REJECT, MANUAL_REVIEW, needs scale). */
   weightG: number | null;
   slotCount?: number;
@@ -236,7 +239,7 @@ async function buildResult(
   // assessment (same now()), so the newest assessment not after the slice is its own, even when a
   // later job (another rotation) assessed the same file. Compared in SQL: Date drops the microseconds.
   const [assessment] = await db
-    .select({ status: assessments.status, checksJson: assessments.checksJson })
+    .select({ id: assessments.id, status: assessments.status, checksJson: assessments.checksJson })
     .from(assessments)
     .where(
       and(
@@ -264,6 +267,9 @@ async function buildResult(
     status,
     checks,
     parts: parsed.success ? parsed.data.parts : [],
+    modelFileId: data.modelFileId,
+    ...(slice ? { sliceResultId: slice.id } : {}),
+    ...(assessment ? { assessmentId: assessment.id } : {}),
     weightG: slice?.weightG ?? null,
     ...(slice && slice.slotCount > 1 ? { slotCount: slice.slotCount } : {}),
     ...(slice && slice.slotCount > 1 && slice.slotWeightsJson.length === slice.slotCount
