@@ -38,6 +38,7 @@ describe('DuitkuClient', () => {
     const f = fakeFetch({
       reference: 'DS1',
       paymentUrl: 'https://sandbox.duitku.com/pay/DS1',
+      qrString: '000201010212',
       amount: '100500',
       statusCode: '00',
     });
@@ -46,6 +47,7 @@ describe('DuitkuClient', () => {
     expect(f.calls[0]?.body.signature).toBe(sign.inquiry('D0001', 'ORD-0001-1', 100_500, 'SANDBOXKEY123'));
     expect(r.amount).toBe(100_500);
     expect(r.vaNumber).toBeNull();
+    expect(r.qrString).toBe('000201010212');
   });
 
   it('refuses an inquiry whose amount differs from its items', async () => {

@@ -46,6 +46,7 @@ export type InquiryResponse = {
   reference: string;
   paymentUrl: string;
   vaNumber: string | null;
+  qrString: string | null;
   amount: number;
   statusCode: string;
 };
@@ -126,6 +127,7 @@ export class DuitkuClient {
       reference: r.reference ?? '',
       paymentUrl: r.paymentUrl ?? '',
       vaNumber: r.vaNumber ? r.vaNumber : null,
+      qrString: r.qrString ? r.qrString : null,
       amount: Number(r.amount),
       statusCode: r.statusCode ?? '',
     };

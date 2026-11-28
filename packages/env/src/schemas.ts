@@ -112,3 +112,22 @@ export const googleEnv = z
     path: ['GOOGLE_CLIENT_SECRET'],
     message: 'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET go together',
   });
+
+/** Duitku payment gateway (ADR 0002): direct Inquiry v2 API with HMAC-SHA256. */
+export const duitkuEnv = z.object({
+  DUITKU_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+  DUITKU_MERCHANT_CODE: z.string().trim().min(3),
+  DUITKU_API_KEY: secret({ minLength: 16 }),
+  DUITKU_WEBHOOK_ALLOW_LOCAL: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+});
+export type DuitkuEnv = z.output<typeof duitkuEnv>;
+
+/** RajaOngkir Komerce v1 shipping rates from Tuban via J&T Express (PRD §8). */
+export const rajaongkirEnv = z.object({
+  RAJAONGKIR_API_KEY: secret({ minLength: 16 }),
+  RAJAONGKIR_ORIGIN_ID: z.string().trim().min(1).default('58966'),
+});
+export type RajaOngkirEnv = z.output<typeof rajaongkirEnv>;

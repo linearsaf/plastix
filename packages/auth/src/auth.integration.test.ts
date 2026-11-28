@@ -183,6 +183,51 @@ describe.skipIf(!dockerAvailable)('auth', () => {
     expect(await ctx.db.select().from(user).where(eq(user.id, anonId))).toHaveLength(0);
   });
 
+  it('deduplicates identical cart lines by summing quantity when merging carts', async () => {
+    const existing = await signUp('dedup@example.com', '/akun');
+    const existingId = existing.json.user.id as string;
+    const [own] = await ctx.db.insert(carts).values({ userId: existingId }).returning();
+    const [sharedModel] = await ctx.db
+      .insert(modelFiles)
+      .values({
+        ownerId: existingId,
+        originalFilename: 'shared.stl',
+        sha256: 'c'.repeat(64),
+        format: 'stl',
+        sizeBytes: 10,
+        storageKey: 'uploads/shared.stl',
+      })
+      .returning();
+    await ctx.db.insert(cartItems).values({
+      cartId: own?.id ?? '',
+      itemType: 'UPLOAD_PRINT',
+      modelFileId: sharedModel?.id ?? '',
+      quantity: 2,
+    });
+
+    const anon = await call('/sign-in/anonymous', { body: {} });
+    const anonId = anon.json.user.id as string;
+    const [anonCart] = await ctx.db.insert(carts).values({ userId: anonId }).returning();
+    await ctx.db.insert(cartItems).values({
+      cartId: anonCart?.id ?? '',
+      itemType: 'UPLOAD_PRINT',
+      modelFileId: sharedModel?.id ?? '',
+      quantity: 3,
+    });
+
+    const res = await call('/sign-in/email', {
+      body: { email: 'dedup@example.com', password: 'kata-sandi-panjang' },
+      cookie: anon.cookie,
+    });
+    expect(res.status).toBe(200);
+    const merged = await ctx.db
+      .select()
+      .from(cartItems)
+      .where(eq(cartItems.cartId, own?.id ?? ''));
+    expect(merged).toHaveLength(1);
+    expect(merged[0]?.quantity).toBe(5);
+  });
+
   it('signing up an email that already exists fails without creating a second user', async () => {
     await signUp('dobel@example.com');
     const again = await signUp('dobel@example.com');
