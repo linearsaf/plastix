@@ -10,6 +10,7 @@ export {
   DEFAULT_ID_EN_SYNONYMS,
   ensureCatalogIndex,
   indexCatalogDocuments,
+  type MeiliClient,
   removeCatalogDocument,
   searchCatalog,
   updateCatalogSynonyms,

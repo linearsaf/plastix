@@ -1,5 +1,7 @@
 import { Meilisearch } from 'meilisearch';
 
+export type MeiliClient = Meilisearch;
+
 export const CATALOG_INDEX_UID = 'catalog_items';
 
 export interface CatalogSearchDocument {
