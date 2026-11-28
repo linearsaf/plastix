@@ -10,31 +10,31 @@ Sumber: review per task + review akhir M0 (PR #1).
 - Buktikan `next build` lolos typecheck dengan TypeScript 7 (CLI `tsc`), lalu tambahkan sumber + versi di ADR 0005 (Context7: Next.js v16.4.5, `experimental.useTypeScriptCli`).
 - `docs/plans/00-master-plan.md`: pohon folder masih menaruh PRD di `docs/` — PRD ada di root.
 
-## M6 — dari M4 (pipeline slicing)
+## M6b — multi-warna AMS
 
-- SSE progres slicing: route web mengikuti job `slice-…` (`QueueEvents` `progress`/`completed`), fase `download → analyze → upload → done` dari `apps/worker/src/slice/progress.ts`.
-- Multi-warna AMS (≤ 4 slot) di kontrak sandbox: beberapa `--load-filaments`, berat per slot, prime tower; saat ini satu filamen per slice.
+- Multi-warna AMS (≤ 4 slot) di kontrak sandbox (`--load-filaments`, berat per slot, prime tower) dan harga multi-filamen (di M6 satu warna per item).
+- Verifikasi konvensi pembelahan segitiga painting (sisi khusus & urutan anak) dengan 3MF nyata yang memakai kuas lingkaran, plus batas kumulatif ukuran entri zip di `read-3mf.ts` (saat ini baru batas per entri `MAX_ENTRY_BYTES`).
+
+## M7 — library
+
+- `apps/web/src/lib/demo-filaments.ts` dan `packages/db/src/seed-data.ts` memegang daftar filamen yang sama; ganti demo dengan data DB begitu konfigurator membaca stok nyata, lalu hapus salinannya.
 - Preview GLB dari sandbox (`preview_storage_key`), bila preview klien tidak cukup.
-- Pemeriksaan dimensi memakai area cetak nyata dari profil mesin (`printable_area`, `bed_exclude_area`, `printable_height`, brim) supaya part 240–250 mm mendapat saran skala, bukan review manual (ADR 0006).
 
-## M6 — dari M5 (auth)
-
-- Panggil `ensureAnonymousSession()` sebelum upload pertama; model_files.owner_id = user anonim.
-- Sambungkan link Google: uji klik nyata oleh Saf (redirect URI dev sudah benar), lalu tambahkan origin produksi di Google Console.
-
-## M8 — dari M5 (auth)
+## M8 — keranjang & checkout
 
 - Checkout memakai `requireSession('/checkout', { verified: true })`; penggabungan keranjang belum menyatukan item duplikat (model + preset + material sama) menjadi satu baris dengan quantity.
+- Tombol "Tambah ke keranjang" di workspace `/unggah` untuk menghubungkan hasil quote M6 ke keranjang campuran.
+
+## M9 — admin & operasional
+
+- Job retensi hapus upload yang tidak dipesan setelah 30 hari (`model_files.expires_at` sudah diset saat upload di M6).
 
 ## M10 — dari M5 (auth)
 
 - API Better Auth sign-up masih membedakan email terdaftar lewat status (UI sudah netral); tinjau saat security review.
 - Tanda "G" Google monokrom (aturan tanpa hex); cek pedoman merek Google sebelum peluncuran.
 - SMTP Zoho produksi + SPF/DKIM/DMARC untuk domain pengirim; rate limit auth aktif hanya di production (Better Auth default).
-
-## M7 — library
-
-- `apps/web/src/lib/demo-filaments.ts` dan `packages/db/src/seed-data.ts` memegang daftar filamen yang sama; ganti demo dengan data DB begitu konfigurator membaca stok nyata, lalu hapus salinannya.
+- Sambungkan link Google: uji klik nyata oleh Saf (redirect URI dev sudah benar), lalu tambahkan origin produksi di Google Console.
 
 ## M10 — hardening
 
@@ -51,8 +51,3 @@ Sumber: review per task + review akhir M0 (PR #1).
 
 - `.env` lokal memakai port 5433 / 6380 / 7701 karena container `../plastix` memegang port default. Setelah stack lama dimatikan, hapus override dan kembalikan URL ke port default.
 - PATH user: `nvm\.nodejs` (proxy nvm-windows) ada sebelum `%AppData%\npm`, sehingga `pnpm` di shell baru jatuh ke proxy rusak. Perbaikan permanen: pindahkan `%AppData%\npm` ke depan entri nvm di PATH user (atau hapus nvm-windows bila tidak dipakai).
-
-## M6 — workspace upload (dari review M1)
-
-- Parse model di Web Worker (STL/3MF/OBJ hingga 100 MB) supaya UI tidak membeku; di M1 parsing masih di main thread dengan satu yield sebelum parse.
-- Verifikasi konvensi pembelahan segitiga painting (sisi khusus & urutan anak) dengan 3MF nyata yang memakai kuas lingkaran; tambahkan batas kumulatif ukuran entri zip.

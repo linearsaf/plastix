@@ -33,3 +33,7 @@ next-env.d.ts
 
 # Local reference/test models from Saf (third-party, licences unknown) — never commit
 .tmp/
+
+# Playwright output
+test-results/
+playwright-report/
