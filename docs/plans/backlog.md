@@ -10,10 +10,9 @@ Sumber: review per task + review akhir M0 (PR #1).
 - Buktikan `next build` lolos typecheck dengan TypeScript 7 (CLI `tsc`), lalu tambahkan sumber + versi di ADR 0005 (Context7: Next.js v16.4.5, `experimental.useTypeScriptCli`).
 - `docs/plans/00-master-plan.md`: pohon folder masih menaruh PRD di `docs/` — PRD ada di root.
 
-## M7 — library
+## M7 — library (selesai; tersisa pembersihan opsional)
 
-- `apps/web/src/lib/demo-filaments.ts` dan `packages/db/src/seed-data.ts` memegang daftar filamen yang sama; ganti demo dengan data DB begitu konfigurator membaca stok nyata, lalu hapus salinannya.
-- Preview GLB dari sandbox (`preview_storage_key`), bila preview klien tidak cukup.
+- `apps/web/src/lib/demo-filaments.ts` dan `packages/db/src/seed-data.ts` memegang daftar filamen yang sama; ganti demo dengan data DB begitu homepage beranda membaca stok nyata, lalu hapus salinannya.
 - Verifikasi konvensi pembelahan segitiga painting (sisi khusus & urutan anak) di `read-3mf.ts` dengan 3MF nyata yang memakai kuas lingkaran.
 
 ## M8 — keranjang & checkout

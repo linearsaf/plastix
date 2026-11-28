@@ -85,6 +85,7 @@ jobs:
       APP_URL: http://localhost:3000
       BETTER_AUTH_URL: http://localhost:3000
       VALKEY_URL: redis://localhost:6379
+      MEILISEARCH_URL: http://localhost:7700
       STORAGE_DRIVER: fs
       STORAGE_FS_ROOT: ${{ runner.temp }}/storage
       SLICER_TRANSPORT: socket
@@ -98,19 +99,23 @@ jobs:
       - uses: actions/checkout@v7
       - name: generate secrets for this run
         run: |
-          pg=$(openssl rand -hex 32); auth=$(openssl rand -hex 32); hmac=$(openssl rand -hex 32)
-          echo "::add-mask::$pg"; echo "::add-mask::$auth"; echo "::add-mask::$hmac"
+          pg=$(openssl rand -hex 32); auth=$(openssl rand -hex 32); hmac=$(openssl rand -hex 32); meili=$(openssl rand -hex 24)
+          echo "::add-mask::$pg"; echo "::add-mask::$auth"; echo "::add-mask::$hmac"; echo "::add-mask::$meili"
           {
             echo "POSTGRES_PASSWORD=$pg"
             echo "DATABASE_URL=postgres://plastix:$pg@localhost:5432/plastix"
             echo "BETTER_AUTH_SECRET=$auth"
             echo "STORAGE_HMAC_SECRET=$hmac"
+            echo "MEILISEARCH_MASTER_KEY=$meili"
           } >> "$GITHUB_ENV"
-      - name: start postgres, valkey and mailpit
+      - name: start postgres, valkey, mailpit and meilisearch
         run: |
-          docker run -d --name postgres -e POSTGRES_DB=plastix -e POSTGRES_USER=plastix -e POSTGRES_PASSWORD             -p 127.0.0.1:5432:5432 postgres:18-alpine
+          docker run -d --name postgres -e POSTGRES_DB=plastix -e POSTGRES_USER=plastix -e POSTGRES_PASSWORD \
+            -p 127.0.0.1:5432:5432 postgres:18-alpine
           docker run -d --name valkey -p 127.0.0.1:6379:6379 valkey/valkey:9-alpine
           docker run -d --name mailpit -p 127.0.0.1:1025:1025 axllent/mailpit:v1.34.0
+          docker run -d --name meilisearch -e MEILI_MASTER_KEY="$MEILISEARCH_MASTER_KEY" \
+            -p 127.0.0.1:7700:7700 getmeili/meilisearch:v1.58
       # Same image and cache scope as the sandbox job; this job only reads the cache.
       - uses: docker/setup-buildx-action@v4
       - uses: docker/build-push-action@v7
@@ -131,12 +136,14 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: wait for postgres and valkey
+      - name: wait for postgres, valkey and meilisearch
         run: |
           # TCP inside the container: the init server listens on the unix socket only.
           for i in $(seq 60); do docker exec postgres pg_isready -h 127.0.0.1 -U plastix -d plastix && break; sleep 1; done
           docker exec postgres pg_isready -h 127.0.0.1 -U plastix -d plastix
           for i in $(seq 30); do docker exec valkey valkey-cli ping && break; sleep 1; done
+          for i in $(seq 30); do curl -sf http://127.0.0.1:7700/health > /dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:7700/health
       - run: pnpm --filter @plastix/db db:migrate
       - run: pnpm --filter @plastix/db db:seed
       - run: pnpm --filter @plastix/web build
