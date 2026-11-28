@@ -1,7 +1,8 @@
 'use client';
 
+import { useParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Link, usePathname } from '@/i18n/navigation.ts';
+import { Link, resolveCurrentHref, usePathname } from '@/i18n/navigation.ts';
 import { cx } from '@/lib/cx.ts';
 
 const LANGS = [
@@ -14,6 +15,8 @@ export function LocaleSwitch({ className }: { className?: string }) {
   const t = useTranslations('home.header');
   const current = useLocale();
   const pathname = usePathname();
+  const params = useParams<{ slug?: string }>();
+  const href = resolveCurrentHref(pathname, typeof params?.slug === 'string' ? params.slug : undefined);
 
   return (
     <fieldset
@@ -28,7 +31,7 @@ export function LocaleSwitch({ className }: { className?: string }) {
             </span>
           )}
           <Link
-            href={pathname}
+            href={href}
             locale={locale}
             lang={locale}
             hrefLang={locale}

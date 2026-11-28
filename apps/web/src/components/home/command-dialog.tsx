@@ -1,6 +1,7 @@
 'use client';
 
 import { CornerDownLeft, Search } from 'lucide-react';
+import { useParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   Fragment,
@@ -13,7 +14,7 @@ import {
   useState,
 } from 'react';
 import { Kbd } from '@/components/ui/kbd.tsx';
-import { type AppHref, Link, usePathname } from '@/i18n/navigation.ts';
+import { type AppHref, Link, resolveCurrentHref, usePathname } from '@/i18n/navigation.ts';
 import { isStaffRole } from '@/lib/auth/roles-client.ts';
 import { signOutAndGoHome } from '@/lib/auth/sign-out.ts';
 import type { Account } from '@/lib/auth/use-account.ts';
@@ -53,6 +54,11 @@ export function CommandDialog({ open, onOpenChange, account = null }: CommandDia
   const categories = useTranslations('categories');
   const locale = useLocale();
   const pathname = usePathname();
+  const params = useParams<{ slug?: string }>();
+  const currentHref = resolveCurrentHref(
+    pathname,
+    typeof params?.slug === 'string' ? params.slug : undefined,
+  );
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -85,7 +91,7 @@ export function CommandDialog({ open, onOpenChange, account = null }: CommandDia
       group: 'categories',
     }));
     const actions: CommandItem[] = [
-      { id: 'language', label: t('switchLanguage'), href: pathname, locale: other, group: 'actions' },
+      { id: 'language', label: t('switchLanguage'), href: currentHref, locale: other, group: 'actions' },
       ...(account
         ? [
             {
@@ -98,7 +104,7 @@ export function CommandDialog({ open, onOpenChange, account = null }: CommandDia
         : []),
     ];
     return [...pages, ...cats, ...actions];
-  }, [header, categories, t, account, locale, pathname]);
+  }, [header, categories, t, account, locale, currentHref]);
   const needle = query.trim().toLocaleLowerCase();
   const matches = needle
     ? items.filter((item) =>

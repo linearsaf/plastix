@@ -10,6 +10,7 @@ export const routing = defineRouting({
   pathnames: {
     '/': '/',
     '/library': '/library',
+    '/library/[slug]': '/library/[slug]',
     '/unggah': { id: '/unggah', en: '/upload' },
     '/lacak': { id: '/lacak', en: '/track' },
     '/cara-kerja': { id: '/cara-kerja', en: '/how-it-works' },
@@ -22,8 +23,10 @@ export const routing = defineRouting({
     '/verifikasi-email': { id: '/verifikasi-email', en: '/verify-email' },
     '/akun': { id: '/akun', en: '/account' },
     '/admin': '/admin',
+    '/admin/catalog': '/admin/catalog',
     '/dev/primitives': '/dev/primitives',
   },
 });
 
 export type AppPathname = keyof typeof routing.pathnames;
+export type StaticPathname = Exclude<AppPathname, '/library/[slug]'>;
