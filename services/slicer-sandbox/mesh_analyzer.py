@@ -756,3 +756,26 @@ def check_material(material: str, supported: list[str], enclosure: bool) -> Chec
     if code in ENCLOSURE_MATERIALS and not enclosure:
         return make_check("material_vs_printer", "REJECT", f"{code} butuh ruang cetak tertutup.", material=code)
     return make_check("material_vs_printer", "PASS", f"Material {code} didukung.", material=code)
+
+
+def export_preview_glb(src: Path, out_path: Path, max_faces: int = 40_000) -> dict[str, Any]:
+    """Builds a centred, lightweight binary .glb preview mesh for catalog 3D inspection."""
+    parts, file_check = load_parts(src)
+    if file_check["status"] == "REJECT" or not parts:
+        raise ValueError(str(file_check.get("message") or "Model tidak bisa dibaca untuk preview."))
+    plate = merge(parts)
+    bounds = plate.bounds
+    center_xy = (bounds[0][:2] + bounds[1][:2]) / 2.0
+    plate.apply_translation([-float(center_xy[0]), -float(center_xy[1]), -float(bounds[0][2])])
+    if len(plate.faces) > max_faces and hasattr(plate, "simplify_quadric_decimation"):
+        try:
+            plate = plate.simplify_quadric_decimation(face_count=max_faces)
+        except Exception:
+            pass
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    plate.export(out_path, file_type="glb")
+    return {
+        "output_path": str(out_path),
+        "face_count": int(len(plate.faces)),
+        "dims_mm": [round(float(x), 3) for x in plate.extents],
+    }

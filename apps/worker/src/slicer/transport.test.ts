@@ -150,6 +150,29 @@ describe('SocketTransport', () => {
     });
   });
 
+  it('sends make_preview and parses output_path, face_count and dims_mm', async () => {
+    const sandbox = await fakeSandbox(
+      () =>
+        '{"ok":true,"output_path":"/var/slicer-jobs/j1/out/preview.glb","face_count":12,"dims_mm":[30,20,10]}\n',
+    );
+    const res = await new SocketTransport({ socketPath: sandbox.path }).makePreview({
+      inputPath: REQUEST.inputPath,
+      outputPath: `${REQUEST.outputDir}/preview.glb`,
+      maxFaces: 40_000,
+    });
+    expect(JSON.parse(sandbox.seen[0] ?? '{}')).toEqual({
+      action: 'make_preview',
+      input_path: REQUEST.inputPath,
+      output_path: `${REQUEST.outputDir}/preview.glb`,
+      max_faces: 40_000,
+    });
+    expect(res).toEqual({
+      outputPath: '/var/slicer-jobs/j1/out/preview.glb',
+      faceCount: 12,
+      dimsMm: [30, 20, 10],
+    });
+  });
+
   it('reads health', async () => {
     const sandbox = await fakeSandbox(
       () => '{"ok":true,"bambu_version":"02.09.02.62","profile_version":"x+stock"}\n',

@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import type { Database } from '@plastix/db';
+import { type Database, modelFiles } from '@plastix/db';
 import {
   normalizeRotation,
   progressOf,
@@ -12,7 +12,8 @@ import {
   sliceCacheKey,
   sliceJobData,
 } from '@plastix/queue';
-import { buildSliceOutputKey, type StorageDriver } from '@plastix/storage';
+import { buildPreviewKey, buildSliceOutputKey, type StorageDriver } from '@plastix/storage';
+import { eq } from 'drizzle-orm';
 import type { JobsDir } from '../slicer/jobs-dir.ts';
 import type { SlicerTransport } from '../slicer/transport.ts';
 import {
@@ -32,6 +33,10 @@ export interface SliceDeps {
   jobsDir: JobsDir;
   /** Budget for one sandbox request, all parts together. */
   timeoutSeconds?: number;
+  /** Called when a PASS slice completes or hits cache (e.g. Meilisearch catalog sync). */
+  onSliceComplete?:
+    | ((info: { modelFileId: string; source: SliceJobData['source'] }) => Promise<void>)
+    | undefined;
 }
 
 export interface SliceJobLike {
@@ -76,6 +81,7 @@ export async function processSlice(job: SliceJobLike, deps: SliceDeps): Promise<
   };
   const cached = await findSliceResult(db, key);
   if (cached) {
+    await deps.onSliceComplete?.({ modelFileId: model.id, source: data.source });
     await job.updateProgress(progressOf('done'));
     return { status: 'PASS', sliceResultIds: [cached.id], cacheHit: true };
   }
@@ -170,6 +176,35 @@ export async function processSlice(job: SliceJobLike, deps: SliceDeps): Promise<
       });
     }
     const id = await saveSliceResult(db, key, assessment, parts);
+    if (model.sourceType === 'CATALOG' && !model.previewStorageKey) {
+      try {
+        const previewRes = await transport.makePreview({
+          inputPath: `${dir.sandboxDir}/${fileName}`,
+          outputPath: `${dir.sandboxDir}/out/preview.glb`,
+        });
+        const previewKey = buildPreviewKey(model.sha256);
+        await storage.putObject({
+          key: previewKey,
+          body: createReadStream(jobsDir.toHost(previewRes.outputPath)),
+          contentType: 'model/gltf-binary',
+        });
+        await db
+          .update(modelFiles)
+          .set({
+            previewStorageKey: previewKey,
+            dimXMm: previewRes.dimsMm[0],
+            dimYMm: previewRes.dimsMm[1],
+            dimZMm: previewRes.dimsMm[2],
+          })
+          .where(eq(modelFiles.id, model.id));
+      } catch (err) {
+        console.warn(
+          `[worker] preview export skipped for ${model.id}:`,
+          err instanceof Error ? err.message : err,
+        );
+      }
+    }
+    await deps.onSliceComplete?.({ modelFileId: model.id, source: data.source });
     await job.updateProgress(progressOf('done'));
     return { status: result.overallStatus, sliceResultIds: [id], cacheHit: false };
   } finally {

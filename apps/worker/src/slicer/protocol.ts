@@ -86,6 +86,35 @@ export type SliceOutcomeEntry = AssessAndSliceResult['slices'][number];
 
 export const errorResponse = z.object({ ok: z.literal(false), error: z.string() });
 
+export const makePreviewResponse = z
+  .object({
+    ok: z.literal(true),
+    output_path: z.string().min(1),
+    face_count: z.number().int().min(1),
+    dims_mm: z.tuple([z.number(), z.number(), z.number()]),
+  })
+  .transform((r) => ({
+    outputPath: r.output_path,
+    faceCount: r.face_count,
+    dimsMm: r.dims_mm,
+  }));
+export type MakePreviewResult = z.output<typeof makePreviewResponse>;
+
+export interface MakePreviewInput {
+  inputPath: string;
+  outputPath: string;
+  maxFaces?: number | undefined;
+}
+
+export function makePreviewToWire(req: MakePreviewInput) {
+  return {
+    action: 'make_preview',
+    input_path: req.inputPath,
+    output_path: req.outputPath,
+    ...(req.maxFaces !== undefined ? { max_faces: req.maxFaces } : {}),
+  };
+}
+
 /** Paths are as the sandbox sees them (see jobs-dir.ts). `timeoutSeconds` is the budget for all parts. */
 export interface AssessAndSliceInput {
   inputPath: string;

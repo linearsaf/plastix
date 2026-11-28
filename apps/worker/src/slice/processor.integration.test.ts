@@ -18,7 +18,12 @@ import { eq } from 'drizzle-orm';
 import { GenericContainer, type StartedTestContainer } from 'testcontainers';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createJobsDir, type JobsDir } from '../slicer/jobs-dir.ts';
-import type { AssessAndSliceInput, AssessAndSliceResult } from '../slicer/protocol.ts';
+import type {
+  AssessAndSliceInput,
+  AssessAndSliceResult,
+  MakePreviewInput,
+  MakePreviewResult,
+} from '../slicer/protocol.ts';
 import { asciiCubeStl } from '../slicer/test-meshes.ts';
 import { type SlicerTransport, SlicerTransportError } from '../slicer/transport.ts';
 import { processSlice, type SliceDeps, type SliceJobLike } from './processor.ts';
@@ -40,6 +45,12 @@ class FakeTransport implements SlicerTransport {
 
   async health() {
     return { bambuVersion: '02.09.02.62', profileVersion: PROFILE };
+  }
+
+  async makePreview(req: MakePreviewInput): Promise<MakePreviewResult> {
+    await mkdir(dirname(this.jobs.toHost(req.outputPath)), { recursive: true });
+    await writeFile(this.jobs.toHost(req.outputPath), 'glTF-preview-bytes');
+    return { outputPath: req.outputPath, faceCount: 12, dimsMm: [20, 20, 20] };
   }
 
   async assessAndSlice(req: AssessAndSliceInput): Promise<AssessAndSliceResult> {
@@ -283,6 +294,22 @@ describe.skipIf(!dockerAvailable)('slice processor', () => {
       slotWeightsJson: [16.47, 10.15],
       filamentWeightG: 26.62,
     });
+  });
+
+  it('generates and stores preview GLB + invokes onSliceComplete for CATALOG preslices', async () => {
+    await ctx.db.update(modelFiles).set({ sourceType: 'CATALOG' }).where(eq(modelFiles.id, modelFileId));
+    const hooks: Array<{ modelFileId: string; source: string }> = [];
+    const outcome = await processSlice(job(data({ source: 'preslice' })), {
+      ...deps,
+      onSliceComplete: async (info) => {
+        hooks.push(info);
+      },
+    });
+    expect(outcome.status).toBe('PASS');
+    const [updatedModel] = await ctx.db.select().from(modelFiles).where(eq(modelFiles.id, modelFileId));
+    expect(updatedModel?.previewStorageKey).toMatch(/^previews\/.+\.glb$/);
+    expect(updatedModel?.dimXMm).toBe(20);
+    expect(hooks).toEqual([{ modelFileId, source: 'preslice' }]);
   });
 
   it('removes the job dir afterwards, also on failure', async () => {

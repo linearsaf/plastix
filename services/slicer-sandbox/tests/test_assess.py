@@ -440,3 +440,18 @@ def test_five_color_3mf_rejected(jobs_dir: Path) -> None:
     res = run(path, material="PLA", preset="cepat")
     assert res["overall_status"] == "REJECT"
     assert check(res, "multicolor_slots")["status"] == "REJECT"
+
+
+def test_make_preview_exports_valid_glb(jobs_dir: Path) -> None:
+    import json
+
+    src = box(jobs_dir, "prev", (30, 20, 10))
+    out_glb = jobs_dir / "prev" / "preview.glb"
+    reply = json.loads(
+        respond(json.dumps({"action": "make_preview", "input_path": str(src), "output_path": str(out_glb)}))
+    )
+    assert reply["ok"] is True
+    assert out_glb.exists()
+    assert out_glb.read_bytes()[:4] == b"glTF"
+    assert reply["dims_mm"] == pytest.approx([30, 20, 10], abs=0.01)
+    assert reply["face_count"] >= 4
