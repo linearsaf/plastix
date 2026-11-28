@@ -65,7 +65,10 @@ export async function processSlice(job: SliceJobLike, deps: SliceDeps): Promise<
 
   const { profileVersion } = await transport.health();
   const key = {
-    ...resolved.combo,
+    printerId: resolved.combo.printerId,
+    nozzleId: resolved.combo.nozzleId,
+    presetId: resolved.combo.presetId,
+    materialId: resolved.combo.materialId,
     modelFileId: model.id,
     scaleFactorBp: data.scaleFactorBp,
     orientationHash: normalizeRotation(data.rotationDeg),
@@ -104,6 +107,7 @@ export async function processSlice(job: SliceJobLike, deps: SliceDeps): Promise<
       nozzleMm: data.nozzleMm,
       materialCode: data.materialCode,
       presetCode: data.presetCode,
+      supportsMultiColor: resolved.combo.supportsMultiColor,
       scaleFactor: data.scaleFactorBp / 10_000,
       rotationDeg: data.rotationDeg,
       timeoutSeconds: deps.timeoutSeconds ?? DEFAULT_TIMEOUT_SECONDS,
@@ -156,6 +160,8 @@ export async function processSlice(job: SliceJobLike, deps: SliceDeps): Promise<
       parts.push({
         partIndex: s.partIndex,
         weightG: s.weightGrams ?? 0,
+        slotCount: s.slotCount,
+        slotWeightsGrams: s.slotWeightsGrams,
         printTimeSeconds: s.printTimeSeconds ?? 0,
         layerCount: s.layerCount ?? 0,
         filamentMeters: s.filamentMeters ?? 0,

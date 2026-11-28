@@ -46,6 +46,8 @@ const sliced = z
     part_index: z.number().int().min(0),
     status: z.enum(['PASS', 'MANUAL_REVIEW']),
     weight_grams: z.number().nonnegative().optional(),
+    slot_count: z.number().int().min(1).max(4).optional(),
+    slot_weights_grams: z.array(z.number().nonnegative()).min(1).max(4).optional(),
     print_time_seconds: z.number().int().nonnegative().optional(),
     filament_meters: z.number().nonnegative().optional(),
     layer_count: z.number().int().nonnegative().optional(),
@@ -59,6 +61,8 @@ const sliced = z
     partIndex: s.part_index,
     status: s.status,
     weightGrams: s.weight_grams,
+    slotCount: s.slot_count,
+    slotWeightsGrams: s.slot_weights_grams,
     printTimeSeconds: s.print_time_seconds,
     filamentMeters: s.filament_meters,
     layerCount: s.layer_count,
@@ -89,6 +93,7 @@ export interface AssessAndSliceInput {
   nozzleMm: number;
   materialCode: string;
   presetCode: string;
+  supportsMultiColor?: boolean | undefined;
   scaleFactor: number;
   rotationDeg: readonly [number, number, number] | null;
   timeoutSeconds: number;
@@ -102,6 +107,7 @@ export function toWire(req: AssessAndSliceInput) {
     nozzle_mm: req.nozzleMm,
     material: req.materialCode,
     preset: req.presetCode,
+    ...(req.supportsMultiColor !== undefined ? { supports_multi_color: req.supportsMultiColor } : {}),
     scale_factor: req.scaleFactor,
     rotation_deg: req.rotationDeg,
     timeout_seconds: req.timeoutSeconds,
