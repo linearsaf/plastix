@@ -185,11 +185,11 @@ export function PlateStage({
   const shown = model ? { name: model.name, sizeMm: model.sizeMm } : undefined;
   const plateLabel = shown
     ? t('modelAlt', {
-      name: shown.name,
-      x: mm(shown.sizeMm[0]),
-      y: mm(shown.sizeMm[1]),
-      z: mm(shown.sizeMm[2]),
-    })
+        name: shown.name,
+        x: mm(shown.sizeMm[0]),
+        y: mm(shown.sizeMm[1]),
+        z: mm(shown.sizeMm[2]),
+      })
     : t('plateAlt');
   const withScene = webgl === 'available' && !sceneFailed;
   const sceneVisible = withScene && sceneShown;
@@ -199,8 +199,8 @@ export function PlateStage({
   const primary = useMemo(() => (model ? dominantSlot(model.parts) : 0), [model]);
   const notes = [
     (model?.slotCount ?? 1) > 1 &&
-    !isMulticolor(material) &&
-    t('singleColorOnly', { material: code, slot: primary + 1 }),
+      !isMulticolor(material) &&
+      t('singleColorOnly', { material: code, slot: primary + 1 }),
     model?.paintSimplified && t('paintSimplified'),
   ].filter((note): note is string => typeof note === 'string');
 

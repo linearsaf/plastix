@@ -14,8 +14,6 @@ export interface SettingsPanelProps {
   item: Item;
   catalog: Catalog;
   onChange: (settings: Settings) => void;
-  /** Opens the combined Material & Colour picker dock on the build plate stage. */
-  onOpenPicker?: (() => void) | undefined;
   /** Printed size after orientation and scale, when the model is in memory. */
   sizeMm?: Vec3 | undefined;
 }
@@ -40,19 +38,16 @@ function presetSub(preset: CatalogPreset, presets: readonly CatalogPreset[], for
 }
 
 /**
- * Compact summary of material & colour (picked on the 3D plate dock) plus preset, scale and
- * quantity of one item on the Glacier Blue panel. Controlled; the workspace decides what
- * re-slices (material, preset, scale) and what only re-prices (colour, quantity). The scale
- * field commits on blur or Enter, so typing "150" does not slice "1" first.
+ * Preset, scale and quantity of one item on the Glacier Blue panel (material and colour live on
+ * the 3D build plate dock). Controlled; the workspace decides what re-slices (material, preset,
+ * scale) and what only re-prices (colour, quantity). The scale field commits on blur or Enter, so
+ * typing "150" does not slice "1" first.
  */
-export function SettingsPanel({ item, catalog, onChange, onOpenPicker, sizeMm }: SettingsPanelProps) {
+export function SettingsPanel({ item, catalog, onChange, sizeMm }: SettingsPanelProps) {
   const t = useTranslations('workspace.settings');
   const format = useFormatter();
   const scaleId = useId();
   const quantityId = useId();
-  const material = catalog.materials.find((m) => m.code === item.materialCode) ?? catalog.materials[0];
-  const chosenFilament = material?.filaments.find((f) => f.id === item.filamentId);
-  const activeFilament = chosenFilament ?? material?.filaments[0];
   const [scaleText, setScaleText] = useState(() => String(item.scaleBp / 100));
   useEffect(
     () => setScaleText(format.number(item.scaleBp / 100, { maximumFractionDigits: 2, useGrouping: false })),
@@ -70,44 +65,6 @@ export function SettingsPanel({ item, catalog, onChange, onOpenPicker, sizeMm }:
 
   return (
     <div className="border-ink/10 border-t *:last:border-b-0">
-      {material && (
-        <div className={section}>
-          <span className={caption}>{t('materialColor')}</span>
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2.5">
-              {activeFilament && (
-                <span
-                  aria-hidden="true"
-                  data-squircle={7}
-                  className={cx(
-                    'sq-swatch size-6 shrink-0 border border-ink/20',
-                    activeFilament.translucent && 'opacity-60',
-                  )}
-                  // The plastic's own colour is data (Filament.colorHex), not a UI token.
-                  style={{ backgroundColor: activeFilament.colorHex }}
-                />
-              )}
-              <span className="truncate text-[14px] font-semibold text-ink">
-                {activeFilament ? `${material.name} · ${activeFilament.colorName}` : material.name}
-              </span>
-            </div>
-            {onOpenPicker && (
-              <button
-                type="button"
-                data-squircle={10}
-                onClick={onOpenPicker}
-                className={cx(
-                  'sq-mark shrink-0 cursor-pointer border border-ink/20 bg-raised/70 px-3 py-1.5 text-[12px] font-semibold text-ink',
-                  'transition-[border-color,background-color] duration-(--duration-fast) ease-out hover:border-ink/45 hover:bg-raised active:scale-[0.98]',
-                  focusRing.glacier,
-                )}
-              >
-                {t('changeOnPlate')}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
       <div className={section}>
         <Segmented
           tone="glacier"

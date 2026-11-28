@@ -50,8 +50,6 @@ export interface WorkspaceStageProps {
   catalog: Catalog | undefined;
   rights: boolean;
   onRightsChange: (checked: boolean) => void;
-  pickerOpen: boolean;
-  onPickerOpenChange: (open: boolean) => void;
   onChange: (settings: Settings) => void;
   intake: Pick<Intake, 'waiting' | 'reading' | 'error' | 'add' | 'dismissError'>;
   /** Opens the picker; `replace` puts the file in that item's place. */
@@ -73,8 +71,6 @@ export function WorkspaceStage({
   catalog,
   rights,
   onRightsChange,
-  pickerOpen,
-  onPickerOpenChange,
   onChange,
   intake,
   onChoose,
@@ -163,7 +159,7 @@ export function WorkspaceStage({
       <PlateStage
         material={selected.materialCode.toLowerCase() as DemoMaterial}
         slots={[]}
-        onSlotChange={() => { }}
+        onSlotChange={() => {}}
         model={preview}
         loading={intake.reading ? { name: intake.reading, progress: 0, phase: 'parse' } : undefined}
         error={intake.error}
@@ -176,11 +172,10 @@ export function WorkspaceStage({
           catalog
             ? (stageMode, onHoldChange) => (
                 <MaterialColorDock
+                  key={selected.key}
                   item={selected}
                   catalog={catalog}
                   stageMode={stageMode}
-                  open={pickerOpen}
-                  onOpenChange={onPickerOpenChange}
                   onChange={onChange}
                   onHoldChange={onHoldChange}
                 />

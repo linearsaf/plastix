@@ -51,12 +51,7 @@ export function UploadWorkspace() {
   const [catalogFailed, setCatalogFailed] = useState(false);
   const [items, dispatch] = useReducer(itemsReducer, []);
   const [selectedKey, setSelectedKey] = useState<string>();
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [rights, setRights] = useState(false);
-  const selectItem = useCallback((key: string | undefined) => {
-    setSelectedKey(key);
-    setPickerOpen(false);
-  }, []);
   const fileInput = useRef<HTMLInputElement>(null);
   const resultBlock = useRef<HTMLDivElement>(null);
   const replaceTarget = useRef<string | undefined>(undefined);
@@ -65,27 +60,24 @@ export function UploadWorkspace() {
   const itemsRef = useRef(items);
   itemsRef.current = items;
 
-  const onSources = useCallback(
-    ({ sources, replace }: IntakeResult) => {
-      const made = sources.map(({ source, name: itemName }) => newItem(source, itemName, defaults.current));
-      const [first, ...rest] = made;
-      if (!first) return;
-      if (replace && itemsRef.current.some((item) => item.key === replace)) {
-        dispatch({
-          type: 'source',
-          key: replace,
-          source: first.source as NonNullable<Item['source']>,
-          name: first.name,
-        });
-        if (rest.length > 0) dispatch({ type: 'add', items: rest });
-        selectItem(replace);
-      } else {
-        dispatch({ type: 'add', items: made });
-        selectItem(first.key);
-      }
-    },
-    [selectItem],
-  );
+  const onSources = useCallback(({ sources, replace }: IntakeResult) => {
+    const made = sources.map(({ source, name: itemName }) => newItem(source, itemName, defaults.current));
+    const [first, ...rest] = made;
+    if (!first) return;
+    if (replace && itemsRef.current.some((item) => item.key === replace)) {
+      dispatch({
+        type: 'source',
+        key: replace,
+        source: first.source as NonNullable<Item['source']>,
+        name: first.name,
+      });
+      if (rest.length > 0) dispatch({ type: 'add', items: rest });
+      setSelectedKey(replace);
+    } else {
+      dispatch({ type: 'add', items: made });
+      setSelectedKey(first.key);
+    }
+  }, []);
   const intake = useIntake(rights, onSources);
   const { add } = intake;
 
@@ -143,7 +135,7 @@ export function UploadWorkspace() {
     const index = items.findIndex((item) => item.key === key);
     dispatch({ type: 'remove', key });
     forget(key);
-    if (key === selected?.key) selectItem(items[index + 1]?.key ?? items[index - 1]?.key);
+    if (key === selected?.key) setSelectedKey(items[index + 1]?.key ?? items[index - 1]?.key);
   }
 
   const suspicion = source && !selected?.unitAnswered ? unitSuspicion(source.sizeMm) : null;
@@ -169,8 +161,6 @@ export function UploadWorkspace() {
         catalog={catalog}
         rights={rights}
         onRightsChange={setRights}
-        pickerOpen={pickerOpen}
-        onPickerOpenChange={setPickerOpen}
         onChange={change}
         intake={intake}
         onChoose={choose}
@@ -195,7 +185,7 @@ export function UploadWorkspace() {
           <ObjectList
             items={items}
             selectedKey={selected?.key}
-            onSelect={selectItem}
+            onSelect={setSelectedKey}
             onRemove={remove}
             onAdd={() => choose()}
           />
@@ -243,13 +233,7 @@ export function UploadWorkspace() {
           </div>
         )}
         {selected?.source && catalog && (
-          <SettingsPanel
-            item={selected}
-            catalog={catalog}
-            onChange={change}
-            onOpenPicker={() => setPickerOpen(true)}
-            sizeMm={preview?.sizeMm}
-          />
+          <SettingsPanel item={selected} catalog={catalog} onChange={change} sizeMm={preview?.sizeMm} />
         )}
         {selected && !selected.source && (
           <p className="border-ink/10 border-t px-5 py-3.5 text-[13px] leading-5 text-glacier-ink">

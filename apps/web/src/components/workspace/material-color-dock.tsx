@@ -1,24 +1,23 @@
 'use client';
 
-import { ChevronDown, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type CSSProperties, useEffect, useId, useRef } from 'react';
+import { type CSSProperties, useEffect, useId, useRef, useState } from 'react';
 import type { StageMode } from '@/components/stage/stage-frame.tsx';
-import { Segmented } from '@/components/ui/segmented.tsx';
 import { focusRing } from '@/components/ui/tone.ts';
 import { useRovingRadio } from '@/components/ui/use-roving-radio.ts';
 import { cx } from '@/lib/cx.ts';
 import type { Catalog, CatalogFilament } from '@/lib/workspace/api.ts';
 import type { Item, Settings } from '@/lib/workspace/items.ts';
 
+type OpenPanel = 'material' | 'color' | null;
+
 export interface MaterialColorDockProps {
   item: Item;
   catalog: Catalog;
   stageMode: StageMode;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
   onChange: (settings: Settings) => void;
-  /** Syncs the 3D scene's idle sway pause while the popover is open. */
+  /** Syncs the 3D scene's idle sway pause while either popover is open. */
   onHoldChange?: ((open: boolean) => void) | undefined;
 }
 
@@ -32,24 +31,26 @@ function filamentSwatchStyle(filament: CatalogFilament): CSSProperties {
 }
 
 /**
- * Bottom-right dock on the /unggah 3D build plate combining DB-backed Material and Colour selection.
- * Changing material triggers a re-slice; changing colour only re-prices.
+ * Bottom-right dock on the /unggah 3D build plate with two independent triggers:
+ * clicking the material text opens the Material modal; clicking the colour swatch opens the
+ * Colour modal. Picking any option applies it and closes the modal immediately.
  */
 export function MaterialColorDock({
   item,
   catalog,
   stageMode,
-  open,
-  onOpenChange,
   onChange,
   onHoldChange,
 }: MaterialColorDockProps) {
   const t = useTranslations('workspace.settings');
-  const dialogId = useId();
-  const titleId = useId();
-  const colorLabelId = useId();
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const materialDialogId = useId();
+  const materialTitleId = useId();
+  const colorDialogId = useId();
+  const colorTitleId = useId();
+  const materialTriggerRef = useRef<HTMLButtonElement>(null);
+  const colorTriggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const [openPanel, setOpenPanel] = useState<OpenPanel>(null);
 
   const dark = stageMode === 'dark';
   const material = catalog.materials.find((m) => m.code === item.materialCode) ?? catalog.materials[0];
@@ -57,113 +58,148 @@ export function MaterialColorDock({
   const chosen = filaments.find((f) => f.id === item.filamentId);
   const activeFilament = chosen ?? filaments[0];
 
-  const { itemProps } = useRovingRadio(
+  const { itemProps: materialItemProps } = useRovingRadio(
+    catalog.materials.map((m) => m.code),
+    item.materialCode,
+    (materialCode) => onChange({ materialCode }),
+  );
+
+  const { itemProps: colorItemProps } = useRovingRadio(
     filaments.map((f) => f.id),
     item.filamentId ?? '',
     (filamentId) => onChange({ filamentId }),
   );
 
   useEffect(() => {
-    onHoldChange?.(open);
+    onHoldChange?.(openPanel !== null);
     return () => onHoldChange?.(false);
-  }, [open, onHoldChange]);
+  }, [openPanel, onHoldChange]);
 
   useEffect(() => {
-    if (!open) return;
+    if (openPanel === null) return;
     panelRef.current?.scrollIntoView?.({ block: 'nearest' });
-    panelRef.current
-      ?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
-      ?.focus({ preventScroll: true });
-  }, [open]);
+    const target =
+      panelRef.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]') ??
+      panelRef.current?.querySelector<HTMLElement>('[role="radio"]');
+    target?.focus({ preventScroll: true });
+  }, [openPanel]);
 
   useEffect(() => {
-    if (!open) return;
+    if (openPanel === null) return;
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
-      if (panelRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
-      onOpenChange(false);
+      if (
+        panelRef.current?.contains(target) ||
+        materialTriggerRef.current?.contains(target) ||
+        colorTriggerRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setOpenPanel(null);
     };
-    const onResize = () => onOpenChange(false);
+    const onResize = () => setOpenPanel(null);
     document.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('resize', onResize);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('resize', onResize);
     };
-  }, [open, onOpenChange]);
+  }, [openPanel]);
 
   function close(refocus: boolean) {
-    onOpenChange(false);
-    if (refocus) triggerRef.current?.focus({ preventScroll: true });
+    const trigger = openPanel === 'material' ? materialTriggerRef.current : colorTriggerRef.current;
+    setOpenPanel(null);
+    if (refocus) trigger?.focus({ preventScroll: true });
   }
 
   if (!material) return null;
 
-  const summary = activeFilament ? `${material.name} · ${activeFilament.colorName}` : material.name;
-  const buttonLabel = activeFilament
-    ? `${t('materialColor')}: ${material.name}, ${activeFilament.colorName}`
-    : `${t('materialColor')}: ${material.name}`;
+  const materialButtonLabel = t('dockMaterialButton', { material: material.name });
+  const colorButtonLabel = activeFilament
+    ? t('dockColorButton', { color: activeFilament.colorName })
+    : t('color');
 
   return (
     <div className="relative z-10 mt-3 flex justify-end">
-      <button
-        ref={triggerRef}
-        type="button"
+      <fieldset
+        aria-label={t('materialColor')}
         data-squircle={14}
-        aria-label={buttonLabel}
-        title={buttonLabel}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? dialogId : undefined}
-        onClick={() => onOpenChange(!open)}
         className={cx(
-          'sq-tile inline-flex cursor-pointer items-center gap-2 border px-3 py-1.5 shadow-sm',
-          'transition-[border-color,background-color,box-shadow] duration-(--duration-fast) ease-out',
-          dark
-            ? 'border-ink-soft/40 bg-stage-dark-badge/95 text-paper hover:border-glacier'
-            : 'border-line bg-raised/95 text-ink hover:border-glacier-deep',
-          open && (dark ? 'border-glacier ring-2 ring-glacier/50' : 'border-ink ring-2 ring-ink/20'),
-          dark ? focusRing.dark : focusRing.paper,
+          'sq-tile inline-flex items-center gap-2 border px-3 py-1.5 shadow-sm',
+          dark ? 'border-ink-soft/40 bg-stage-dark-badge/95 text-paper' : 'border-line bg-raised/95 text-ink',
         )}
       >
-        <span
-          aria-hidden="true"
+        <button
+          ref={materialTriggerRef}
+          type="button"
+          data-squircle={8}
+          aria-label={materialButtonLabel}
+          title={materialButtonLabel}
+          aria-haspopup="dialog"
+          aria-expanded={openPanel === 'material'}
+          aria-controls={openPanel === 'material' ? materialDialogId : undefined}
+          onClick={() => setOpenPanel((cur) => (cur === 'material' ? null : 'material'))}
           className={cx(
-            'font-mono text-[11px] tracking-[0.06em] whitespace-nowrap uppercase',
-            dark ? 'text-paper/70' : 'text-ink-soft',
+            'sq-badge inline-flex cursor-pointer items-center gap-1.5 px-1.5 py-1 pointer-coarse:py-1.5',
+            'transition-[background-color,box-shadow] duration-(--duration-fast) ease-out',
+            dark ? 'hover:bg-paper/10' : 'hover:bg-ink/8',
+            openPanel === 'material' &&
+              (dark
+                ? 'bg-paper/12 ring-2 ring-glacier ring-offset-1'
+                : 'bg-ink/8 ring-2 ring-ink ring-offset-1'),
+            dark ? focusRing.dark : focusRing.paper,
           )}
         >
-          {t('dockButton', { material: material.name })}
-        </span>
-        {activeFilament && (
           <span
             aria-hidden="true"
-            data-squircle={7}
             className={cx(
-              'sq-swatch size-6 shrink-0 border',
-              dark ? 'border-paper/30' : 'border-line-strong',
+              'font-mono text-[11px] tracking-[0.06em] whitespace-nowrap uppercase',
+              dark ? 'text-paper/65' : 'text-ink-soft',
             )}
+          >
+            {t('dockMaterialLabel')}
+          </span>
+          <span
+            aria-hidden="true"
+            className={cx(
+              'font-mono text-[11px] font-semibold tracking-[0.06em] whitespace-nowrap uppercase',
+              dark ? 'text-paper' : 'text-ink',
+            )}
+          >
+            {material.name}
+          </span>
+        </button>
+
+        {activeFilament && (
+          <button
+            ref={colorTriggerRef}
+            type="button"
+            data-squircle={7}
+            aria-label={colorButtonLabel}
+            title={colorButtonLabel}
+            aria-haspopup="dialog"
+            aria-expanded={openPanel === 'color'}
+            aria-controls={openPanel === 'color' ? colorDialogId : undefined}
+            onClick={() => setOpenPanel((cur) => (cur === 'color' ? null : 'color'))}
             style={filamentSwatchStyle(activeFilament)}
+            className={cx(
+              'sq-swatch size-6 shrink-0 cursor-pointer border transition-transform duration-(--duration-fast) ease-out hover:scale-105 pointer-coarse:size-9',
+              dark ? 'border-paper/30' : 'border-line-strong',
+              openPanel === 'color' &&
+                (dark ? 'ring-2 ring-glacier ring-offset-1' : 'ring-2 ring-ink ring-offset-1'),
+              dark ? focusRing.dark : focusRing.paper,
+            )}
           />
         )}
-        <ChevronDown
-          aria-hidden="true"
-          className={cx(
-            'size-3.5 shrink-0 transition-transform duration-(--duration-fast) ease-out',
-            open && 'rotate-180',
-            dark ? 'text-paper/70' : 'text-ink-soft',
-          )}
-          strokeWidth={1.75}
-        />
-      </button>
+      </fieldset>
 
-      {open && (
+      {openPanel === 'material' && (
         <div
           ref={panelRef}
-          id={dialogId}
+          id={materialDialogId}
           role="dialog"
           data-squircle={16}
-          aria-labelledby={titleId}
+          aria-labelledby={materialTitleId}
           onKeyDown={(event) => {
             if (event.key !== 'Escape') return;
             event.stopPropagation();
@@ -171,10 +207,17 @@ export function MaterialColorDock({
           }}
           onBlur={(event) => {
             const next = event.relatedTarget as Node | null;
-            if (next && !event.currentTarget.contains(next)) close(false);
+            if (
+              next &&
+              !event.currentTarget.contains(next) &&
+              !materialTriggerRef.current?.contains(next) &&
+              !colorTriggerRef.current?.contains(next)
+            ) {
+              close(false);
+            }
           }}
           className={cx(
-            'sq-group absolute right-0 bottom-full z-20 mb-2 flex w-[min(380px,100%)] scroll-mt-20 scroll-mb-4 flex-col gap-3 border p-3.5',
+            'sq-group absolute right-0 bottom-full z-20 mb-2 flex w-[min(320px,100%)] scroll-mt-20 scroll-mb-4 flex-col gap-3 border p-3.5',
             dark
               ? 'border-ink-soft/40 bg-stage-dark-badge text-paper shadow-pop-dark'
               : 'border-line-strong bg-raised text-ink shadow-pop',
@@ -183,18 +226,18 @@ export function MaterialColorDock({
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-0.5">
-              <p id={titleId} className="text-[13px] font-semibold leading-5">
-                {t('dockCaption')}
+              <p id={materialTitleId} className="text-[13px] font-semibold leading-5">
+                {t('material')}
               </p>
               <p className={cx('font-mono text-[11px] leading-4', dark ? 'text-paper/70' : 'text-ink-soft')}>
-                {summary}
+                {material.name}
               </p>
             </div>
             <button
               type="button"
               data-squircle={8}
               onClick={() => close(true)}
-              aria-label={t('closePicker')}
+              aria-label={t('closeMaterialPicker')}
               className={cx(
                 'sq-badge -mt-1 -mr-1 grid size-8 shrink-0 cursor-pointer place-items-center pointer-coarse:size-11',
                 'transition-colors duration-(--duration-fast) ease-out',
@@ -206,70 +249,148 @@ export function MaterialColorDock({
             </button>
           </div>
 
-          <Segmented
-            tone={dark ? 'dark' : 'paper'}
-            label={t('material')}
-            options={catalog.materials.map((m) => ({ id: m.code, label: m.name }))}
-            value={item.materialCode}
-            onChange={(materialCode) => onChange({ materialCode })}
-          />
+          <div
+            role="radiogroup"
+            aria-labelledby={materialTitleId}
+            className="grid grid-cols-2 gap-1.5 sm:grid-cols-3"
+          >
+            {catalog.materials.map((entry) => {
+              const radio = materialItemProps(entry.code);
+              const checked = entry.code === item.materialCode;
+              return (
+                <button
+                  key={entry.code}
+                  type="button"
+                  data-squircle={10}
+                  {...radio}
+                  onClick={() => {
+                    radio.onClick();
+                    close(true);
+                  }}
+                  className={cx(
+                    'sq-mark flex h-10 min-w-0 cursor-pointer items-center justify-center border px-2.5 text-center text-[13px] font-semibold leading-none pointer-coarse:h-11',
+                    'transition-[background-color,border-color,box-shadow] duration-(--duration-fast) ease-out',
+                    checked
+                      ? dark
+                        ? 'border-glacier bg-glacier/20 text-paper'
+                        : 'border-ink bg-glacier/30 text-ink'
+                      : dark
+                        ? 'border-paper/15 text-paper hover:border-glacier hover:bg-paper/10'
+                        : 'border-line text-ink hover:border-glacier-deep hover:bg-paper',
+                    dark ? focusRing.dark : focusRing.paper,
+                  )}
+                >
+                  <span className="truncate">{entry.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
-          {filaments.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <span
-                id={colorLabelId}
-                className={cx(
-                  'font-mono text-[11px] font-semibold tracking-[0.06em] uppercase',
-                  dark ? 'text-paper/70' : 'text-ink-soft',
-                )}
-              >
-                {chosen ? t('colorName', { name: chosen.colorName }) : t('color')}
-              </span>
-              <div
-                role="radiogroup"
-                aria-labelledby={colorLabelId}
-                className="grid grid-cols-2 gap-1.5 sm:grid-cols-3"
-              >
-                {filaments.map((filament) => {
-                  const radio = itemProps(filament.id);
-                  const checked = filament.id === item.filamentId;
-                  return (
-                    <button
-                      key={filament.id}
-                      type="button"
-                      data-squircle={10}
-                      {...radio}
-                      aria-label={filament.colorName}
-                      title={filament.colorName}
-                      className={cx(
-                        'sq-mark flex h-10 min-w-0 cursor-pointer items-center gap-2 border px-2 text-left text-[13px] font-semibold leading-none pointer-coarse:h-11',
-                        'transition-[background-color,border-color,box-shadow] duration-(--duration-fast) ease-out',
-                        checked
-                          ? dark
-                            ? 'border-glacier bg-glacier/20 text-paper'
-                            : 'border-ink bg-glacier/30 text-ink'
-                          : dark
-                            ? 'border-paper/15 text-paper hover:border-glacier hover:bg-paper/10'
-                            : 'border-line text-ink hover:border-glacier-deep hover:bg-paper',
-                        dark ? focusRing.dark : focusRing.paper,
-                      )}
-                    >
-                      <span
-                        aria-hidden="true"
-                        data-squircle={7}
-                        className={cx(
-                          'sq-swatch size-4 shrink-0 border',
-                          dark ? 'border-paper/30' : 'border-line-strong',
-                        )}
-                        style={filamentSwatchStyle(filament)}
-                      />
-                      <span className="line-clamp-2 min-w-0 leading-[1.15]">{filament.colorName}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+      {openPanel === 'color' && filaments.length > 0 && (
+        <div
+          ref={panelRef}
+          id={colorDialogId}
+          role="dialog"
+          data-squircle={16}
+          aria-labelledby={colorTitleId}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            event.stopPropagation();
+            close(true);
+          }}
+          onBlur={(event) => {
+            const next = event.relatedTarget as Node | null;
+            if (
+              next &&
+              !event.currentTarget.contains(next) &&
+              !materialTriggerRef.current?.contains(next) &&
+              !colorTriggerRef.current?.contains(next)
+            ) {
+              close(false);
+            }
+          }}
+          className={cx(
+            'sq-group absolute right-0 bottom-full z-20 mb-2 flex w-[min(380px,100%)] scroll-mt-20 scroll-mb-4 flex-col gap-3 border p-3.5',
+            dark
+              ? 'border-ink-soft/40 bg-stage-dark-badge text-paper shadow-pop-dark'
+              : 'border-line-strong bg-raised text-ink shadow-pop',
+            'transition-[opacity,translate] duration-(--duration-fast) ease-out starting:translate-y-1 starting:opacity-0',
           )}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p id={colorTitleId} className="text-[13px] font-semibold leading-5">
+                {t('color')}
+              </p>
+              <p className={cx('font-mono text-[11px] leading-4', dark ? 'text-paper/70' : 'text-ink-soft')}>
+                {activeFilament ? `${material.name} · ${activeFilament.colorName}` : material.name}
+              </p>
+            </div>
+            <button
+              type="button"
+              data-squircle={8}
+              onClick={() => close(true)}
+              aria-label={t('closeColorPicker')}
+              className={cx(
+                'sq-badge -mt-1 -mr-1 grid size-8 shrink-0 cursor-pointer place-items-center pointer-coarse:size-11',
+                'transition-colors duration-(--duration-fast) ease-out',
+                dark ? 'text-paper/70 hover:text-paper' : 'text-ink-soft hover:text-ink',
+                dark ? focusRing.dark : focusRing.paper,
+              )}
+            >
+              <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
+            </button>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-labelledby={colorTitleId}
+            className="grid grid-cols-2 gap-1.5 sm:grid-cols-3"
+          >
+            {filaments.map((filament) => {
+              const radio = colorItemProps(filament.id);
+              const checked = filament.id === item.filamentId;
+              return (
+                <button
+                  key={filament.id}
+                  type="button"
+                  data-squircle={10}
+                  {...radio}
+                  onClick={() => {
+                    radio.onClick();
+                    close(true);
+                  }}
+                  aria-label={filament.colorName}
+                  title={filament.colorName}
+                  className={cx(
+                    'sq-mark flex h-10 min-w-0 cursor-pointer items-center gap-2 border px-2 text-left text-[13px] font-semibold leading-none pointer-coarse:h-11',
+                    'transition-[background-color,border-color,box-shadow] duration-(--duration-fast) ease-out',
+                    checked
+                      ? dark
+                        ? 'border-glacier bg-glacier/20 text-paper'
+                        : 'border-ink bg-glacier/30 text-ink'
+                      : dark
+                        ? 'border-paper/15 text-paper hover:border-glacier hover:bg-paper/10'
+                        : 'border-line text-ink hover:border-glacier-deep hover:bg-paper',
+                    dark ? focusRing.dark : focusRing.paper,
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    data-squircle={7}
+                    className={cx(
+                      'sq-swatch size-4 shrink-0 border',
+                      dark ? 'border-paper/30' : 'border-line-strong',
+                    )}
+                    style={filamentSwatchStyle(filament)}
+                  />
+                  <span className="line-clamp-2 min-w-0 leading-[1.15]">{filament.colorName}</span>
+                </button>
+              );
+            })}
+          </div>
 
           <div className="flex flex-col gap-1">
             <p className={cx('text-[12px] leading-4 text-pretty', dark ? 'text-paper/70' : 'text-ink-soft')}>
