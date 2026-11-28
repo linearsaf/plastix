@@ -1,8 +1,8 @@
 'use client';
 
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 import { cx } from '@/lib/cx.ts';
-import { cellHover, focusRing, type Tone } from './tone.ts';
+import { focusRing, type Tone } from './tone.ts';
 import { useRovingRadio } from './use-roving-radio.ts';
 
 export interface SegmentedOption<T extends string = string> {
@@ -15,6 +15,8 @@ export interface SegmentedOption<T extends string = string> {
 export interface SegmentedProps<T extends string = string> {
   /** Visible group caption, also the radiogroup's accessible name. */
   label: string;
+  /** Optional inline hint/readout aligned to the right of the caption. */
+  captionRight?: ReactNode;
   options: readonly SegmentedOption<T>[];
   value: T;
   onChange: (id: T) => void;
@@ -24,32 +26,41 @@ export interface SegmentedProps<T extends string = string> {
 
 const caption: Record<Tone, string> = {
   paper: 'text-ink-soft',
-  dark: 'text-on-dark-soft',
+  glacier: 'text-glacier-ink',
+  dark: 'text-paper/75',
 };
 
-const frame: Record<Tone, string> = {
-  paper: 'border-line-strong',
-  dark: 'border-paper/25',
+const track: Record<Tone, string> = {
+  paper: 'border border-line bg-ink/[0.06]',
+  glacier: 'bg-ink/[0.07]',
+  dark: 'bg-paper/10',
 };
 
 const segment: Record<Tone, { on: string; off: string; subOn: string; subOff: string }> = {
   paper: {
-    on: 'bg-forest text-paper',
-    off: `text-forest ${cellHover.paper}`,
-    subOn: 'text-paper/75',
-    subOff: 'text-ink-soft',
+    on: 'bg-raised text-ink font-bold shadow-sm',
+    off: 'bg-transparent text-ink-soft font-semibold hover:bg-raised/60 hover:text-ink',
+    subOn: 'text-ink-soft',
+    subOff: 'opacity-75',
+  },
+  glacier: {
+    on: 'bg-raised text-ink font-bold shadow-sm',
+    off: 'bg-transparent text-ink/80 font-semibold hover:bg-raised/45 hover:text-ink',
+    subOn: 'text-ink-soft',
+    subOff: 'opacity-75',
   },
   dark: {
-    on: 'bg-chartreuse text-forest',
-    off: `text-paper ${cellHover.dark}`,
-    subOn: 'text-forest/75',
-    subOff: 'text-on-dark-soft',
+    on: 'bg-glacier text-ink font-bold shadow-sm',
+    off: 'bg-transparent text-paper/80 font-semibold hover:bg-paper/10 hover:text-paper',
+    subOn: 'text-glacier-ink',
+    subOff: 'text-paper/65',
   },
 };
 
-/** Equal-width preset switch with hairline dividers (the forest panel's "Kualitas cetak"). */
+/** Apple-style segmented control with squircle track and elevated active pill. */
 export function Segmented<T extends string>({
   label,
+  captionRight,
   options,
   value,
   onChange,
@@ -63,38 +74,47 @@ export function Segmented<T extends string>({
     onChange,
   );
   const look = segment[tone];
+  const hasSub = options.some((o) => o.sub !== undefined);
 
   return (
     <div className={cx('flex flex-col gap-2', className)}>
-      <span id={labelId} className={cx('text-[12px] font-medium leading-4', caption[tone])}>
-        {label}
-      </span>
+      <div className="flex items-center justify-between gap-2">
+        <span
+          id={labelId}
+          className={cx('text-[12px] font-semibold leading-4 tracking-[0.06em] uppercase', caption[tone])}
+        >
+          {label}
+        </span>
+        {captionRight}
+      </div>
       <div
         role="radiogroup"
         aria-labelledby={labelId}
-        className={cx('grid border', frame[tone])}
+        data-squircle={16}
+        className={cx('sq-group grid gap-1 p-1', track[tone])}
         style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
       >
-        {options.map((option, index) => {
+        {options.map((option) => {
           const checked = option.id === value;
           return (
             <button
               key={option.id}
               type="button"
+              data-squircle={12}
               {...itemProps(option.id)}
               className={cx(
-                'relative flex min-h-12 min-w-0 cursor-pointer flex-col items-center justify-center gap-1 px-2 py-2 text-center',
+                'sq-control relative flex min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 px-2 text-center',
+                hasSub ? 'min-h-[52px] py-1.5' : 'min-h-11',
                 'transition-[background-color,color,box-shadow] duration-(--duration-fast) ease-out focus-visible:z-10',
-                index > 0 && cx('border-l', checked ? 'border-l-transparent' : frame[tone]),
                 checked ? look.on : look.off,
                 focusRing[tone],
               )}
             >
-              <span className="text-[13px] font-semibold leading-4">{option.label}</span>
+              <span className="text-[13px] leading-4">{option.label}</span>
               {option.sub !== undefined && (
                 <span
                   className={cx(
-                    'font-mono text-[12px] leading-none transition-colors duration-(--duration-fast) ease-out',
+                    'font-mono text-[11.5px] font-normal leading-none transition-colors duration-(--duration-fast) ease-out',
                     checked ? look.subOn : look.subOff,
                   )}
                 >

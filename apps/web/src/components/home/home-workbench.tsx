@@ -142,8 +142,8 @@ export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
   }
 
   return (
-    <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-6 px-4 pt-6 pb-10 sm:px-10 lg:grid-cols-[440px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-[26px] lg:pb-[30px] xl:grid-cols-[500px_minmax(0,1fr)] xl:gap-x-[60px]">
-      <div className="lg:col-start-1 lg:row-start-1 lg:pt-4">{hero}</div>
+    <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-6 px-4 pt-6 pb-10 sm:px-10 lg:grid-cols-[440px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-[26px] lg:pb-[36px] xl:grid-cols-[500px_minmax(0,1fr)] xl:gap-x-[56px]">
+      <div className="lg:col-start-1 lg:row-start-1 lg:pt-3">{hero}</div>
 
       <PlateStage
         material={material}
@@ -156,7 +156,7 @@ export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
         onFile={(file) => upload([file])}
         onChooseFile={chooseFile}
         onDismissError={() => setError(undefined)}
-        className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:min-h-[clamp(600px,calc(100svh-210px),720px)]"
+        className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:min-h-[clamp(600px,calc(100svh-200px),730px)]"
       />
 
       <ConfiguratorPanel

@@ -15,10 +15,13 @@ export function AdminSections({ role }: { role: string }) {
   const t = useTranslations('admin');
   const visible = SECTIONS.filter((s) => can(role, s.needs));
   return (
-    <ul className="grid gap-px border border-line bg-line sm:grid-cols-2">
+    <ul
+      data-squircle={14}
+      className="sq-tile grid gap-px overflow-hidden border border-line bg-line sm:grid-cols-2"
+    >
       {visible.map(({ key }) => (
-        <li key={key} className="flex items-center justify-between gap-3 bg-paper px-4 py-4">
-          <span className="font-medium text-forest">{t(`sections.${key}` as never)}</span>
+        <li key={key} className="flex items-center justify-between gap-3 bg-raised px-4 py-4">
+          <span className="font-medium text-ink">{t(`sections.${key}` as never)}</span>
           <span className="font-mono text-[12px] text-ink-soft uppercase">{t('soon')}</span>
         </li>
       ))}

@@ -291,3 +291,43 @@ def test_one_unrepairable_object_skips_the_plate(jobs_dir: Path, monkeypatch: py
     res = run(path)
     assert res["slices"] == [{"part_index": 0, "status": "SKIPPED", "reason": "Mesh tidak tertutup."}]
     assert check(res, "mesh_health")["details"]["part_index"] == 1
+
+
+def test_production_3mf_ignores_negative_parts_and_keeps_model_mesh(jobs_dir: Path) -> None:
+    box_mesh = trimesh.creation.box(extents=(20, 20, 20))
+    v_xml = "".join(f'<vertex x="{v[0]}" y="{v[1]}" z="{v[2]}"/>' for v in box_mesh.vertices)
+    t_xml = "".join(f'<triangle v1="{f[0]}" v2="{f[1]}" v3="{f[2]}"/>' for f in box_mesh.faces)
+    path = _zip(
+        jobs_dir / "prod" / "prod.3mf",
+        {
+            "_rels/.rels": b'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2015/02/3dmodel"/></Relationships>',
+            "3D/3dmodel.model": (
+                b'<?xml version="1.0"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06">'
+                b'<resources><object id="4" type="model"><components>'
+                b'<component p:path="/3D/Objects/object_3.model" objectid="1" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>'
+                b'<component p:path="/3D/Objects/object_3.model" objectid="2" transform="0.05 0 0 0 0.05 0 0 0 0.05 0 0 0"/>'
+                b"</components></object></resources>"
+                b'<build><item objectid="4" transform="1.25 0 0 0 1.25 0 0 0 1.25 0 0 0"/></build></model>'
+            ),
+            "3D/Objects/object_3.model": (
+                '<?xml version="1.0"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+                "<resources>"
+                f'<object id="1" type="model"><mesh><vertices>{v_xml}</vertices><triangles>{t_xml}</triangles></mesh></object>'
+                f'<object id="2" type="other"><mesh><vertices>{v_xml}</vertices><triangles>{t_xml}</triangles></mesh></object>'
+                "</resources><build/></model>"
+            ).encode(),
+            "Metadata/model_settings.config": (
+                b'<?xml version="1.0"?><config><object id="4">'
+                b'<part id="1" subtype="normal_part"/>'
+                b'<part id="2" subtype="negative_part"/>'
+                b"</object></config>"
+            ),
+        },
+    )
+    res = run(path, preset="cepat")
+    assert check(res, "file_valid")["status"] == "PASS"
+    assert check(res, "file_valid")["details"]["part_count"] == 1
+    assert check(res, "mesh_health")["status"] == "PASS"
+    assert check(res, "detail_vs_nozzle")["status"] == "PASS"
+    assert res["analysis"]["parts"][0]["dims_mm"] == pytest.approx([25.0, 25.0, 25.0], abs=0.01)
+    assert res["slices"][0]["status"] == "PASS"

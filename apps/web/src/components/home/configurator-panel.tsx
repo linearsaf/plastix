@@ -34,11 +34,11 @@ const CLEAR_MS = 260;
 type Bar = { value: number; label: 'progress' | 'readProgress'; motion: 'eased' | 'driven' | 'fade' };
 
 /**
- * The cobalt bar: the sample's finished slice; a file's reading progress; then, as the model lands,
- * one run to full in step with the counting numbers (continuing from wherever reading left it),
- * a short hold, a fade, and empty again: the visitor's slice has not happened.
+ * The Print Ready bar: the sample's finished slice; a file's reading progress; then, as the model
+ * lands, one run to full in step with the counting numbers (continuing from wherever reading left
+ * it), a short hold, a fade, and empty again: the visitor's slice has not happened.
  */
-function cobaltBar(
+function progressBar(
   pending: boolean,
   loading: ModelLoading | undefined,
   elapsed: number,
@@ -73,8 +73,9 @@ export interface ConfiguratorPanelProps {
 }
 
 /**
- * The forest configurator: material (colours are picked per AMS slot on the plate), quality presets, the weight · time · price cells,
- * the cobalt slicing bar and "Pilih file". Controlled: `HomeWorkbench` owns the state.
+ * The Glacier Blue configurator: material (colours are picked per AMS slot on the plate), quality
+ * presets, the weight · time · price cells, the Print Ready slicing bar, and "Pilih file".
+ * Controlled: `HomeWorkbench` owns the state.
  */
 export function ConfiguratorPanel({
   material,
@@ -106,7 +107,7 @@ export function ConfiguratorPanel({
   const [runFrom, setRunFrom] = useState(0);
   if (loading && loading.progress !== runFrom) setRunFrom(loading.progress);
   else if (!loading && elapsed === Number.POSITIVE_INFINITY && runFrom !== 0) setRunFrom(0);
-  const bar = cobaltBar(pending, loading, elapsed, runFrom);
+  const bar = progressBar(pending, loading, elapsed, runFrom);
 
   const mm = (n: number) => format.number(n, MM_FORMAT);
   /** Counting numbers stay whole; the measured value with its decimal lands on the last frame. */
@@ -150,25 +151,29 @@ export function ConfiguratorPanel({
   return (
     <section
       aria-label={t('label')}
-      className={cx('@container surface-cobalt min-w-0 text-paper', className)}
+      data-squircle={28}
+      className={cx(
+        '@container sq-panel surface-glacier min-w-0 overflow-hidden text-ink shadow-card',
+        className,
+      )}
     >
-      <div className="border-paper/16 border-b px-[18px] py-3.5">
+      <div className="border-ink/10 border-b px-5 py-4">
         <Segmented
-          tone="dark"
+          tone="glacier"
           label={t('material')}
+          captionRight={
+            colourNames ? (
+              <p className="text-[12px] leading-4 text-glacier-ink">{t('colors', { names: colourNames })}</p>
+            ) : undefined
+          }
           options={materials}
           value={material}
           onChange={onMaterialChange}
         />
-        {colourNames && (
-          <p className="mt-2 text-[12.5px] leading-4 text-on-dark-soft">
-            {t('colors', { names: colourNames })}
-          </p>
-        )}
       </div>
-      <div className="border-paper/16 border-b px-[18px] py-3.5">
+      <div className="border-ink/10 border-b px-5 py-4">
         <Segmented
-          tone="dark"
+          tone="glacier"
           label={t('quality')}
           options={presets}
           value={preset}
@@ -176,15 +181,24 @@ export function ConfiguratorPanel({
         />
       </div>
 
-      <CellGrid tone="dark" framed={false} cols={2} className="@md:grid-cols-[1fr_1fr_1.4fr]">
+      <CellGrid
+        tone="glacier"
+        framed={false}
+        cols={2}
+        className="border-ink/10 border-b bg-raised/25 @md:grid-cols-[0.85fr_1fr_1.35fr]"
+      >
         {dashed ? (
-          <Figure tone="dark" label={t('weight')} value={noValue} />
+          <Figure tone="glacier" label={t('weight')} value={noValue} />
         ) : (
-          <Figure tone="dark" label={t('weight')} value={format.number(quote.weightG)} unit="g" />
+          <Figure tone="glacier" label={t('weight')} value={format.number(quote.weightG)} unit="g" />
         )}
-        <Figure tone="dark" label={t('time')} value={dashed ? noValue : t('duration', { hours, minutes })} />
         <Figure
-          tone="dark"
+          tone="glacier"
+          label={t('time')}
+          value={dashed ? noValue : t('duration', { hours, minutes })}
+        />
+        <Figure
+          tone="glacier"
           emphasis
           label={t('price')}
           value={dashed ? noValue : `Rp ${price}`}
@@ -206,11 +220,11 @@ export function ConfiguratorPanel({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={bar.motion === 'fade' ? 0 : Math.round(bar.value * 100)}
-        className="h-1 bg-paper/16"
+        className="h-1 bg-ink/10"
       >
         <div
           className={cx(
-            'h-full bg-chartreuse',
+            'h-full bg-ok',
             bar.motion === 'eased' && 'transition-[width] duration-(--duration-fast) ease-out',
             bar.motion === 'fade' && 'opacity-0 transition-opacity duration-(--duration-base) ease-out',
           )}
@@ -218,11 +232,11 @@ export function ConfiguratorPanel({
         />
       </div>
 
-      <div className="flex items-center justify-between gap-4 px-[18px] py-3.5">
-        <div className="min-w-0 text-[12.5px] leading-[1.45] text-on-dark-soft">
+      <div className="flex items-center justify-between gap-4 px-5 py-4">
+        <div className="min-w-0 text-[12.5px] leading-[1.45] text-glacier-ink">
           {loading ? (
             <>
-              <p className="truncate font-mono text-[12px] text-paper">{loading.name}</p>
+              <p className="truncate font-mono text-[12px] font-medium text-ink">{loading.name}</p>
               <p>
                 {t(loading.phase === 'read' ? 'reading' : 'parsing')}
                 {loading.phase === 'read' && (
@@ -235,7 +249,7 @@ export function ConfiguratorPanel({
             </>
           ) : userModel ? (
             <>
-              <p className="truncate font-mono text-[12px] text-paper">{userModel.name}</p>
+              <p className="truncate font-mono text-[12px] font-medium text-ink">{userModel.name}</p>
               <p className="font-mono text-[12px] whitespace-nowrap [word-spacing:-0.3em]">
                 {t('modelSize', { x: counted(0), y: counted(1), z: counted(2) })}
               </p>
@@ -243,19 +257,19 @@ export function ConfiguratorPanel({
             </>
           ) : (
             <p>
-              <span className="font-semibold text-paper">{t('sample')}</span>
+              <span className="font-bold text-ink">{t('sample')}</span>
               {' · '}
               {t.rich('sampleStats', {
                 // Each unit group stays whole when the line wraps; Fragment Mono's space is a full cell wide.
                 g: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
                 num: (chunks) => (
-                  <span className="font-mono text-[12px] [word-spacing:-0.3em]">{chunks}</span>
+                  <span className="font-mono text-[11.5px] [word-spacing:-0.3em]">{chunks}</span>
                 ),
               })}
             </p>
           )}
         </div>
-        <Button variant="primary" tone="dark" size="lg" onClick={onChooseFile}>
+        <Button variant="primary" tone="glacier" size="lg" onClick={onChooseFile}>
           {t('chooseFile')}
         </Button>
       </div>

@@ -7,7 +7,7 @@ type RGB = [number, number, number];
 const css = readFileSync(join(import.meta.dirname, 'globals.css'), 'utf8');
 
 const rawTokens = new Map<string, string>();
-// Only the @theme block defines tokens; surface utilities re-scope them (e.g. paper → white on cobalt).
+// Only the @theme block defines tokens; surface utilities re-scope or compose them.
 const themeBlock = css.slice(css.indexOf('@theme'), css.indexOf('}', css.indexOf('@theme')));
 for (const m of themeBlock.matchAll(/--color-([a-z-]+):\s*([^;]+);/g)) {
   rawTokens.set(m[1] as string, (m[2] as string).replace(/\s+/g, ' ').trim());
@@ -51,27 +51,40 @@ function contrast(fg: string, bgName: string): number {
 
 describe('palette contrast (WCAG)', () => {
   it.each([
+    ['ink', 'paper', 4.5],
+    ['ink', 'raised', 4.5],
+    ['ink', 'glacier', 4.5],
+    ['ink', 'glacier-top', 4.5],
+    ['glacier-ink', 'glacier', 4.5],
+    ['glacier-ink', 'glacier-top', 4.5],
     ['ink-soft', 'paper', 4.5],
     ['ink-soft', 'raised', 4.5],
-    ['on-dark-soft', 'forest', 4.5],
-    ['on-dark-soft', 'plum', 4.5],
-    ['forest', 'paper', 4.5],
-    ['chartreuse', 'forest', 4.5],
-    ['chartreuse', 'plum', 4.5],
-    ['plum', 'coral', 4.5],
-    ['paper', 'plum', 4.5],
-    // cobalt on paper is 4.48:1: non-text / large text only, never small text.
-    ['cobalt', 'paper', 3],
+    ['raised', 'racing', 4.5],
+    ['raised', 'racing-hover', 4.5],
+    ['racing', 'raised', 4.5],
+    // Racing red on Polar White (#F1F3F4) is 4.35:1: large display text (H1) and non-text UI marks only.
+    ['racing', 'paper', 3],
+    ['ok', 'raised', 4.5],
+    ['ok-ink', 'glacier', 4.5],
+    ['ok-dark', 'stage-dark-center', 4.5],
+    ['fail', 'paper', 4.5],
+    ['fail', 'raised', 4.5],
+    ['fail-dark', 'stage-dark-center', 4.5],
+    ['paper', 'stage-dark-center', 4.5],
+    ['paper', 'stage-dark-edge', 4.5],
+    ['paper', 'stage-dark-badge', 4.5],
+    ['glacier', 'stage-dark-center', 4.5],
   ] as const)('%s on %s >= %s', (fg, bg, min) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(min);
   });
 });
 
 describe('composite text colours', () => {
-  it('paper at 85 % over plum (the dimension labels\' "mm") >= 4.5', () => {
-    const plum = resolve(rawTokens.get('plum') as string, [0, 0, 0]);
-    const mixed = resolve('color-mix(in srgb, var(--color-paper) 85%, transparent)', plum);
-    const [l1, l2] = [luminance(mixed), luminance(plum)];
+  it('raised at 55 % over glacier (the price cell background) keeps ink >= 4.5', () => {
+    const glacier = resolve(rawTokens.get('glacier') as string, [0, 0, 0]);
+    const cellBg = resolve('color-mix(in srgb, var(--color-raised) 55%, transparent)', glacier);
+    const ink = resolve(rawTokens.get('ink') as string, cellBg);
+    const [l1, l2] = [luminance(ink), luminance(cellBg)];
     expect((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
 });

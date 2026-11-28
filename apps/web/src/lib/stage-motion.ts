@@ -1,7 +1,7 @@
 /*
  * The plate's one orchestrated moment, shared by the 3D scene and the configurator panel so they
  * move together: the model drops and lands, the three dimension lines draw themselves one after
- * another, and the numbers count up while the cobalt bar runs. Every value here is a pure function
+ * another, and the numbers count up while the progress bar runs. Every value here is a pure function
  * of elapsed time, so a reduced-motion visitor simply starts at the end.
  */
 
@@ -55,7 +55,7 @@ export const MEASURE_STAGGER_MS = 90;
 export const MEASURE_MS = 520;
 /** The whole moment, from the drop to the last number. */
 export const MOMENT_MS = MEASURE_DELAY_MS + 2 * MEASURE_STAGGER_MS + MEASURE_MS;
-/** The cobalt bar rests full this long before it clears for slicing. */
+/** The progress bar rests full this long before it clears for slicing. */
 export const MOMENT_HOLD_MS = 480;
 
 export interface MomentFrame {
@@ -63,7 +63,7 @@ export interface MomentFrame {
   land: number;
   /** Width (x), depth (y), height (z): how much of each line is drawn and its number counted. */
   measure: [number, number, number];
-  /** The cobalt bar's run across the whole moment. */
+  /** The progress bar's run across the whole moment. */
   run: number;
 }
 

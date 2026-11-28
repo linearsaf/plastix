@@ -3,16 +3,7 @@
 import { X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useFormatter, useTranslations } from 'next-intl';
-import {
-  Component,
-  type DragEvent,
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { Component, type DragEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { cx } from '@/lib/cx.ts';
 import type { DemoFilament } from '@/lib/demo-filaments.ts';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
@@ -27,10 +18,9 @@ import {
   type ModelLoading,
   megabytes,
 } from '@/lib/model-state.ts';
-import { groundMatrix, restingGround, SLOT_ROW_END, viewProjector } from '@/lib/plate-geometry.ts';
-import { PlateFallback, SAMPLE_SIZE_MM, VIEW_H, VIEW_W } from './plate-fallback.tsx';
+import { PlateFallback, SAMPLE_SIZE_MM } from './plate-fallback.tsx';
 import { SlotChips } from './slot-chips.tsx';
-import { StageFrame } from './stage-frame.tsx';
+import { StageFrame, type StageMode } from './stage-frame.tsx';
 
 // three.js, R3F and drei load only in the browser, after first paint, in their own chunk.
 const PlateScene = dynamic(() => import('./plate-scene.tsx').then((m) => m.PlateScene), { ssr: false });
@@ -95,12 +85,20 @@ export interface PlateStageProps {
   onDismissError: () => void;
   /** One colour for the whole model (the upload workspace's chosen filament), instead of the AMS slots. */
   filament?: DemoFilament | undefined;
-  /** The AMS slot chips on the bed (default on); off where colour is picked elsewhere. */
+  /** Per-slot filaments when caller owns multi-colour selection (the upload workspace). */
+  slotFilaments?: readonly DemoFilament[] | undefined;
+  /** Extra informational notes shown below the stage. */
+  extraNotes?: readonly string[] | undefined;
+  /** The AMS slot chips dock (default on); off where colour is picked elsewhere. */
   slotChips?: boolean;
+  /** Optional custom dock rendered bottom-right on the plate when `slotChips` is false. */
+  renderDock?: ((stageMode: StageMode, onOpenChange: (open: boolean) => void) => ReactNode) | undefined;
   /** The six markers' states, when real checks are known (the upload workspace). */
   checks?: Record<Check, CheckState> | undefined;
   /** The second label line, instead of "Contoh · …" / "Pratinjau lokal · …". */
   fileLabel?: string | undefined;
+  /** Initial stage appearance ('light' studio default, or 'dark' cool studio). */
+  defaultStageMode?: StageMode;
   className?: string;
 }
 
@@ -121,20 +119,24 @@ export function PlateStage({
   onChooseFile,
   onDismissError,
   filament,
+  slotFilaments,
+  extraNotes,
   slotChips = true,
+  renderDock,
   checks,
   fileLabel,
+  defaultStageMode = 'light',
   className,
 }: PlateStageProps) {
   const t = useTranslations('home.stage');
   const format = useFormatter();
+  const [stageMode, setStageMode] = useState<StageMode>(defaultStageMode);
   const [webgl, setWebgl] = useState<'checking' | 'available' | 'unavailable'>('checking');
   const [sceneFailed, setSceneFailed] = useState(false);
   const [sceneShown, setSceneShown] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const dragDepth = useRef(0);
-  const chipRow = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setWebgl(webglAvailable() ? 'available' : 'unavailable');
@@ -197,35 +199,31 @@ export function PlateStage({
     : t('plateAlt');
   const withScene = webgl === 'available' && !sceneFailed;
   const sceneVisible = withScene && sceneShown;
-  const [rx, ry, rz] = shown?.sizeMm ?? SAMPLE_SIZE_MM;
-
-  // While the SVG plate shows, it places the chip row; once the canvas shows, the scene does.
-  useLayoutEffect(() => {
-    const row = chipRow.current;
-    if (!row || sceneVisible) return;
-    const [x, y] = viewProjector([rx, ry, rz], VIEW_W, VIEW_H)(SLOT_ROW_END);
-    const { along, out } = restingGround();
-    row.style.left = `${(x / VIEW_W) * 100}%`;
-    row.style.top = `${(y / VIEW_H) * 100}%`;
-    row.style.transform = groundMatrix(along, out);
-  }, [sceneVisible, rx, ry, rz]);
+  const dark = stageMode === 'dark';
 
   const code = material.toUpperCase();
-  // A single-colour print, and the one-box drawing, take the colour of the slot with the most detail.
   const primary = useMemo(() => (model ? dominantSlot(model.parts) : 0), [model]);
   const notes = [
     (model?.slotCount ?? 1) > 1 &&
       !isMulticolor(material) &&
       t('singleColorOnly', { material: code, slot: primary + 1 }),
     model?.paintSimplified && t('paintSimplified'),
+    ...(extraNotes ?? []),
   ].filter((note): note is string => typeof note === 'string');
 
   const errorNotice = error && (
     <div
       role="alert"
-      className="mx-4 mb-3 flex items-start gap-3 border border-coral/70 px-3 py-2.5 text-[13px] leading-5 text-paper sm:mx-6"
+      data-squircle={12}
+      className={cx(
+        'sq-control mx-5 mb-3 flex items-start gap-3 border px-3.5 py-2.5 text-[13px] leading-5 shadow-sm sm:mx-7',
+        dark ? 'border-fail-dark/50 bg-stage-dark-badge text-paper' : 'border-fail/40 bg-raised text-ink',
+      )}
     >
-      <span aria-hidden="true" className="mt-[6px] size-[7px] shrink-0 bg-coral" />
+      <span
+        aria-hidden="true"
+        className={cx('mt-[6px] size-[7px] shrink-0 rounded-[2px]', dark ? 'bg-fail-dark' : 'bg-fail')}
+      />
       <p className="min-w-0 flex-1">
         {t(`errors.${ERROR_KEY[error.code]}`, { name: error.name, size: megabytes(error.bytes ?? 0) })}
       </p>
@@ -233,7 +231,12 @@ export function PlateStage({
         type="button"
         onClick={onDismissError}
         aria-label={t('errors.dismiss')}
-        className="-my-1 -mr-1 grid size-7 shrink-0 cursor-pointer place-items-center text-paper/70 transition-colors duration-(--duration-fast) ease-out hover:text-paper focus-visible:outline-chartreuse"
+        className={cx(
+          '-my-1 -mr-1 grid size-7 shrink-0 cursor-pointer place-items-center transition-colors duration-(--duration-fast) ease-out',
+          dark
+            ? 'text-paper/70 hover:text-paper focus-visible:outline-glacier'
+            : 'text-ink-soft hover:text-ink focus-visible:outline-glacier-deep',
+        )}
       >
         <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
       </button>
@@ -243,11 +246,19 @@ export function PlateStage({
   const notice = (
     <>
       {errorNotice}
-      {/* Polite, so switching to ABS on a multi-part model says why the chips folded into one. */}
-      <div aria-live="polite" className="mx-4 flex flex-col gap-1.5 not-empty:mb-3 sm:mx-6">
+      <div aria-live="polite" className="mx-5 flex flex-col gap-1.5 not-empty:mb-3 sm:mx-7">
         {notes.map((note) => (
-          <p key={note} className="flex items-start gap-3 text-[12.5px] leading-5 text-paper/80">
-            <span aria-hidden="true" className="mt-[6px] size-[7px] shrink-0 border border-chartreuse/70" />
+          <p
+            key={note}
+            className={cx(
+              'flex items-start gap-3 text-[12.5px] leading-5',
+              dark ? 'text-paper/80' : 'text-ink-soft',
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className="mt-[6px] size-[7px] shrink-0 rounded-[2px] border border-glacier-deep"
+            />
             <span className="min-w-0">{note}</span>
           </p>
         ))}
@@ -260,10 +271,9 @@ export function PlateStage({
       type="button"
       onClick={onTryMulticolor}
       className={cx(
-        'inline-flex min-h-8 cursor-pointer items-center text-[12.5px] font-semibold leading-none text-paper/85 pointer-coarse:min-h-11',
-        'underline decoration-chartreuse/60 underline-offset-4',
-        'transition-[color,text-decoration-color] duration-(--duration-fast) ease-out',
-        'hover:text-paper hover:decoration-chartreuse focus-visible:outline-chartreuse',
+        'inline-flex min-h-8 cursor-pointer items-center text-[12px] font-semibold leading-none pointer-coarse:min-h-11',
+        'opacity-80 underline decoration-glacier-deep underline-offset-4 transition-opacity hover:opacity-100 hover:decoration-racing',
+        dark ? 'focus-visible:outline-glacier' : 'focus-visible:outline-glacier-deep',
       )}
     >
       {t('tryMulticolor')}
@@ -272,9 +282,11 @@ export function PlateStage({
 
   return (
     <StageFrame
+      stageMode={stageMode}
+      onStageModeChange={setStageMode}
       onChooseFile={onChooseFile}
       fileLabel={fileLabel ?? (shown ? t('local', { name: shown.name }) : t('sample'))}
-      checks={checks ?? checkStates(shown?.sizeMm)}
+      checks={checks ?? checkStates(shown?.sizeMm ?? SAMPLE_SIZE_MM)}
       notice={notice}
       action={tryMulticolor}
       dragging={dragging}
@@ -285,85 +297,116 @@ export function PlateStage({
       onDrop={handleDrop}
       className={className}
     >
-      {/* Above later page content, so a colour list reaching past the plate stays on top. */}
-      <div className="relative isolate z-10 w-full max-w-[680px] lg:max-w-[760px] lg:-translate-y-5 lg:w-[min(100cqw,160cqh)]">
-        <div
-          aria-hidden={sceneVisible ? true : undefined}
-          className={cx(
-            'transition-opacity duration-(--duration-base) ease-out',
-            sceneVisible && 'opacity-0',
-            loading && !sceneVisible && 'opacity-40',
+      <div className="relative isolate z-10 w-full max-w-[680px]">
+        <div className="relative">
+          <div
+            aria-hidden={sceneVisible ? true : undefined}
+            className={cx(
+              'transition-opacity duration-(--duration-base) ease-out',
+              sceneVisible && 'opacity-0',
+              loading && !sceneVisible && 'opacity-40',
+            )}
+          >
+            <PlateFallback
+              filament={slotFilaments?.[primary] ?? filament ?? slotColor(material, slots, primary, primary)}
+              model={shown}
+              stageMode={stageMode}
+            />
+          </div>
+
+          {withScene && (
+            <SceneBoundary onError={() => setSceneFailed(true)}>
+              <div
+                role="img"
+                aria-label={plateLabel}
+                aria-hidden={sceneVisible ? undefined : true}
+                className={cx(
+                  'absolute inset-0 transition-opacity duration-(--duration-base) ease-out',
+                  sceneVisible ? (loading ? 'opacity-40' : 'opacity-100') : 'opacity-0',
+                )}
+              >
+                <PlateScene
+                  material={material}
+                  slots={slots}
+                  primary={primary}
+                  model={model}
+                  filament={filament}
+                  slotFilaments={slotFilaments}
+                  stageMode={stageMode}
+                  holdSway={listOpen}
+                  formatMm={mm}
+                  onReady={() => setSceneShown(true)}
+                  onFail={() => setSceneFailed(true)}
+                />
+              </div>
+            </SceneBoundary>
           )}
-        >
-          <PlateFallback filament={filament ?? slotColor(material, slots, primary, primary)} model={shown} />
+
+          {loading && (
+            <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
+              <div
+                data-squircle={14}
+                className={cx(
+                  'sq-tile flex min-w-[190px] flex-col items-center gap-1.5 border px-4 py-3 font-mono text-[12px] leading-4 shadow-pop',
+                  dark
+                    ? 'border-ink-soft/40 bg-stage-dark-badge/95 text-paper'
+                    : 'border-line bg-raised/95 text-ink',
+                )}
+              >
+                <span className={cx('max-w-[240px] truncate', dark ? 'text-paper/70' : 'text-ink-soft')}>
+                  {loading.name}
+                </span>
+                <span className="flex gap-2">
+                  <span>{t(loading.phase === 'read' ? 'reading' : 'parsing')}</span>
+                  {loading.phase === 'read' && (
+                    <span className={dark ? 'text-glacier' : 'text-ok'}>
+                      {format.number(loading.progress, { style: 'percent' })}
+                    </span>
+                  )}
+                </span>
+                {loading.phase === 'parse' && (
+                  <span
+                    aria-hidden="true"
+                    className={cx(
+                      'relative mt-1 h-px w-28 overflow-hidden',
+                      dark ? 'bg-paper/20' : 'bg-ink/15',
+                    )}
+                  >
+                    <span className="absolute inset-y-0 left-0 w-1/3 animate-[stage-scan_1100ms_var(--ease-out)_infinite] bg-ok" />
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {dragging && (
+            <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
+              <p
+                data-squircle={14}
+                className={cx(
+                  'sq-tile border px-4 py-2.5 text-[13px] font-semibold shadow-pop',
+                  dark
+                    ? 'border-glacier bg-stage-dark-badge/95 text-paper'
+                    : 'border-glacier-deep bg-raised/95 text-ink',
+                )}
+              >
+                {t('dropRelease')}
+              </p>
+            </div>
+          )}
         </div>
 
-        {withScene && (
-          <SceneBoundary onError={() => setSceneFailed(true)}>
-            <div
-              role="img"
-              aria-label={plateLabel}
-              aria-hidden={sceneVisible ? undefined : true}
-              className={cx(
-                'absolute inset-0 transition-opacity duration-(--duration-base) ease-out',
-                sceneVisible ? (loading ? 'opacity-40' : 'opacity-100') : 'opacity-0',
-              )}
-            >
-              <PlateScene
-                material={material}
-                slots={slots}
-                primary={primary}
-                model={model}
-                filament={filament}
-                chipRow={slotChips ? chipRow : undefined}
-                chipsLive={sceneVisible}
-                holdSway={listOpen}
-                formatMm={mm}
-                onReady={() => setSceneShown(true)}
-                onFail={() => setSceneFailed(true)}
-              />
-            </div>
-          </SceneBoundary>
-        )}
-
-        {slotChips && (
+        {slotChips ? (
           <SlotChips
             material={material}
             slots={slots}
             primary={primary}
+            stageMode={stageMode}
             onChange={onSlotChange}
-            rowRef={chipRow}
             onOpenChange={setListOpen}
           />
-        )}
-
-        {loading && (
-          <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
-            <div className="flex min-w-[180px] flex-col items-center gap-1.5 border border-paper/12 bg-plum/90 px-4 py-3 font-mono text-[12px] leading-4">
-              <span className="max-w-[240px] truncate text-paper/70">{loading.name}</span>
-              <span className="flex gap-2 text-paper">
-                <span>{t(loading.phase === 'read' ? 'reading' : 'parsing')}</span>
-                {loading.phase === 'read' && (
-                  <span className="text-chartreuse">
-                    {format.number(loading.progress, { style: 'percent' })}
-                  </span>
-                )}
-              </span>
-              {loading.phase === 'parse' && (
-                <span aria-hidden="true" className="relative mt-1 h-px w-28 overflow-hidden bg-paper/20">
-                  <span className="absolute inset-y-0 left-0 w-1/3 animate-[stage-scan_1100ms_var(--ease-out)_infinite] bg-chartreuse" />
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-
-        {dragging && (
-          <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
-            <p className="border border-chartreuse/40 bg-plum/90 px-4 py-2.5 text-[13px] font-semibold text-paper">
-              {t('dropRelease')}
-            </p>
-          </div>
+        ) : (
+          renderDock?.(stageMode, setListOpen)
         )}
       </div>
     </StageFrame>

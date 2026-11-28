@@ -83,6 +83,9 @@
       "dropHint": "Drag STL · 3MF · OBJ onto the plate",
       "dropHintShort": "Choose file",
       "tryMulticolor": "Try a multi-colour sample file",
+      "modeLabel": "Plate stage appearance",
+      "modeLight": "Light",
+      "modeDark": "Dark",
       "plateAlt": "Bambu Lab P1S 256 × 256 mm build plate with the sample desk phone stand, 70 × 80 × 77.2 mm",
       "checksLabel": "Automatic checks",
       "checks": {
@@ -372,6 +375,14 @@
     "settings": {
       "label": "Print settings",
       "material": "Material",
+      "materialColor": "Material & colour",
+      "dockMaterialLabel": "Material ·",
+      "dockMaterialButton": "Material: {material}",
+      "dockColorButton": "Colour: {color}",
+      "dockSlotColorButton": "Slot {slot} colour: {color}",
+      "slotColorTitle": "Colour · Slot {slot}",
+      "closeMaterialPicker": "Close material picker",
+      "closeColorPicker": "Close colour picker",
       "color": "Colour",
       "colorName": "Colour · {name}",
       "colorDefault": "Priced with the cheapest {material} colour; pick a colour and the price follows it.",
@@ -383,7 +394,7 @@
       "quantity": "Quantity",
       "decrease": "Decrease quantity",
       "increase": "Increase quantity",
-      "painted": "This file uses several colours; here it prints in one colour (multi-colour is coming).",
+      "painted": "This file uses several colours; slicing and pricing currently use one primary colour (AMS multi-colour is coming).",
       "noFile": "Choose the file again to change settings and see the model.",
       "catalogError": "The material list could not be loaded. Reload this page.",
       "empty": "Settings appear once a file has been read."

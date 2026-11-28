@@ -9,11 +9,13 @@ import type { DemoFilament } from '@/lib/demo-filaments.ts';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
 import type { LoadedModel } from '@/lib/load-model.ts';
 import type { Axis } from '@/lib/model/orient.ts';
+import { dominantSlot, nearestByHex } from '@/lib/model-colors.ts';
 import { fitsPlate, megabytes } from '@/lib/model-state.ts';
-import type { Catalog } from '@/lib/workspace/api.ts';
-import type { Item } from '@/lib/workspace/items.ts';
+import type { Catalog, CatalogFilament } from '@/lib/workspace/api.ts';
+import type { Item, Settings } from '@/lib/workspace/items.ts';
 import { stageChecks } from '@/lib/workspace/view.ts';
 import { Dropzone, useFileDrop } from './dropzone.tsx';
+import { MaterialColorDock } from './material-color-dock.tsx';
 import { OrientationTools } from './orientation-tools.tsx';
 import type { Intake } from './use-intake.ts';
 
@@ -28,17 +30,56 @@ const LOAD_ERROR_KEY = {
   'too-many-colors': 'tooManyColors',
 } as const;
 
-/** The colour the preview shows: the chosen filament, else the material's first in stock order. */
-function previewFilament(catalog: Catalog | undefined, item: Item): DemoFilament | undefined {
-  const material = catalog?.materials.find((m) => m.code === item.materialCode);
-  const filament = material?.filaments.find((f) => f.id === item.filamentId) ?? material?.filaments[0];
-  if (!filament) return undefined;
+function toDemoFilament(filament: CatalogFilament): DemoFilament {
   return {
     id: filament.slug,
     label: filament.colorName,
     hex: filament.colorHex,
     clear: filament.translucent,
     finish: filament.finish,
+  };
+}
+
+function resolveSlotFilaments(
+  catalog: Catalog | undefined,
+  item: Item,
+  preview: LoadedModel | undefined,
+):
+  | {
+      multi: boolean;
+      primary: number;
+      slotFilaments: CatalogFilament[];
+      demoFilaments: DemoFilament[];
+    }
+  | undefined {
+  const material = catalog?.materials.find((m) => m.code === item.materialCode);
+  if (!material || material.filaments.length === 0) return undefined;
+  const primary = preview ? dominantSlot(preview.parts) : 0;
+  const slotCount = Math.max(1, preview?.slotCount ?? 1);
+  const multi = slotCount > 1 && material.supportsMultiColor;
+  const filaments = material.filaments;
+
+  const slotFilaments = Array.from({ length: multi ? slotCount : 1 }, (_, index) => {
+    const slot = multi ? index : primary;
+    if (slot === primary && item.filamentId) {
+      const picked = filaments.find((f) => f.id === item.filamentId);
+      if (picked) return picked;
+    }
+    const savedId = item.slotFilamentIds?.[slot];
+    if (savedId) {
+      const saved = filaments.find((f) => f.id === savedId);
+      if (saved) return saved;
+    }
+    const fileHex = slotCount > 1 ? preview?.slotColors[slot] : undefined;
+    if (fileHex) return nearestByHex(filaments, fileHex);
+    return filaments[slot % filaments.length] as CatalogFilament;
+  });
+
+  return {
+    multi,
+    primary,
+    slotFilaments,
+    demoFilaments: slotFilaments.map(toDemoFilament),
   };
 }
 
@@ -49,6 +90,7 @@ export interface WorkspaceStageProps {
   catalog: Catalog | undefined;
   rights: boolean;
   onRightsChange: (checked: boolean) => void;
+  onChange: (settings: Settings) => void;
   intake: Pick<Intake, 'waiting' | 'reading' | 'error' | 'add' | 'dismissError'>;
   /** Opens the picker; `replace` puts the file in that item's place. */
   onChoose: (replace?: string) => void;
@@ -69,6 +111,7 @@ export function WorkspaceStage({
   catalog,
   rights,
   onRightsChange,
+  onChange,
   intake,
   onChoose,
   onAuto,
@@ -82,9 +125,10 @@ export function WorkspaceStage({
   const loadNotice = intake.error && (
     <div
       role="alert"
-      className="flex max-w-[460px] items-start gap-3 border border-coral/70 bg-forest/35 px-3 py-2.5 text-left text-[13px] leading-5 text-paper"
+      data-squircle={12}
+      className="sq-control flex max-w-[460px] items-start gap-3 border border-fail/40 bg-raised px-3.5 py-2.5 text-left text-[13px] leading-5 text-ink shadow-sm"
     >
-      <span aria-hidden="true" className="mt-[6px] size-[7px] shrink-0 bg-coral" />
+      <span aria-hidden="true" className="mt-[6px] size-2 shrink-0 rounded-[2px] bg-fail" />
       <p className="min-w-0 flex-1">
         {tStage(`errors.${LOAD_ERROR_KEY[intake.error.code]}`, {
           name: intake.error.name,
@@ -95,7 +139,7 @@ export function WorkspaceStage({
         type="button"
         onClick={intake.dismissError}
         aria-label={t('drop.dismiss')}
-        className="-my-1 -mr-1 grid size-8 shrink-0 cursor-pointer place-items-center focus-visible:outline-chartreuse"
+        className="-my-1 -mr-1 grid size-8 shrink-0 cursor-pointer place-items-center text-ink-soft hover:text-ink focus-visible:outline-glacier-deep"
       >
         <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
       </button>
@@ -121,21 +165,22 @@ export function WorkspaceStage({
     stage = (
       <section
         aria-label={t('drop.label')}
+        data-squircle={32}
         {...handlers}
         className={cx(
-          'stage-neutral flex min-h-[min(100vw,480px)] flex-col items-center justify-center gap-4 px-4 py-10 text-center text-paper',
+          'sq-stage stage-light relative flex min-h-[min(100vw,480px)] flex-col items-center justify-center gap-4 px-4 py-10 text-center shadow-card',
           'outline-2 outline-transparent -outline-offset-8',
-          dragging && 'outline-dashed outline-chartreuse',
+          dragging && 'outline-dashed outline-racing',
           STAGE_HEIGHT,
         )}
       >
-        <FileUp aria-hidden="true" className="size-8 text-chartreuse" strokeWidth={1.5} />
+        <FileUp aria-hidden="true" className="size-8 text-racing" strokeWidth={1.5} />
         {intake.reading ? (
-          <p className="font-mono text-[12px]">{t('drop.reading', { name: intake.reading })}</p>
+          <p className="font-mono text-[12px] text-ink-soft">{t('drop.reading', { name: intake.reading })}</p>
         ) : (
           <Button
             variant="primary"
-            tone="dark"
+            tone="paper"
             size="lg"
             disabled={!rights}
             onClick={() => onChoose(selected.key)}
@@ -143,11 +188,14 @@ export function WorkspaceStage({
             {t('result.pickAgain')}
           </Button>
         )}
-        {!rights && <p className="max-w-[40ch] text-[12.5px] leading-[1.45]">{t('rights.required')}</p>}
+        {!rights && (
+          <p className="max-w-[40ch] text-[12.5px] leading-[1.45] text-ink-soft">{t('rights.required')}</p>
+        )}
         {loadNotice}
       </section>
     );
   } else {
+    const resolved = resolveSlotFilaments(catalog, selected, preview);
     stage = (
       <PlateStage
         material={selected.materialCode.toLowerCase() as DemoMaterial}
@@ -159,8 +207,27 @@ export function WorkspaceStage({
         onFile={(file) => intake.add([file])}
         onChooseFile={() => onChoose()}
         onDismissError={intake.dismissError}
-        filament={previewFilament(catalog, selected)}
+        filament={resolved?.multi ? undefined : resolved?.demoFilaments[0]}
+        slotFilaments={resolved?.multi ? resolved.demoFilaments : undefined}
+        extraNotes={resolved?.multi && selected.source?.painted ? [t('settings.painted')] : undefined}
         slotChips={false}
+        renderDock={
+          catalog
+            ? (stageMode, onHoldChange) => (
+                <MaterialColorDock
+                  key={selected.key}
+                  item={selected}
+                  catalog={catalog}
+                  stageMode={stageMode}
+                  slotFilaments={resolved?.slotFilaments}
+                  primarySlot={resolved?.primary}
+                  multi={resolved?.multi}
+                  onChange={onChange}
+                  onHoldChange={onHoldChange}
+                />
+              )
+            : undefined
+        }
         checks={stageChecks(selected, fitsPlate(preview.sizeMm))}
         fileLabel={selectedName}
         className={STAGE_HEIGHT}

@@ -27,10 +27,10 @@ export function useCheckText() {
 }
 
 const MARKER: Record<QuoteCheck['status'], string> = {
-  PASS: 'bg-chartreuse',
-  WARN: 'border border-chartreuse',
-  MANUAL_REVIEW: 'bg-coral',
-  REJECT: 'bg-coral',
+  PASS: 'rounded-[3px] bg-ok',
+  WARN: 'rounded-[3px] border border-ink',
+  MANUAL_REVIEW: 'rounded-[3px] bg-fail',
+  REJECT: 'rounded-[3px] bg-fail',
 };
 
 export interface ChecksListProps {
@@ -58,12 +58,14 @@ export function ChecksList({ result, scaleBp, onScaleTo, onAutoOrient, disabled 
 
   if (checks.length === 0) return null;
   return (
-    <div className="flex flex-col gap-3 px-[18px] py-3.5">
-      <h3 className="text-[12px] leading-4 font-medium text-on-dark-soft">{t('label')}</h3>
-      <ul className="flex flex-col gap-1.5 text-[13px] leading-5">
+    <div className="flex flex-col gap-3 px-5 py-4">
+      <h3 className="text-[12px] leading-4 font-semibold tracking-[0.06em] text-glacier-ink uppercase">
+        {t('label')}
+      </h3>
+      <ul className="flex flex-col gap-1.5 text-[13px] leading-5 text-ink">
         {checks.map((check) => (
           <li key={check.code} className="flex items-start gap-2.5">
-            <span aria-hidden="true" className={cx('mt-[6.5px] size-[7px] shrink-0', MARKER[check.status])} />
+            <span aria-hidden="true" className={cx('mt-[6px] size-2 shrink-0', MARKER[check.status])} />
             <span className="min-w-0 text-pretty">
               {text(check, scaleBp)}
               <span className="sr-only">
@@ -80,7 +82,7 @@ export function ChecksList({ result, scaleBp, onScaleTo, onAutoOrient, disabled 
           {target !== undefined && target >= 1_000 && (
             <Button
               variant="primary"
-              tone="dark"
+              tone="glacier"
               disabled={disabled}
               onClick={() => onScaleTo(target)}
               className="pointer-coarse:h-11"
@@ -91,7 +93,7 @@ export function ChecksList({ result, scaleBp, onScaleTo, onAutoOrient, disabled 
           {needsReorientation(result) && (
             <Button
               variant="primary"
-              tone="dark"
+              tone="glacier"
               disabled={disabled}
               onClick={onAutoOrient}
               className="pointer-coarse:h-11"

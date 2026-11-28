@@ -109,7 +109,13 @@ export function UploadWorkspace() {
   const preview = useMemo(
     () =>
       source && pipeline && rotation
-        ? pipeline.previewModel(itemName, source.geometries, rotation, scale)
+        ? source.volumes || source.filamentColors || source.paintSimplified
+          ? pipeline.previewModel(itemName, source.geometries, rotation, scale, {
+              volumes: source.volumes,
+              filamentColors: source.filamentColors,
+              paintSimplified: source.paintSimplified,
+            })
+          : pipeline.previewModel(itemName, source.geometries, rotation, scale)
         : undefined,
     [source, pipeline, rotation, scale, itemName],
   );
@@ -150,9 +156,7 @@ export function UploadWorkspace() {
       )}
     >
       <header className="flex flex-col gap-2 lg:col-start-1 lg:row-start-1 lg:pt-4">
-        <h1 className="text-[26px] leading-none font-extrabold font-stretch-[120%] tracking-[-0.035em] text-forest sm:text-[30px]">
-          {t('title')}
-        </h1>
+        <h1 className="display text-[26px] leading-none text-ink sm:text-[30px]">{t('title')}</h1>
         <p className="max-w-[46ch] text-[15px] leading-[1.55] text-pretty text-ink-soft">{t('lede')}</p>
       </header>
 
@@ -163,6 +167,7 @@ export function UploadWorkspace() {
         catalog={catalog}
         rights={rights}
         onRightsChange={setRights}
+        onChange={change}
         intake={intake}
         onChoose={choose}
         onAuto={autoOrient}
@@ -174,10 +179,11 @@ export function UploadWorkspace() {
 
       <section
         aria-label={t('settings.label')}
-        className="@container surface-cobalt min-w-0 self-start text-paper lg:col-start-1 lg:row-start-2"
+        data-squircle={28}
+        className="@container sq-panel surface-glacier min-w-0 self-start overflow-hidden text-ink shadow-card lg:col-start-1 lg:row-start-2"
       >
         {items.length > 0 && !rights && (
-          <div className="border-paper/16 border-b px-[18px] py-2">
+          <div className="border-ink/10 border-b px-5 py-2">
             <RightsCheck checked={rights} onChange={setRights} />
           </div>
         )}
@@ -191,7 +197,7 @@ export function UploadWorkspace() {
           />
         )}
         {suspicion && source && selected && (
-          <div className="border-paper/16 border-b">
+          <div className="border-ink/10 border-b">
             <UnitPrompt
               suspicion={suspicion}
               largestMm={Math.max(...source.sizeMm)}
@@ -222,7 +228,7 @@ export function UploadWorkspace() {
           />
         </div>
         {result && selected && (
-          <div className="border-paper/16 border-t">
+          <div className="border-ink/10 border-t">
             <ChecksList
               result={result}
               scaleBp={selected.scaleBp}
@@ -236,21 +242,21 @@ export function UploadWorkspace() {
           <SettingsPanel item={selected} catalog={catalog} onChange={change} sizeMm={preview?.sizeMm} />
         )}
         {selected && !selected.source && (
-          <p className="border-paper/16 border-t px-[18px] py-3.5 text-[13px] leading-5">
+          <p className="border-ink/10 border-t px-5 py-3.5 text-[13px] leading-5 text-glacier-ink">
             {t('settings.noFile')}
           </p>
         )}
         {catalogFailed && (
-          <p role="alert" className="border-paper/16 border-t px-[18px] py-3.5 text-[13px] leading-5">
+          <p role="alert" className="border-ink/10 border-t px-5 py-3.5 text-[13px] leading-5 text-fail">
             {t('settings.catalogError')}
           </p>
         )}
         {!selected && (
-          <p className="border-paper/16 border-t px-[18px] py-3.5 text-[13px] leading-5">
+          <p className="border-ink/10 border-t px-5 py-3.5 text-[13px] leading-5 text-glacier-ink">
             {t('settings.empty')}
           </p>
         )}
-        <p className="border-paper/16 border-t px-[18px] py-3.5 text-[12.5px] leading-[1.45] text-pretty">
+        <p className="border-ink/10 border-t px-5 py-3.5 text-[12.5px] leading-[1.45] text-pretty text-glacier-ink">
           {t('result.orderSoon')}
         </p>
       </section>

@@ -26,8 +26,8 @@ export function UnitPrompt({ suspicion, largestMm, onAnswer }: UnitPromptProps) 
   const t = useTranslations('workspace.units');
   const format = useFormatter();
   return (
-    <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 px-[18px] py-3.5">
-      <legend className="float-left mb-3 p-0 text-[13.5px] leading-5 font-semibold text-pretty">
+    <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 px-5 py-4">
+      <legend className="float-left mb-3 p-0 text-[13.5px] leading-5 font-semibold text-pretty text-ink">
         {t(suspicion.kind, { size: format.number(largestMm, { maximumFractionDigits: 2 }) })}
       </legend>
       <div className="flex flex-wrap gap-2">
@@ -37,7 +37,7 @@ export function UnitPrompt({ suspicion, largestMm, onAnswer }: UnitPromptProps) 
             <Button
               key={factor}
               variant="primary"
-              tone="dark"
+              tone="glacier"
               onClick={() => onAnswer(factor)}
               className="pointer-coarse:h-11"
             >
@@ -45,7 +45,12 @@ export function UnitPrompt({ suspicion, largestMm, onAnswer }: UnitPromptProps) 
             </Button>
           ) : null;
         })}
-        <Button variant="secondary" tone="dark" onClick={() => onAnswer(1)} className="pointer-coarse:h-11">
+        <Button
+          variant="secondary"
+          tone="glacier"
+          onClick={() => onAnswer(1)}
+          className="pointer-coarse:h-11"
+        >
           {t('keep')}
         </Button>
       </div>

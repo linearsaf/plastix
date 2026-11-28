@@ -5,10 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { SwatchGroup } from './swatch-group.tsx';
 
 const options = [
-  { id: 'pla', label: 'PLA Hijau', color: 'forest' },
-  { id: 'petg', label: 'PETG Bening', color: 'paper' },
-  { id: 'abs', label: 'ABS Plum', color: 'plum' },
-  { id: 'tpu', label: 'TPU', color: 'coral' },
+  { id: 'pla', label: 'PLA Carbon', color: 'ink' },
+  { id: 'petg', label: 'PETG Polar', color: 'paper' },
+  { id: 'abs', label: 'ABS Glacier', color: 'glacier' },
+  { id: 'tpu', label: 'TPU Racing', color: 'racing' },
 ] as const;
 
 type Material = (typeof options)[number]['id'];
@@ -46,11 +46,11 @@ describe('SwatchGroup', () => {
     render(<Harness onChange={onChange} />);
 
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'PLA Hijau' }));
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'PLA Carbon' }));
 
     await user.keyboard('{ArrowRight}');
 
-    const second = screen.getByRole('radio', { name: 'PETG Bening' });
+    const second = screen.getByRole('radio', { name: 'PETG Polar' });
     expect(onChange).toHaveBeenCalledWith('petg');
     expect(second.getAttribute('aria-checked')).toBe('true');
     expect(second.tabIndex).toBe(0);
@@ -62,11 +62,11 @@ describe('SwatchGroup', () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
 
-    await user.click(screen.getByRole('radio', { name: 'PLA Hijau' }));
+    await user.click(screen.getByRole('radio', { name: 'PLA Carbon' }));
     expect(onChange).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('radio', { name: 'TPU' }));
+    await user.click(screen.getByRole('radio', { name: 'TPU Racing' }));
     expect(onChange).toHaveBeenCalledWith('tpu');
-    expect(screen.getByRole('radio', { name: 'TPU' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: 'TPU Racing' }).getAttribute('aria-checked')).toBe('true');
   });
 });

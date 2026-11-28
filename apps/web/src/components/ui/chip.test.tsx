@@ -5,7 +5,7 @@ import { Chip } from './chip.tsx';
 import { cellHover } from './tone.ts';
 
 describe('interactive cell hover', () => {
-  it('gives a linked chip the inset accent outline and raised background', () => {
+  it('gives a linked chip the glacier border hover and raised background', () => {
     render(
       <NextIntlClientProvider locale="id" messages={{}}>
         <Chip href="/library">Gadget</Chip>
@@ -13,8 +13,8 @@ describe('interactive cell hover', () => {
     );
     const classes = screen.getByRole('link', { name: 'Gadget' }).className;
     for (const token of cellHover.paper.split(' ')) expect(classes).toContain(token);
-    expect(cellHover.paper).toContain('hover:inset-ring-cobalt');
-    expect(cellHover.dark).toContain('hover:inset-ring-chartreuse');
+    expect(cellHover.paper).toContain('hover:border-glacier-deep');
+    expect(cellHover.dark).toContain('hover:inset-ring-glacier');
   });
 
   it('gives a plain, non-link chip no hover', () => {

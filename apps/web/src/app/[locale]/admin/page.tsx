@@ -16,11 +16,11 @@ export default async function AdminPage({ params }: PageProps) {
       className="mx-auto flex w-full max-w-[56rem] flex-col gap-8 px-5 pt-10 pb-20 sm:px-10 sm:pt-16"
     >
       <header className="flex flex-col gap-3">
-        <h1 className="text-[clamp(30px,5vw,40px)] leading-[1.05] font-extrabold font-stretch-[112%] tracking-[-0.02em] text-forest">
+        <h1 className="text-[clamp(30px,5vw,40px)] leading-[1.05] font-extrabold font-stretch-[112%] tracking-[-0.02em] text-ink">
           {t('title')}
         </h1>
         <p className="max-w-[40rem] text-ink-soft">{t('lede')}</p>
-        <p className="text-[14.5px] text-forest">
+        <p className="text-[14.5px] text-ink">
           {t('role')}: <span className="font-semibold">{t(`roles.${role}` as never)}</span>
         </p>
       </header>

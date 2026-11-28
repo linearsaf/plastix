@@ -58,6 +58,22 @@ export function shade(hex: string, factor: number): string {
 const stock = (material: DemoMaterial) => DEMO_FILAMENTS[material];
 const first = (material: DemoMaterial) => stock(material)[0] as DemoFilament;
 
+/** The item whose `colorHex` is closest to `hex` in OKLab space. */
+export function nearestByHex<T extends { colorHex: string }>(items: readonly T[], hex: string): T {
+  const target = oklab(hex);
+  let best = items[0] as T;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const item of items) {
+    const [L, a, b] = oklab(item.colorHex);
+    const distance = (L - target[0]) ** 2 + (a - target[1]) ** 2 + (b - target[2]) ** 2;
+    if (distance < bestDistance) {
+      best = item;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
 /** The material's sample colour closest to `hex` (a file's filament colour or another material's pick). */
 export function nearestFilament(material: DemoMaterial, hex: string): DemoFilament {
   const target = oklab(hex);

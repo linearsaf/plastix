@@ -20,11 +20,17 @@ export interface ItemSource {
   sha256: string;
   /** Every object of the item, in file millimetres. */
   geometries: BufferGeometry[];
+  /** Per-extruder volumes when parsed from a multi-colour 3MF. */
+  volumes?: { geometry: BufferGeometry; extruder: number }[] | undefined;
+  /** Bambu/Orca `filament_colour` per extruder (index 0 = extruder 1). */
+  filamentColors?: (string | undefined)[] | undefined;
+  /** Per-triangle painting was simplified to whole triangles in the preview. */
+  paintSimplified?: boolean | undefined;
   /** Bounding size as read from the file, before unit correction, scale and rotation. */
   sizeMm: Vec3;
   /** Suggested resting orientation ('sxyz' degrees). */
   autoRotation: Rotation;
-  /** The file asks for more than one filament: printed in one colour here. */
+  /** The file asks for more than one filament: preview shows slots, price uses primary colour. */
   painted: boolean;
 }
 
@@ -59,6 +65,8 @@ export interface Item {
   presetCode: string;
   /** Unset: the API prices the cheapest active filament of the material. */
   filamentId?: string | undefined;
+  /** Per-slot preview filament ids for multi-colour models (index = slot 0..3). */
+  slotFilamentIds?: (string | undefined)[] | undefined;
   quantity: number;
   quote: QuoteState;
   /** Bumped to ask for the same quote again (an expired job, a retry). */
@@ -142,7 +150,10 @@ export const jobIdOf = (item: Item): string | undefined =>
   'jobId' in item.quote ? item.quote.jobId : undefined;
 
 export type Settings = Partial<
-  Pick<Item, 'rotation' | 'scaleBp' | 'presetCode' | 'filamentId' | 'quantity' | 'materialCode'>
+  Pick<
+    Item,
+    'rotation' | 'scaleBp' | 'presetCode' | 'filamentId' | 'slotFilamentIds' | 'quantity' | 'materialCode'
+  >
 >;
 
 export type Action =
@@ -185,6 +196,7 @@ export function itemsReducer(items: Item[], action: Action): Item[] {
         // Colours belong to a material: a new material starts from its cheapest colour again.
         if (action.settings.materialCode && action.settings.materialCode !== item.materialCode) {
           next.filamentId = undefined;
+          next.slotFilamentIds = undefined;
         }
         if (action.settings.scaleBp !== undefined) next.scaleBp = clampScaleBp(action.settings.scaleBp);
         if (action.settings.quantity !== undefined) {

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,21 @@ MAX_ZIP_RATIO = 100
 ZIP_RATIO_MIN_BYTES = 10 * 1024 * 1024
 ENCLOSURE_MATERIALS = {"ABS", "ASA"}
 STATUS_RANK = {"PASS": 0, "WARN": 1, "MANUAL_REVIEW": 2, "REJECT": 3}
+
+UNIT_MM = {
+    "micron": 0.001,
+    "millimeter": 1.0,
+    "centimeter": 10.0,
+    "inch": 25.4,
+    "foot": 304.8,
+    "meter": 1000.0,
+}
+NOT_PRINTED_TYPES = {"other", "support", "solidsupport", "surface"}
+PRODUCTION_PATH_ATTR = "{http://schemas.microsoft.com/3dmanufacturing/production/2015/06}path"
+MAX_3MF_VISITS = 100_000
+MAX_3MF_DEPTH = 16
+MAX_3MF_COPIES = 10_000
+MAX_3MF_TRIANGLES = 20_000_000
 
 Check = dict[str, Any]
 
@@ -51,6 +67,232 @@ def archive_problem(path: Path) -> str | None:
     return None
 
 
+def _norm_entry(path: str) -> str:
+    return path.replace("\\", "/").lstrip("/").lower()
+
+
+def _local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def _parse_3mf_transform(raw: str | None) -> np.ndarray:
+    if not raw:
+        return np.eye(4, dtype=np.float64)
+    parts = raw.strip().split()
+    if len(parts) != 12:
+        return np.eye(4, dtype=np.float64)
+    try:
+        t = [float(x) for x in parts]
+    except ValueError:
+        return np.eye(4, dtype=np.float64)
+    if not all(np.isfinite(t)):
+        return np.eye(4, dtype=np.float64)
+    return np.array(
+        [
+            [t[0], t[3], t[6], t[9]],
+            [t[1], t[4], t[7], t[10]],
+            [t[2], t[5], t[8], t[11]],
+            [0.0, 0.0, 0.0, 1.0],
+        ],
+        dtype=np.float64,
+    )
+
+
+def _parse_model_settings(data: bytes | None) -> dict[str, dict[str, str]]:
+    settings: dict[str, dict[str, str]] = {}
+    if not data:
+        return settings
+    doc = ET.fromstring(data)
+    for obj in doc.iter():
+        if _local(obj.tag) != "object":
+            continue
+        oid = obj.attrib.get("id")
+        if not oid:
+            continue
+        parts: dict[str, str] = {}
+        for child in obj:
+            if _local(child.tag) == "part":
+                pid = child.attrib.get("id")
+                subtype = child.attrib.get("subtype")
+                if pid and subtype:
+                    parts[pid] = subtype
+        settings[oid] = parts
+    return settings
+
+
+def _extract_3mf_mesh(mesh_el: ET.Element) -> tuple[np.ndarray, np.ndarray]:
+    verts_list: list[list[float]] = []
+    tris_list: list[list[int]] = []
+    for child in mesh_el:
+        name = _local(child.tag)
+        if name == "vertices":
+            for v in child:
+                if _local(v.tag) == "vertex":
+                    verts_list.append([float(v.attrib["x"]), float(v.attrib["y"]), float(v.attrib["z"])])
+        elif name == "triangles":
+            for t in child:
+                if _local(t.tag) == "triangle":
+                    tris_list.append([int(t.attrib["v1"]), int(t.attrib["v2"]), int(t.attrib["v3"])])
+    if not verts_list or not tris_list:
+        return np.empty((0, 3), dtype=np.float64), np.empty((0, 3), dtype=np.int64)
+    verts = np.asarray(verts_list, dtype=np.float64)
+    faces = np.asarray(tris_list, dtype=np.int64)
+    valid = np.all((faces >= 0) & (faces < len(verts)), axis=1)
+    return verts, faces[valid]
+
+
+def _parse_3mf_part(data: bytes) -> dict[str, Any]:
+    model = ET.fromstring(data)
+    if _local(model.tag) != "model":
+        raise ValueError("3MF part has no <model>")
+    unit = UNIT_MM.get(model.attrib.get("unit", "millimeter"), 1.0)
+    objects: dict[str, dict[str, Any]] = {}
+    build: list[tuple[str, np.ndarray]] = []
+
+    for child in model:
+        cname = _local(child.tag)
+        if cname == "resources":
+            for res_child in child:
+                if _local(res_child.tag) != "object":
+                    continue
+                oid = res_child.attrib.get("id")
+                if not oid:
+                    continue
+                mesh_el = None
+                components: list[tuple[str, str | None, np.ndarray]] = []
+                for obj_child in res_child:
+                    oname = _local(obj_child.tag)
+                    if oname == "mesh":
+                        mesh_el = obj_child
+                    elif oname == "components":
+                        for comp in obj_child:
+                            if _local(comp.tag) != "component":
+                                continue
+                            cpath = comp.attrib.get(PRODUCTION_PATH_ATTR)
+                            if cpath is None:
+                                cpath = next((val for k, val in comp.attrib.items() if _local(k) == "path"), None)
+                            components.append(
+                                (comp.attrib.get("objectid", ""), cpath, _parse_3mf_transform(comp.attrib.get("transform")))
+                            )
+                objects[oid] = {
+                    "type": res_child.attrib.get("type", "model"),
+                    "mesh_el": mesh_el,
+                    "components": components,
+                }
+        elif cname == "build":
+            for item in child:
+                if _local(item.tag) == "item":
+                    oid = item.attrib.get("objectid", "")
+                    build.append((oid, _parse_3mf_transform(item.attrib.get("transform"))))
+
+    return {"unit": unit, "objects": objects, "build": build}
+
+
+def _load_3mf(path: Path) -> list[trimesh.Trimesh]:
+    """Load printable 3MF build items, resolving Production Extension `p:path` and skipping non-printed parts."""
+    with zipfile.ZipFile(path) as zf:
+        entries = {_norm_entry(name): name for name in zf.namelist()}
+
+        def read_entry(entry_path: str) -> bytes | None:
+            actual = entries.get(_norm_entry(entry_path))
+            return zf.read(actual) if actual is not None else None
+
+        root_path = "3D/3dmodel.model"
+        rels_data = read_entry("_rels/.rels")
+        if rels_data:
+            rels_doc = ET.fromstring(rels_data)
+            for rel in rels_doc.iter():
+                if _local(rel.tag) == "Relationship" and rel.attrib.get("Type", "").endswith("/3dmodel"):
+                    target = rel.attrib.get("Target")
+                    if target:
+                        root_path = _norm_entry(target)
+                    break
+
+        part_cache: dict[str, dict[str, Any]] = {}
+        mesh_cache: dict[tuple[str, str], tuple[np.ndarray, np.ndarray]] = {}
+
+        def get_part(entry_path: str) -> dict[str, Any]:
+            key = _norm_entry(entry_path)
+            part = part_cache.get(key)
+            if part is None:
+                raw = read_entry(key)
+                if raw is None:
+                    raise ValueError(f"3MF part missing: {entry_path}")
+                part = _parse_3mf_part(raw)
+                part_cache[key] = part
+            return part
+
+        root_part = get_part(root_path)
+        settings = _parse_model_settings(read_entry("Metadata/model_settings.config"))
+        unit_scale = float(root_part["unit"])
+        unit_matrix = np.diag([unit_scale, unit_scale, unit_scale, 1.0])
+
+        visits = 0
+        copies = 0
+        tri_total = 0
+        out_parts: list[trimesh.Trimesh] = []
+
+        def visit(
+            entry_path: str,
+            oid: str,
+            transform: np.ndarray,
+            obj_settings: dict[str, str] | None,
+            part_id: str | None,
+            depth: int,
+            acc: list[trimesh.Trimesh],
+        ) -> None:
+            nonlocal visits, copies, tri_total
+            visits += 1
+            if visits > MAX_3MF_VISITS:
+                raise ValueError("3MF component tree too large")
+            part = get_part(entry_path)
+            obj = part["objects"].get(oid)
+            if obj is None or depth > MAX_3MF_DEPTH or obj["type"] in NOT_PRINTED_TYPES:
+                return
+            effective_part_id = part_id if part_id is not None else (oid if obj["mesh_el"] is not None else "")
+            subtype = obj_settings.get(effective_part_id) if obj_settings else None
+            if subtype and subtype != "normal_part":
+                return
+
+            mesh_el = obj["mesh_el"]
+            if mesh_el is not None:
+                key = (_norm_entry(entry_path), oid)
+                cached = mesh_cache.get(key)
+                if cached is None:
+                    cached = _extract_3mf_mesh(mesh_el)
+                    mesh_cache[key] = cached
+                verts, faces = cached
+                copies += 1
+                tri_total += len(faces)
+                if copies > MAX_3MF_COPIES or tri_total > MAX_3MF_TRIANGLES:
+                    raise ValueError("3MF exceeds mesh/triangle limit")
+                if len(faces) >= 4:
+                    world_verts = verts @ transform[:3, :3].T + transform[:3, 3]
+                    world_faces = faces[:, [0, 2, 1]] if np.linalg.det(transform[:3, :3]) < 0 else faces
+                    acc.append(trimesh.Trimesh(vertices=world_verts, faces=world_faces, process=True))
+
+            for comp_oid, comp_path, comp_tf in obj["components"]:
+                visit(
+                    comp_path or entry_path,
+                    comp_oid,
+                    transform @ comp_tf,
+                    obj_settings,
+                    part_id if part_id is not None else comp_oid,
+                    depth + 1,
+                    acc,
+                )
+
+        for oid, item_tf in root_part["build"]:
+            item_meshes: list[trimesh.Trimesh] = []
+            visit(root_path, oid, unit_matrix @ item_tf, settings.get(oid), None, 0, item_meshes)
+            if len(item_meshes) == 1:
+                out_parts.append(item_meshes[0])
+            elif len(item_meshes) > 1:
+                out_parts.append(trimesh.util.concatenate(item_meshes))
+
+        return [m for m in out_parts if isinstance(m, trimesh.Trimesh) and len(m.faces) >= 4]
+
+
 def load_parts(path: Path) -> tuple[list[trimesh.Trimesh], Check]:
     """Load STL/3MF/OBJ; a multi-object scene gives one mesh per object, in scene coordinates."""
     def reject(message: str) -> tuple[list[trimesh.Trimesh], Check]:
@@ -64,11 +306,14 @@ def load_parts(path: Path) -> tuple[list[trimesh.Trimesh], Check]:
     if ext == ".3mf" and (problem := archive_problem(path)):
         return reject(problem)
     try:
-        loaded = trimesh.load(path, file_type=ext[1:], process=True, force=None)
+        if ext == ".3mf":
+            parts = _load_3mf(path)
+        else:
+            loaded = trimesh.load(path, file_type=ext[1:], process=True, force=None)
+            meshes = loaded.dump() if isinstance(loaded, trimesh.Scene) else [loaded]
+            parts = [m for m in meshes if isinstance(m, trimesh.Trimesh) and len(m.faces) >= 4]
     except Exception:
         return reject("File tidak bisa dibaca sebagai model 3D.")
-    meshes = loaded.dump() if isinstance(loaded, trimesh.Scene) else [loaded]
-    parts = [m for m in meshes if isinstance(m, trimesh.Trimesh) and len(m.faces) >= 4]
     if not parts:
         return reject("File tidak berisi geometri mesh yang valid.")
     return parts, make_check("file_valid", "PASS", "File terbaca.", part_count=len(parts))

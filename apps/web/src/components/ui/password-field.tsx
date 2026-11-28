@@ -32,7 +32,7 @@ export function PasswordField(props: PasswordFieldProps) {
             aria-describedby={warningId}
             onClick={() => setVisible((v) => !v)}
             className={cx(
-              'grid size-12 cursor-pointer place-items-center text-ink-soft transition-[color] duration-(--duration-fast) ease-out hover:text-forest',
+              'grid size-12 cursor-pointer place-items-center text-ink-soft transition-[color] duration-(--duration-fast) ease-out hover:text-ink',
               focusRing.paper,
             )}
           >

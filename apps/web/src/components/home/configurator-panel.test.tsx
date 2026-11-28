@@ -180,7 +180,7 @@ describe('ConfiguratorPanel', () => {
     );
   });
 
-  it('shows reading progress on the cobalt bar while a file loads', () => {
+  it('shows reading progress on the progress bar while a file loads', () => {
     render(<Harness loading={{ name: 'patung.stl', progress: 0.42, phase: 'read' }} />);
 
     const bar = screen.getByRole('progressbar', { name: 'Progres membaca file' });

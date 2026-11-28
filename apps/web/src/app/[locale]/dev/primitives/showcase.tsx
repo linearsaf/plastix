@@ -17,13 +17,13 @@ import { cx } from '@/lib/cx.ts';
 
 // Dev-only page: plain strings are fine here; nothing on it ships to users.
 
-const TILE_COLORS: readonly TileColor[] = ['forest', 'plum', 'cobalt', 'chartreuse', 'coral', 'paper'];
+const TILE_COLORS: readonly TileColor[] = ['ink', 'glacier', 'ink-soft', 'glacier-deep', 'racing', 'paper'];
 
 const MATERIALS = [
-  { id: 'pla', label: 'PLA Hijau', color: 'forest' },
-  { id: 'petg', label: 'PETG Bening', color: 'paper' },
-  { id: 'abs', label: 'ABS Plum', color: 'plum' },
-  { id: 'tpu', label: 'TPU', color: 'coral' },
+  { id: 'pla', label: 'PLA Carbon', color: 'ink' },
+  { id: 'petg', label: 'PETG Polar', color: 'paper' },
+  { id: 'abs', label: 'ABS Glacier', color: 'glacier' },
+  { id: 'tpu', label: 'TPU Racing', color: 'racing' },
 ] as const;
 type Material = (typeof MATERIALS)[number]['id'];
 
@@ -36,11 +36,11 @@ const PRESETS = [
 type Preset = (typeof PRESETS)[number]['id'];
 
 const CATEGORIES: ReadonlyArray<{ label: string; color: TileColor }> = [
-  { label: 'Rumah & Dekorasi', color: 'forest' },
-  { label: 'Organizer', color: 'cobalt' },
-  { label: 'Gadget', color: 'plum' },
-  { label: 'Mainan', color: 'chartreuse' },
-  { label: 'Hadiah', color: 'coral' },
+  { label: 'Rumah & Dekorasi', color: 'ink' },
+  { label: 'Organizer', color: 'glacier' },
+  { label: 'Gadget', color: 'ink-soft' },
+  { label: 'Mainan', color: 'glacier-deep' },
+  { label: 'Hadiah', color: 'racing' },
 ];
 
 const CHECKS = [
@@ -52,7 +52,11 @@ const CHECKS = [
   'Slicing sukses',
 ];
 
-const soft: Record<Tone, string> = { paper: 'text-ink-soft', dark: 'text-on-dark-soft' };
+const soft: Record<Tone, string> = {
+  paper: 'text-ink-soft',
+  glacier: 'text-glacier-ink',
+  dark: 'text-paper/75',
+};
 
 /** Re-arms a short busy state, to show Button's loading state on click. */
 function useBusy(ms = 1600) {
@@ -74,17 +78,20 @@ function Specimen({ tone, children }: { tone: Tone; children: ReactNode }) {
     <div
       className={cx(
         '@container flex min-w-0 flex-col gap-5 py-6 sm:py-8 lg:px-8',
-        // On paper the specimen shares the page gutter; the forest panel brings its own inset.
-        tone === 'dark' ? 'bg-forest px-5 text-paper sm:px-8' : 'pt-0 sm:pt-0 lg:pt-8',
+        tone === 'glacier'
+          ? 'surface-glacier px-5 text-ink sm:px-8'
+          : tone === 'dark'
+            ? 'stage-dark px-5 text-paper sm:px-8'
+            : 'pt-0 sm:pt-0 lg:pt-8',
       )}
     >
       <p
         className={cx(
           'font-mono text-[12px] leading-none tracking-[0.04em] uppercase lg:hidden',
-          tone === 'dark' ? 'text-chartreuse' : 'text-ink-soft',
+          tone === 'glacier' ? 'text-glacier-ink' : tone === 'dark' ? 'text-glacier' : 'text-ink-soft',
         )}
       >
-        {tone === 'dark' ? 'Di atas forest' : 'Di atas paper'}
+        {tone === 'glacier' ? 'Di atas glacier' : tone === 'dark' ? 'Di atas dark' : 'Di atas paper'}
       </p>
       {children}
     </div>
@@ -107,13 +114,13 @@ function Row({
       className="grid border-line border-t lg:grid-cols-[232px_minmax(0,1fr)_minmax(0,1fr)]"
     >
       <div className="flex flex-col gap-2 py-6 lg:py-8 lg:pr-8">
-        <h2 id={headingId} className="text-[17px] font-bold leading-tight">
+        <h2 id={headingId} className="text-[17px] font-bold leading-tight text-ink">
           {name}
         </h2>
         <p className="font-mono text-[12px] leading-5 text-ink-soft">{signature}</p>
       </div>
       <Specimen tone="paper">{render('paper')}</Specimen>
-      <Specimen tone="dark">{render('dark')}</Specimen>
+      <Specimen tone="glacier">{render('glacier')}</Specimen>
     </section>
   );
 }
@@ -170,7 +177,7 @@ function SearchSpecimen({ tone }: { tone: Tone }) {
       />
       <Note tone={tone}>
         onOpen dipanggil{' '}
-        <span className={tone === 'dark' ? 'text-chartreuse' : 'text-forest'}>{opened}×</span>
+        <span className={tone === 'dark' ? 'text-glacier' : 'font-semibold text-ink'}>{opened}×</span>
       </Note>
     </>
   );
@@ -223,10 +230,7 @@ function FigureSpecimen({ tone }: { tone: Tone }) {
       <CellGrid tone={tone} cols={2} className="@md:grid-cols-4">
         {CHECKS.map((check) => (
           <div key={check} className="flex items-center gap-2.5 px-3.5 py-3 text-[13px] leading-5">
-            <span
-              aria-hidden="true"
-              className={cx('size-[7px] shrink-0', tone === 'dark' ? 'bg-chartreuse' : 'bg-forest')}
-            />
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-[3px] bg-ok" />
             {check}
           </div>
         ))}
@@ -240,7 +244,7 @@ function RevealSpecimen({ tone }: { tone: Tone }) {
   return (
     <>
       <CellGrid tone={tone} cols={3}>
-        {(['cobalt', 'coral', 'chartreuse'] as const).map((color, i) => (
+        {(['ink', 'glacier', 'racing'] as const).map((color, i) => (
           <div key={color} className="px-4 py-5">
             <Reveal delay={i * 90}>
               <div className="flex flex-col gap-3">
@@ -260,12 +264,13 @@ export function PrimitivesShowcase() {
   return (
     <main className="mx-auto max-w-[1440px] px-4 pt-10 pb-24 sm:px-10 lg:pt-16">
       <header className="flex max-w-[760px] flex-col gap-5 pb-10 lg:pb-14">
-        <h1 className="display text-[44px] leading-[0.92] sm:text-[60px] lg:text-[76px]">
-          Primitif <span className="bg-chartreuse px-[0.06em] box-decoration-clone">Plastix.</span>
+        <h1 className="display text-[44px] leading-[0.94] text-ink sm:text-[60px] lg:text-[72px]">
+          Primitif <span className="text-racing">Plastix.</span>
         </h1>
         <p className="max-w-[60ch] text-[16px] leading-[1.6] text-ink-soft">
-          Kosakata kontrol dan motion untuk beranda, panggung pelat, library, dan workspace upload. Setiap
-          primitif tampil di atas paper dan di atas panel forest. Halaman ini hanya ada di development.
+          Kosakata kontrol squircle 60-30-10 untuk beranda, panggung pelat, library, dan workspace upload.
+          Setiap primitif tampil di atas paper Polar White dan panel Glacier Blue. Halaman ini hanya ada di
+          development.
         </p>
       </header>
 
@@ -275,7 +280,7 @@ export function PrimitivesShowcase() {
       >
         <span className="py-3 text-ink-soft">Primitif</span>
         <span className="px-8 py-3 text-ink-soft">Di atas paper</span>
-        <span className="bg-forest px-8 py-3 text-chartreuse">Di atas forest</span>
+        <span className="bg-glacier px-8 py-3 text-glacier-ink">Di atas glacier</span>
       </div>
 
       <Row
@@ -320,7 +325,7 @@ export function PrimitivesShowcase() {
             </div>
             <div className="flex items-end gap-3">
               {[18, 22, 30, 44, 64].map((size) => (
-                <Tile key={size} color="chartreuse" size={size} />
+                <Tile key={size} color="racing" size={size} />
               ))}
             </div>
           </>

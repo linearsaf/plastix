@@ -30,8 +30,8 @@ export const MAX_SLOTS = 4;
 const BLACK = '#1f1f21';
 
 /**
- * The first colour of each material is its default for a one-colour model. PLA starts with the
- * green the stage has always drawn (the forest/chartreuse mix of the original look).
+ * The first colour of each material is its default for a one-colour model. PLA starts with green
+ * as the sample filament colour (data in `DEMO_FILAMENTS`, not a UI token).
  */
 export const DEMO_FILAMENTS: Record<DemoMaterial, readonly DemoFilament[]> = {
   pla: [

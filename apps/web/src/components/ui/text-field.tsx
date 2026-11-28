@@ -14,25 +14,26 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
 }
 
 /**
- * Labelled input on paper: raised, 1px hairline frame, square corners, 48px tall, 16px text so iOS
+ * Labelled input on paper: raised, 1px hairline frame, squircle corners, 48px tall, 16px text so iOS
  * never zooms. Invalid style only after the user interacted (`:user-invalid`), never on load.
  */
 export function TextField({ id, label, hint, trailing, className, ...input }: TextFieldProps) {
   const hintId = hint ? `${id}-hint` : undefined;
   return (
     <div className={cx('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-[14px] font-medium text-forest">
+      <label htmlFor={id} className="text-[14px] font-medium text-ink">
         {label}
       </label>
       <div className="relative">
         <input
           id={id}
+          data-squircle={12}
           aria-describedby={hintId}
           {...input}
           className={cx(
-            'h-12 w-full border border-line bg-raised px-3 text-base text-forest placeholder:text-ink-soft',
-            'transition-[border-color] duration-(--duration-fast) ease-out hover:border-line-strong',
-            'user-invalid:border-coral',
+            'sq-control h-12 w-full border border-line bg-raised px-3 text-base text-ink placeholder:text-ink-soft',
+            'transition-[border-color] duration-(--duration-fast) ease-out hover:border-glacier-deep',
+            'user-invalid:border-fail',
             focusRing.paper,
             trailing ? 'pr-12' : undefined,
           )}

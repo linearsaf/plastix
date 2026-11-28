@@ -37,7 +37,7 @@ export function VerifyPanel({
   if (state === 'done') {
     return (
       <div className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold text-forest">{t('doneTitle')}</h2>
+        <h2 className="text-xl font-semibold text-ink">{t('doneTitle')}</h2>
         <p className="text-ink-soft">{t('doneBody')}</p>
         <a href={next} className={buttonClassName('primary', { size: 'lg', className: 'w-full' })}>
           {t('continue')}
@@ -50,7 +50,7 @@ export function VerifyPanel({
     <div className="flex flex-col gap-5">
       {state === 'expired' ? (
         <div className="flex flex-col gap-2">
-          <h2 className="text-xl font-semibold text-forest">{t('expiredTitle')}</h2>
+          <h2 className="text-xl font-semibold text-ink">{t('expiredTitle')}</h2>
           <p className="text-ink-soft">{t('expiredBody')}</p>
         </div>
       ) : (

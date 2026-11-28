@@ -16,19 +16,29 @@ export interface FigureProps {
 }
 
 const ink: Record<Tone, { label: string; value: string; unit: string }> = {
-  paper: { label: 'text-ink-soft', value: 'text-forest', unit: 'text-ink-soft' },
-  dark: { label: 'text-on-dark-soft', value: 'text-paper', unit: 'text-on-dark-soft' },
+  paper: { label: 'text-ink-soft', value: 'text-ink', unit: 'text-ink-soft' },
+  glacier: { label: 'text-glacier-ink font-medium', value: 'text-ink', unit: 'text-glacier-ink' },
+  dark: { label: 'text-paper/70', value: 'text-paper', unit: 'text-paper/70' },
 };
 
 const emphasized: Record<Tone, { cell: string; label: string; value: string; unit: string }> = {
-  // Chartreuse never as text on paper: the highlight goes behind forest ink instead.
-  paper: { cell: 'bg-chartreuse/25', label: 'text-ink-soft', value: 'text-forest', unit: 'text-ink-soft' },
-  // The tint lifts the ground, so the caption steps up from on-dark-soft to stay above 4.5:1.
+  paper: {
+    cell: 'bg-glacier/25',
+    label: 'text-ink-soft font-semibold',
+    value: 'text-ink',
+    unit: 'text-ink-soft',
+  },
+  glacier: {
+    cell: 'bg-raised/55',
+    label: 'text-glacier-ink font-semibold',
+    value: 'font-semibold text-ink',
+    unit: 'text-glacier-ink',
+  },
   dark: {
-    cell: 'bg-chartreuse/10',
-    label: 'text-paper/75',
-    value: 'text-chartreuse',
-    unit: 'text-chartreuse/75',
+    cell: 'bg-glacier/15',
+    label: 'text-paper/80 font-semibold',
+    value: 'font-semibold text-glacier',
+    unit: 'text-glacier/80',
   },
 };
 
@@ -38,21 +48,21 @@ export function Figure({ label, value, unit, emphasis = false, tone = 'paper', c
   return (
     <div
       className={cx(
-        'flex min-w-0 flex-col justify-start gap-2 px-[18px] py-3.5',
+        'flex min-w-0 flex-col justify-start gap-1.5 px-5 py-4',
         emphasis && emphasized[tone].cell,
         className,
       )}
     >
-      <span className={cx('text-[12px] font-medium leading-4', look.label)}>{label}</span>
+      <span className={cx('text-[11.5px] leading-4', look.label)}>{label}</span>
       <span
         className={cx(
-          'font-mono leading-none whitespace-nowrap',
-          emphasis ? 'text-[26px] tracking-[-0.02em]' : 'text-[20px]',
+          'font-mono leading-none whitespace-nowrap tabular',
+          emphasis ? 'text-[24px] tracking-[-0.02em]' : 'text-[20px]',
           look.value,
         )}
       >
         {value}
-        {unit !== undefined && <span className={cx('ml-[0.35em]', look.unit)}>{unit}</span>}
+        {unit !== undefined && <span className={cx('ml-[0.3em] text-[14px]', look.unit)}>{unit}</span>}
       </span>
     </div>
   );

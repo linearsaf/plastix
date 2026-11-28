@@ -362,7 +362,12 @@ describe('UploadWorkspace', () => {
     act(() => lastStream()?.handlers.onDone(result()));
     api.readQuote.mockResolvedValue({ state: 'done', result: result({ priceIdr: 41_000 }) });
 
-    await user.click(screen.getByRole('radio', { name: 'Merah' }));
+    expect(screen.queryByRole('button', { name: 'Ubah di pelat' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Warna: Hijau' }));
+    const colorDialog = screen.getByRole('dialog', { name: 'Warna' });
+    await user.click(within(colorDialog).getByRole('radio', { name: 'Merah' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
     await waitFor(() =>
       expect(api.readQuote).toHaveBeenLastCalledWith(
         JOB_A,
@@ -371,7 +376,11 @@ describe('UploadWorkspace', () => {
       ),
     );
     expect(await findInResults('Rp 41.000')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Warna: Merah' }));
     expect(screen.getByText('Harga mengikuti warna yang kamu pilih.')).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Tambah jumlah' }));
     await waitFor(() =>
@@ -383,6 +392,87 @@ describe('UploadWorkspace', () => {
     );
     // Colour and quantity travel in the URL next to the job, for a reload.
     await waitFor(() => expect(window.location.search).toBe(`?q=${JOB_A}&o=f-merah:2`));
+    expect(api.requestQuote).toHaveBeenCalledTimes(1);
+  });
+
+  it('switches material from the separate Material dock modal and slices again', async () => {
+    const user = userEvent.setup();
+    await startQuote(user);
+    act(() => lastStream()?.handlers.onDone(result()));
+
+    await user.click(screen.getByRole('button', { name: 'Material: PLA' }));
+    const materialDialog = screen.getByRole('dialog', { name: 'Material' });
+    expect(within(materialDialog).queryByRole('radio', { name: 'Hijau' })).toBeNull();
+    api.requestQuote.mockResolvedValueOnce(JOB_B);
+    await user.click(within(materialDialog).getByRole('radio', { name: 'PETG' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await waitFor(() => expect(api.requestQuote).toHaveBeenCalledTimes(2));
+    expect(api.requestQuote.mock.calls[1]?.[0]).toMatchObject({ materialCode: 'PETG' });
+  });
+
+  it('shows multi-colour slot swatches on the stage for painted models and updates preview/price per slot', async () => {
+    const user = userEvent.setup();
+    const g1 = { dispose: vi.fn(), uuid: 'g1', getAttribute: () => ({ count: 300 }) };
+    const g2 = { dispose: vi.fn(), uuid: 'g2', getAttribute: () => ({ count: 60 }) };
+    pipeline.previewModel.mockImplementationOnce((name: string, _g: unknown, _r: unknown, scale: number) => ({
+      name,
+      geometry: g1,
+      sizeMm: [20 * scale, 20 * scale, 20 * scale],
+      volumeMm3: 0,
+      parts: [
+        { geometry: g1, slot: 0 },
+        { geometry: g2, slot: 1 },
+      ],
+      slotCount: 2,
+      slotColors: ['#3a894b', '#c62f2a'],
+      paintSimplified: false,
+    }));
+    pipeline.sourcesFrom.mockResolvedValueOnce([
+      {
+        name: 'naga.3mf',
+        source: {
+          ...source('naga.3mf').source,
+          painted: true,
+        },
+      },
+    ]);
+
+    renderWorkspace();
+    await tickRights(user);
+    fireEvent.drop(screen.getByRole('region', { name: 'Area unggah' }), {
+      dataTransfer: { types: ['Files'], files: [new File(['pk'], 'naga.3mf')] },
+    });
+    await waitFor(() => expect(api.streamQuote).toHaveBeenCalled());
+    act(() => lastStream()?.handlers.onDone(result()));
+    api.readQuote.mockClear();
+    api.readQuote.mockResolvedValue({ state: 'done', result: result({ priceIdr: 41_000 }) });
+
+    // Multi-colour note on stage and two slot swatch triggers (slot 1: Hijau, slot 2: Merah).
+    expect(
+      screen.getByText(
+        /File ini memakai beberapa warna; harga & slicing sementara dihitung dengan satu warna utama/,
+      ),
+    ).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Warna slot 2: Merah' }));
+    const slot2Dialog = screen.getByRole('dialog', { name: 'Warna · Slot 2' });
+    await user.click(within(slot2Dialog).getByRole('radio', { name: 'Hijau' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Warna slot 2: Hijau' })).toBeTruthy();
+    expect(api.readQuote).not.toHaveBeenCalled();
+
+    // Primary slot (slot 1) re-prices via readQuote without slicing again.
+    await user.click(screen.getByRole('button', { name: 'Warna slot 1: Hijau' }));
+    const slot1Dialog = screen.getByRole('dialog', { name: 'Warna · Slot 1' });
+    await user.click(within(slot1Dialog).getByRole('radio', { name: 'Merah' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() =>
+      expect(api.readQuote).toHaveBeenLastCalledWith(
+        JOB_A,
+        { filamentId: 'f-merah', quantity: 1 },
+        expect.anything(),
+      ),
+    );
     expect(api.requestQuote).toHaveBeenCalledTimes(1);
   });
 
@@ -523,8 +613,10 @@ describe('UploadWorkspace', () => {
 
     await waitFor(() => expect(api.requestQuote).toHaveBeenCalledTimes(1));
     expect(api.requestQuote.mock.calls[0]?.[0]).toMatchObject(request);
-    expect(screen.getByRole('radio', { name: 'PETG' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('radio', { name: /Detail/ })).toHaveAttribute('aria-checked', 'true');
+    await user.click(screen.getByRole('button', { name: 'Material: PETG' }));
+    expect(screen.getByRole('radio', { name: 'PETG' })).toHaveAttribute('aria-checked', 'true');
+    await user.click(screen.getByRole('button', { name: 'Warna: Bening' }));
     expect(screen.getByRole('radio', { name: 'Bening' })).toHaveAttribute('aria-checked', 'true');
   });
 
@@ -549,6 +641,7 @@ describe('UploadWorkspace', () => {
     act(() => lastStream()?.handlers.onDone(result()));
     api.readQuote.mockResolvedValueOnce(null);
 
+    await user.click(screen.getByRole('button', { name: 'Warna: Hijau' }));
     await user.click(screen.getByRole('radio', { name: 'Merah' }));
     await waitFor(() => expect(api.requestQuote).toHaveBeenCalledTimes(2));
     expect(api.requestQuote.mock.calls[1]?.[0]).toEqual(api.requestQuote.mock.calls[0]?.[0]);

@@ -169,17 +169,26 @@ describe('PlateStage', () => {
     expect(within(checks).getByText('Muat di pelat').parentElement?.textContent).toContain('tidak lolos');
   });
 
-  it('puts the filament slot chips on the plate edge, over the SVG fallback', async () => {
+  it('renders the filament colour dock inside the stage and updates the chosen colour', async () => {
     const { stage, onSlotChange } = renderStage();
     const user = userEvent.setup();
 
     const chips = within(stage).getByRole('group', { name: 'Warna filamen PLA' });
-    // Laid on the plate: the row is turned and sheared into the plate's perspective.
-    await waitFor(() => expect((chips.parentElement as HTMLElement).style.transform).toMatch(/^matrix\(/));
     await user.click(within(chips).getByRole('button', { name: 'Slot 1: Hijau' }));
     await user.click(within(stage).getByRole('radio', { name: 'Hitam' }));
 
     expect(onSlotChange).toHaveBeenCalledWith(0, 'pla-hitam');
+  });
+
+  it('defaults to Light Studio mode and toggles cleanly to Cool Dark mode', async () => {
+    const { stage } = renderStage();
+    const user = userEvent.setup();
+
+    expect(stage.className).toContain('stage-light');
+    await user.click(within(stage).getByRole('button', { name: 'Dark' }));
+    expect(stage.className).toContain('stage-dark');
+    await user.click(within(stage).getByRole('button', { name: 'Light' }));
+    expect(stage.className).toContain('stage-light');
   });
 
   it('gives a two-part model two chips for PLA', () => {

@@ -6,39 +6,58 @@
  */
 @theme static {
   --color-*: initial;
-  --color-paper: #e6e6e2;
-  --color-raised: #f1f1ee;
-  --color-forest: #13382c;
-  --color-plum: #3b232e;
-  --color-chartreuse: #c4f000;
-  --color-cobalt: #0055ff;
-  --color-coral: #f26a5a;
-  /* Neutral 3D stage (Saf, 27 Nov): grey so filament colours read true. */
-  --color-stage-center: #757575;
-  --color-stage-edge: #4d4d4d;
-  --color-line: color-mix(in srgb, var(--color-forest) 16%, transparent);
-  --color-line-strong: color-mix(in srgb, var(--color-forest) 40%, transparent);
-  --color-ink-soft: color-mix(in srgb, var(--color-forest) 74%, transparent);
-  --color-on-dark-soft: color-mix(in srgb, var(--color-paper) 62%, transparent);
+  /* 60% Main Canvas */
+  --color-paper: #f1f3f4;
+  --color-raised: #ffffff;
 
-  --radius-tile: 24%;
+  /* 30% Secondary Surface (Glacier Blue) */
+  --color-glacier: #9cc6e0;
+  --color-glacier-top: #a9cfe6;
+  --color-glacier-border: #86b6d4;
+  --color-glacier-deep: #84b5d4;
+  --color-glacier-ink: #243b4b;
 
-  --shadow-pop:
-    0 18px 40px -14px color-mix(in srgb, var(--color-forest) 35%, transparent),
-    0 2px 6px color-mix(in srgb, var(--color-forest) 10%, transparent);
-  /* Lift on dark surfaces (forest/plum): a forest-shadow deepened with black, since forest on forest is invisible. */
-  --shadow-pop-dark:
-    0 16px 32px -12px color-mix(in srgb, color-mix(in srgb, var(--color-forest) 30%, black) 80%, transparent),
-    0 2px 6px color-mix(in srgb, color-mix(in srgb, var(--color-forest) 30%, black) 45%, transparent);
+  /* 10% Accent CTA (Racing Red) */
+  --color-racing: #e4002b;
+  --color-racing-hover: #c40025;
 
-  /* Glossy top edge. An inset-shadow token so it stacks with shadow-* instead of overriding it. */
-  --inset-shadow-gloss: inset 0 1px 0 color-mix(in srgb, white 45%, transparent);
+  /* Neutrals & Semantic */
+  --color-ink: #181c20;
+  --color-ink-soft: #576e7f;
+  --color-ink-muted: #8fa3b0;
+  --color-line: #d6e2ea;
+  --color-line-strong: #bdd0dc;
+  --color-ok: #12805c;
+  --color-ok-ink: #0c593f;
+  --color-ok-dark: #22c58b;
+  --color-fail: #b91c1c;
+  --color-fail-dark: #f87171;
+
+  /* Build Plate Stage Surfaces (Light Studio & Cool Dark) & PEI Sheet */
+  --color-stage-light-center: #ffffff;
+  --color-stage-light-edge: #e7edf0;
+  --color-stage-dark-center: #232c36;
+  --color-stage-dark-edge: #151b22;
+  --color-stage-dark-border: #2a3542;
+  --color-stage-dark-badge: #181f27;
+  --color-plate-top: #232931;
+  --color-plate-wall-left: #191e25;
+  --color-plate-wall-front: #12161b;
+  --color-plate-shadow: #0b0e12;
+
+  /* Shadows */
+  --shadow-card: 0 8px 30px rgba(24, 28, 32, 0.05);
+  --shadow-pop: 0 6px 18px rgba(24, 28, 32, 0.09);
+  --shadow-pop-dark: 0 12px 28px rgba(0, 0, 0, 0.35);
+  --shadow-cta-red: 0 8px 22px rgba(228, 0, 43, 0.28);
+
+  /* Tactile top sheen for primary buttons & tiles */
+  --inset-shadow-gloss: inset 0 1px 0 rgba(255, 255, 255, 0.28);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-fast: 160ms;
+  --duration-fast: 150ms;
   --duration-base: 260ms;
   --duration-slow: 600ms;
-  /* The sweep runs longer: the ease-out front-loads travel, so this keeps the visible pass near 300ms. */
   --duration-sweep: 900ms;
 }
 
@@ -51,28 +70,33 @@
 
 @layer base {
   html {
-    scrollbar-color: var(--color-forest) var(--color-paper);
+    scrollbar-color: var(--color-line-strong) var(--color-paper);
   }
 
   body {
     background-color: var(--color-paper);
-    color: var(--color-forest);
+    color: var(--color-ink);
     font-family: var(--font-sans);
     font-stretch: 100%;
     font-size: 15px;
     line-height: 1.55;
-    caret-color: var(--color-cobalt);
+    caret-color: var(--color-racing);
     -webkit-font-smoothing: antialiased;
   }
 
   ::selection {
-    background-color: var(--color-chartreuse);
-    color: var(--color-forest);
+    background-color: color-mix(in srgb, var(--color-glacier) 45%, transparent);
+    color: var(--color-ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-cobalt);
+    outline: 2px solid var(--color-glacier-deep);
     outline-offset: 2px;
+  }
+
+  dialog::backdrop {
+    background: rgba(24, 28, 32, 0.42);
+    backdrop-filter: blur(4px);
   }
 
   .font-mono {
@@ -95,16 +119,69 @@
   font-family: var(--font-display);
   font-stretch: 120%;
   font-weight: 800;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 /*
- * Gloss: top-lit gradient + 1px highlight edge. The edge rides Tailwind's inset-shadow slot,
- * so `hover:shadow-pop` / `hover:shadow-pop-dark` on the same element add a lift without
- * dropping the highlight.
+ * Apple Continuous Corners (Squircle) concentric hierarchy.
+ * Native CSS corner-shape: squircle (Chrome/Edge 139+) + SquircleProvider fallback (Safari/FF).
  */
+@utility sq-stage {
+  border-radius: 32px;
+  corner-shape: squircle;
+}
+
+@utility sq-panel {
+  border-radius: 28px;
+  corner-shape: squircle;
+}
+
+@utility sq-dialog {
+  border-radius: 26px;
+  corner-shape: squircle;
+}
+
+@utility sq-group {
+  border-radius: 16px;
+  corner-shape: squircle;
+}
+
+@utility sq-cta {
+  border-radius: 16px;
+  corner-shape: squircle;
+}
+
+@utility sq-tile {
+  border-radius: 14px;
+  corner-shape: squircle;
+}
+
+@utility sq-control {
+  border-radius: 12px;
+  corner-shape: squircle;
+}
+
+@utility sq-mark {
+  border-radius: 10px;
+  corner-shape: squircle;
+}
+
+@utility sq-badge {
+  border-radius: 8px;
+  corner-shape: squircle;
+}
+
+@utility sq-swatch {
+  border-radius: 7px;
+  corner-shape: squircle;
+}
+
+/* Tactile top sheen for primary buttons & tiles; stacks with shadow-* via inset-shadow. */
 @utility gloss {
-  background-image: linear-gradient(180deg, color-mix(in srgb, white 38%, transparent) 0%, transparent 58%);
   @apply inset-shadow-gloss;
 }
 
@@ -126,7 +203,7 @@
     background: linear-gradient(
       105deg,
       transparent 0%,
-      color-mix(in srgb, white 45%, transparent) 50%,
+      color-mix(in srgb, white 40%, transparent) 50%,
       transparent 100%
     );
     opacity: 0;
@@ -221,18 +298,30 @@
   }
 }
 
-/*
- * Cobalt surface (configurator panel, Saf 27 Nov). Paper is 4.48:1 on cobalt, so inside this scope
- * "paper" ink and the soft ink both become white (5.61:1); hierarchy comes from size and weight.
- */
-@utility surface-cobalt {
-  background-color: var(--color-cobalt);
-  --color-paper: white;
-  --color-on-dark-soft: white;
+/* Glacier Blue configurator panel (30% secondary surface, high-contrast dark ink). */
+@utility surface-glacier {
+  background: linear-gradient(180deg, var(--color-glacier-top) 0%, var(--color-glacier) 100%);
+  border: 1px solid var(--color-glacier-border);
+  color: var(--color-ink);
 }
 
-/* Neutral grey stage: a radial pool of light; small text on it is white (4.61:1 at the centre). */
-@utility stage-neutral {
-  background-image: radial-gradient(circle, var(--color-stage-center) 0%, var(--color-stage-edge) 100%);
-  --color-paper: white;
+/* Light Studio 3D stage (default) & Cool Dark 3D stage. */
+@utility stage-light {
+  background: radial-gradient(
+    circle at 50% 48%,
+    var(--color-stage-light-center) 0%,
+    var(--color-stage-light-edge) 82%
+  );
+  border: 1px solid var(--color-line);
+  color: var(--color-ink);
+}
+
+@utility stage-dark {
+  background: radial-gradient(
+    circle at 50% 46%,
+    var(--color-stage-dark-center) 0%,
+    var(--color-stage-dark-edge) 86%
+  );
+  border: 1px solid var(--color-stage-dark-border);
+  color: var(--color-paper);
 }
