@@ -4,6 +4,7 @@ import { loadEnv, rajaongkirEnv } from '@plastix/env';
 import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { CartItemView } from './cart.ts';
+import { devSimulatorsAllowed } from './dev-simulators.ts';
 
 const DEFAULT_ORIGIN_TUBAN = '58966';
 const DEFAULT_FALLBACK_DIMS_MM: [number, number, number] = [80, 80, 50];
@@ -79,7 +80,7 @@ function getRajaOngkirRuntime() {
       originId: parsed.RAJAONGKIR_ORIGIN_ID,
     };
   }
-  if (process.env.NODE_ENV === 'production') {
+  if (!devSimulatorsAllowed(process.env)) {
     loadEnv(rajaongkirEnv, process.env);
   }
   return null;

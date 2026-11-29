@@ -6,6 +6,7 @@ import {
   type TransactionStatus,
 } from '@plastix/duitku';
 import { duitkuEnv, loadEnv } from '@plastix/env';
+import { devSimulatorsAllowed } from './dev-simulators.ts';
 
 const DEV_MERCHANT_CODE = 'DS_DEV_PLASTIX';
 const DEV_API_KEY = 'dev-duitku-sandbox-key-32chars!!';
@@ -63,7 +64,7 @@ export function getDuitkuRuntime(env: Record<string, string | undefined> = proce
     };
   }
 
-  if (env.NODE_ENV === 'production') {
+  if (!devSimulatorsAllowed(env)) {
     loadEnv(duitkuEnv, env);
   }
 

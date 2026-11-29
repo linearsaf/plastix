@@ -87,7 +87,7 @@ jobs:
       VALKEY_URL: redis://localhost:6379
       MEILISEARCH_URL: http://localhost:7700
       STORAGE_DRIVER: fs
-      STORAGE_FS_ROOT: ${{ runner.temp }}/storage
+      # STORAGE_FS_ROOT is set in the first step: the runner context is not allowed in job env.
       SLICER_TRANSPORT: socket
       SLICER_SOCKET_PATH: ${{ github.workspace }}/.slicer-ipc/slicer.sock
       SLICER_JOBS_HOST_DIR: ${{ github.workspace }}/.slicer-jobs
@@ -95,6 +95,9 @@ jobs:
       SMTP_PORT: '1025'
       SMTP_SECURE: 'false'
       MAIL_FROM: Plastix <halo@plastix.id>
+      # The production build refuses the Duitku/RajaOngkir simulators unless this is set and
+      # APP_URL is a loopback host (apps/web/src/lib/server/dev-simulators.ts).
+      ALLOW_DEV_SIMULATORS: '1'
     steps:
       - uses: actions/checkout@v7
       - name: generate secrets for this run
@@ -107,6 +110,7 @@ jobs:
             echo "BETTER_AUTH_SECRET=$auth"
             echo "STORAGE_HMAC_SECRET=$hmac"
             echo "MEILISEARCH_MASTER_KEY=$meili"
+            echo "STORAGE_FS_ROOT=$RUNNER_TEMP/storage"
           } >> "$GITHUB_ENV"
       - name: start postgres, valkey, mailpit and meilisearch
         run: |
