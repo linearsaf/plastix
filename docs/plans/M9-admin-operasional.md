@@ -105,7 +105,7 @@
     - File yang sudah dihapus pelanggan → item tidak bisa dipesan lagi (pesan jelas).
     - Test integrasi + komponen.
 
-12. **[ ] Task 12 — Verifikasi menyeluruh & QA visual**
+12. **[x] Task 12 — Verifikasi menyeluruh & QA visual**
     - `pnpm check`, `pnpm --filter @plastix/web build`, `pnpm e2e` (3 E2E lama tetap hijau), QA visual 390 px & 1440 px semua halaman admin + `/akun`, critique `impeccable`, `code-review` seluruh branch, perbarui `CLAUDE.md`/README roadmap & backlog, buka PR (merge hanya oleh Saf).
 
 ## Ditunda ke M10 (masuk `backlog.md`)
