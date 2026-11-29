@@ -6,6 +6,7 @@ import { createStorage } from '@plastix/storage';
 import { Queue, Worker } from 'bullmq';
 import { and, eq } from 'drizzle-orm';
 import { loadWorkerEnv, type WorkerEnv } from './env.ts';
+import { purgeExpiredUploads } from './maintenance/retention.ts';
 import { expireUnpaidOrders } from './orders/expire-orders.ts';
 import { processSlice, type SliceOutcome } from './slice/processor.ts';
 import { createJobsDirFromEnv, createSlicerTransport } from './slicer/create-transport.ts';
@@ -14,11 +15,13 @@ import { createJobsDirFromEnv, createSlicerTransport } from './slicer/create-tra
 export function startWorker(env: WorkerEnv) {
   const { db, close: closeDb } = createDb(env.database.DATABASE_URL, { max: 4 });
   const meili = env.meilisearch ? createMeiliClient(env.meilisearch) : null;
+  const storage = createStorage(env.storage, { appUrl: env.app.APP_URL });
+  const jobsDir = createJobsDirFromEnv(env.slicer);
   const deps = {
     db,
-    storage: createStorage(env.storage, { appUrl: env.app.APP_URL }),
+    storage,
     transport: createSlicerTransport(env.slicer),
-    jobsDir: createJobsDirFromEnv(env.slicer),
+    jobsDir,
     onSliceComplete: async ({
       modelFileId,
       source,
@@ -58,21 +61,34 @@ export function startWorker(env: WorkerEnv) {
   const maintenanceQueue = new Queue(QUEUE_MAINTENANCE, {
     connection: connectionFromUrl(env.valkey.VALKEY_URL),
   });
-  void maintenanceQueue
-    .upsertJobScheduler(
-      'expire-unpaid-orders',
-      { pattern: '*/5 * * * *', tz: 'Asia/Jakarta' },
-      { name: 'expire-unpaid-orders', data: {} },
-    )
-    .catch((err) => {
-      console.warn('[worker] maintenance scheduler failed:', err instanceof Error ? err.message : err);
-    });
+  const schedules = [
+    // Unpaid orders lapse 24 h after checkout.
+    { id: 'expire-unpaid-orders', pattern: '*/5 * * * *' },
+    // PRD §10: daily retention at 03:00 Jakarta, when nobody is uploading.
+    { id: 'retention-uploads', pattern: '0 3 * * *' },
+  ];
+  for (const { id, pattern } of schedules) {
+    void maintenanceQueue
+      .upsertJobScheduler(id, { pattern, tz: 'Asia/Jakarta' }, { name: id, data: {} })
+      .catch((err) => {
+        console.warn(`[worker] scheduler ${id} failed:`, err instanceof Error ? err.message : err);
+      });
+  }
 
   const maintenanceWorker = new Worker(
     QUEUE_MAINTENANCE,
     async (job) => {
       if (job.name === 'expire-unpaid-orders') {
         return expireUnpaidOrders(db, { appUrl: env.app.APP_URL, mailer });
+      }
+      if (job.name === 'retention-uploads') {
+        const uploads = await purgeExpiredUploads(db, storage);
+        // Scratch dirs left by crashed slices; a live slice never runs for 24 h (timeout 300 s).
+        const scratchDirs = await jobsDir.pruneStale(24 * 3600 * 1000);
+        console.log(
+          `[worker] retention: ${uploads.files} uploads, ${uploads.objects} objects, ${scratchDirs.length} scratch dirs`,
+        );
+        return { ...uploads, scratchDirs: scratchDirs.length };
       }
       return null;
     },

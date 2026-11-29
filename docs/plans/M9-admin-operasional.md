@@ -90,7 +90,7 @@
    - Laporan: penjualan (omzet lunas, jumlah pesanan, AOV, refund, per jenis item & material, per hari), operasional (lead time Dibayar → Dikirim, tingkat gagal cetak, job selesai), kalibrasi (`calibrationReport` + gerbang PRD yang **gagal** tanpa data nyata + tombol "Terapkan ke printer"), pencarian nihil, funnel 6 tahap. Rentang tanggal tersinkron URL. Grafik mengikuti skill `dataviz` dengan token `DESIGN.md`.
    - Ringkasan `/admin`: pesanan aktif per status, antrean slicing (`getJobCounts`), status printer, stok kritis, review menunggu.
 
-9. **[ ] Task 9 — Job retensi upload 30 hari (`apps/worker`)**
+9. **[x] Task 9 — Job retensi upload 30 hari (`apps/worker`)**
    - `maintenance/retention.ts`: pilih `model_files` `source_type = UPLOAD`, `expires_at < now`, `deleted_at IS NULL`, tidak dirujuk `order_items` dari pesanan yang belum batal. Hapus objek storage (model, preview, output slice + part), hapus `slice_results` dan `cart_items` terkait, set `deleted_at`, catat ringkasan. Bersihkan direktori scratch yatim di jobs dir yang lebih tua dari 24 jam.
    - Scheduler `retention-uploads` pukul `0 3 * * *` `Asia/Jakarta`. Batch per 200 baris, aman diulang (idempoten).
    - Test integrasi Testcontainers + storage `fs` sementara.
