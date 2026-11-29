@@ -36,10 +36,15 @@ export async function createProductionJobsForOrder(
   orderId: string,
   dueAt: Date,
 ): Promise<number> {
+  // Maintenance pauses printing, not queueing: a paid order still needs its jobs, or it would sit
+  // in "Dibayar" forever. Prefer an active printer, then one in maintenance, then any.
   const [printer] = await tx
     .select({ id: printers.id })
     .from(printers)
-    .where(eq(printers.status, 'ACTIVE'))
+    .orderBy(
+      sql`case ${printers.status} when 'ACTIVE' then 0 when 'MAINTENANCE' then 1 else 2 end`,
+      printers.createdAt,
+    )
     .limit(1);
   const items = await tx
     .select({ item: orderItems, slotWeights: sliceResults.slotWeightsJson })

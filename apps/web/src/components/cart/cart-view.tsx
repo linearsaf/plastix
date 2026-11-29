@@ -119,6 +119,7 @@ export function CartView({ initialCart }: CartViewProps) {
   const hasReviewHold = cart?.checkoutBlockedReasons.includes('needs_review') ?? false;
   const hasExpiredHold = cart?.checkoutBlockedReasons.includes('quote_expired') ?? false;
   const hasRejectedHold = cart?.checkoutBlockedReasons.includes('rejected') ?? false;
+  const hasColourHold = cart?.checkoutBlockedReasons.includes('colour_unavailable') ?? false;
 
   return (
     <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-8 sm:px-10">
@@ -184,6 +185,11 @@ export function CartView({ initialCart }: CartViewProps) {
                       {item.needsReview && (
                         <span className="sq-badge border border-fail/30 bg-fail/10 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-fail">
                           {t('needsReviewBadge')}
+                        </span>
+                      )}
+                      {item.colourUnavailable && (
+                        <span className="sq-badge border border-fail/30 bg-fail/10 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-fail">
+                          {t('colourUnavailableBadge')}
                         </span>
                       )}
                       {item.rejected && (
@@ -331,7 +337,7 @@ export function CartView({ initialCart }: CartViewProps) {
               <p className="text-[12.5px] leading-relaxed text-ink-soft">{t('provisionalNote')}</p>
             )}
 
-            {(hasReviewHold || hasExpiredHold || hasRejectedHold) && (
+            {(hasReviewHold || hasExpiredHold || hasRejectedHold || hasColourHold) && (
               <div
                 role="alert"
                 className="flex items-start gap-2 border border-fail/30 bg-fail/10 px-3 py-2.5 text-[12.5px] leading-relaxed text-fail"
@@ -341,6 +347,7 @@ export function CartView({ initialCart }: CartViewProps) {
                   {hasReviewHold && <p>{t('blockedNeedsReview')}</p>}
                   {hasExpiredHold && <p>{t('blockedQuoteExpired')}</p>}
                   {hasRejectedHold && <p>{t('blockedRejected')}</p>}
+                  {hasColourHold && <p>{t('blockedColourUnavailable')}</p>}
                 </div>
               </div>
             )}

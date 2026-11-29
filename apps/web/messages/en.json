@@ -704,7 +704,9 @@
     "blockedRejected": "A file was rejected after review; remove it from the cart to check out.",
     "requote": "Recalculate",
     "requoteRunning": "Recalculating with the latest profile…",
-    "requoteFailed": "Could not recalculate. Try again or upload the file again."
+    "requoteFailed": "Could not recalculate. Try again or upload the file again.",
+    "colourUnavailableBadge": "Colour sold out",
+    "blockedColourUnavailable": "A colour just sold out; remove that item and pick another colour before checkout."
   },
   "adminCatalog": {
     "title": "Library Catalog",

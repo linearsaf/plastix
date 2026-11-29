@@ -704,7 +704,9 @@
     "blockedRejected": "Ada file yang ditolak setelah ditinjau; hapus dari keranjang untuk lanjut checkout.",
     "requote": "Hitung ulang",
     "requoteRunning": "Menghitung ulang dengan profil terbaru…",
-    "requoteFailed": "Gagal menghitung ulang. Coba lagi atau unggah ulang file."
+    "requoteFailed": "Gagal menghitung ulang. Coba lagi atau unggah ulang file.",
+    "colourUnavailableBadge": "Warna habis",
+    "blockedColourUnavailable": "Ada warna yang baru saja habis; hapus item itu lalu pilih warna lain sebelum checkout."
   },
   "adminCatalog": {
     "title": "Katalog Library",

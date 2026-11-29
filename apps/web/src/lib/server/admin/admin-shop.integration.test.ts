@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { auditLogs, filaments, materials, printerNozzles, shopSettings } from '@plastix/db';
+import { auditLogs, cartItems, carts, filaments, materials, printerNozzles, shopSettings } from '@plastix/db';
 import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { getCartSnapshot } from '../cart.ts';
 import { listCatalog } from '../catalog.ts';
 import { latestPricingConfig, pickFilament } from '../price.ts';
 import {
@@ -18,7 +19,7 @@ import {
   updatePrinter,
   updateShopSettings,
 } from './admin-shop.ts';
-import { adminFixtures, OWNER, STAFF } from './test-fixtures.ts';
+import { adminFixtures, CUSTOMER, OWNER, STAFF } from './test-fixtures.ts';
 
 describe.skipIf(!dockerAvailable)('printers, materials, pricing and settings (M9 Task 7)', () => {
   let ctx: Awaited<ReturnType<typeof startMigratedDb>>;
@@ -128,6 +129,44 @@ describe.skipIf(!dockerAvailable)('printers, materials, pricing and settings (M9
     const [pla] = await ctx.db.select().from(materials).where(eq(materials.code, 'PLA'));
     expect(await pickFilament(ctx.db, pla?.id ?? '', fx.merahId)).toBeUndefined();
     expect(await pickFilament(ctx.db, pla?.id ?? '', fx.hijauId)).toEqual({ id: fx.hijauId });
+  });
+
+  it('holds checkout when a colour already in the cart sells out meanwhile', async () => {
+    await ctx.db
+      .update(filaments)
+      .set({ stockGrams: 1000, reservedGrams: 0 })
+      .where(eq(filaments.id, fx.merahId));
+    const { model, slice } = await fx.createUnpaidOrder();
+    await ctx.db.insert(carts).values({ userId: CUSTOMER }).onConflictDoNothing({ target: carts.userId });
+    const [cart] = await ctx.db.select().from(carts).where(eq(carts.userId, CUSTOMER));
+    if (!cart) throw new Error('cart');
+    await ctx.db.delete(cartItems).where(eq(cartItems.cartId, cart.id));
+    const [line] = await ctx.db
+      .insert(cartItems)
+      .values({
+        cartId: cart.id,
+        itemType: 'UPLOAD_PRINT',
+        modelFileId: model.id,
+        sliceResultId: slice.id,
+        filamentId: fx.hijauId,
+        slotFilamentIds: [fx.hijauId, fx.merahId],
+        presetId: slice.presetId,
+        quoteExpiresAt: new Date(Date.now() + 86_400_000),
+      })
+      .returning();
+    const before = await getCartSnapshot(ctx.db, CUSTOMER);
+    expect(before.items.find((i) => i.id === line?.id)?.colourUnavailable).toBe(false);
+    expect(before.checkoutBlockedReasons).not.toContain('colour_unavailable');
+
+    // Another customer's paid order takes the rest of Merah.
+    await ctx.db
+      .update(filaments)
+      .set({ stockGrams: 100, reservedGrams: 100 })
+      .where(eq(filaments.id, fx.merahId));
+    const after = await getCartSnapshot(ctx.db, CUSTOMER);
+    expect(after.items.find((i) => i.id === line?.id)?.colourUnavailable).toBe(true);
+    expect(after.checkoutBlockedReasons).toContain('colour_unavailable');
+    await ctx.db.delete(cartItems).where(eq(cartItems.cartId, cart.id));
   });
 
   it('saves pricing as a new version and keeps the history', async () => {

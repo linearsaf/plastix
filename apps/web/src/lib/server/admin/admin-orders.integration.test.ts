@@ -5,6 +5,7 @@ import {
   orderItems,
   orders,
   payments,
+  printers,
   productionJobs,
   refunds,
   shipments,
@@ -41,6 +42,23 @@ describe.skipIf(!dockerAvailable)('admin orders & paid webhook (M9 Task 3)', () 
   const createUnpaidOrder = () => fx.createUnpaidOrder();
   const createPaidOrder = () => fx.createPaidOrder();
   const webhook = (orderNumber: string) => fx.webhook(orderNumber);
+
+  it('still queues a paid order while the printer is in maintenance', async () => {
+    await ctx.db.update(printers).set({ status: 'MAINTENANCE' });
+    try {
+      const { order } = await createPaidOrder();
+      const [row] = await ctx.db.select().from(orders).where(eq(orders.id, order.id));
+      expect(row?.status).toBe('queued');
+      const jobs = await ctx.db
+        .select()
+        .from(productionJobs)
+        .innerJoin(orderItems, eq(orderItems.id, productionJobs.orderItemId))
+        .where(eq(orderItems.orderId, order.id));
+      expect(jobs).toHaveLength(2);
+    } finally {
+      await ctx.db.update(printers).set({ status: 'ACTIVE' });
+    }
+  });
 
   it('moves a paid order to the queue, reserves stock per AMS slot and keeps the upload file', async () => {
     const hijauBefore = await reserved(hijauId);

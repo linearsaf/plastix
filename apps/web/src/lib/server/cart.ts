@@ -1,4 +1,4 @@
-import { computeLinePrice } from '@plastix/core';
+import { computeLinePrice, isFilamentAvailable } from '@plastix/core';
 import {
   assessments,
   cartItems,
@@ -25,7 +25,12 @@ export const CUSTOMER_NOZZLE_MM = 0.4;
 export class CartInputError extends Error {}
 export class CartNotFoundError extends Error {}
 
-export type CheckoutBlockReason = 'empty' | 'needs_review' | 'quote_expired' | 'rejected';
+export type CheckoutBlockReason =
+  | 'empty'
+  | 'needs_review'
+  | 'quote_expired'
+  | 'rejected'
+  | 'colour_unavailable';
 
 export interface CartItemView {
   id: string;
@@ -58,6 +63,11 @@ export interface CartItemView {
   rejectionReason: string | null;
   /** Priced by a reviewer instead of the formula; locked as such at checkout. */
   priceOverridden: boolean;
+  /**
+   * A colour of this line sold out (stock minus paid reservations) after it was added (M9-Q3):
+   * checkout waits until the customer picks another colour or removes the line.
+   */
+  colourUnavailable: boolean;
 }
 
 export interface CartSnapshot {
@@ -293,6 +303,12 @@ export async function getCartSnapshot(db: Database, userId: string): Promise<Car
       rejected,
       rejectionReason: rejected ? (r.assessmentRejectionReason ?? null) : null,
       priceOverridden: isReviewItem && overridePrice !== null,
+      colourUnavailable:
+        !rejected &&
+        [...new Set([...(r.filamentId ? [r.filamentId] : []), ...r.slotFilamentIds])].some((id) => {
+          const f = filamentById.get(id);
+          return !f || !isFilamentAvailable(f);
+        }),
     });
   }
 
@@ -303,6 +319,7 @@ export async function getCartSnapshot(db: Database, userId: string): Promise<Car
     if (items.some((i) => i.needsReview)) checkoutBlockedReasons.push('needs_review');
     if (items.some((i) => i.quoteExpired)) checkoutBlockedReasons.push('quote_expired');
     if (items.some((i) => i.rejected)) checkoutBlockedReasons.push('rejected');
+    if (items.some((i) => i.colourUnavailable)) checkoutBlockedReasons.push('colour_unavailable');
   }
 
   return {

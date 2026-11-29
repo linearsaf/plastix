@@ -42,6 +42,7 @@ const sampleCart: CartSnapshot = {
       rejected: false,
       rejectionReason: null,
       priceOverridden: false,
+      colourUnavailable: false,
       unitPriceIdr: 25_000,
       linePriceIdr: 25_000,
       provisional: true,

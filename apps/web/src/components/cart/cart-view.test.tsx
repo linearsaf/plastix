@@ -37,6 +37,7 @@ const POPULATED: CartSnapshot = {
       rejected: false,
       rejectionReason: null,
       priceOverridden: false,
+      colourUnavailable: false,
     },
   ],
   itemCount: 1,
