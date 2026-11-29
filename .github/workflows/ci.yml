@@ -7,7 +7,7 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -20,13 +20,17 @@ jobs:
       # Testcontainers suites fail instead of skipping when Docker is missing.
       REQUIRE_DOCKER: '1'
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: workflow guard
+        run: node scripts/check-workflows.mjs
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
@@ -36,9 +40,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/build-push-action@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: services/slicer-sandbox
           tags: plastix-slicer-sandbox
@@ -50,8 +56,8 @@ jobs:
           docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL
           --security-opt no-new-privileges --pids-limit 256 --memory 3g
           plastix-slicer-sandbox pytest -q
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -99,7 +105,9 @@ jobs:
       # APP_URL is a loopback host (packages/env/src/dev-simulators.ts).
       ALLOW_DEV_SIMULATORS: '1'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: generate secrets for this run
         run: |
           pg=$(openssl rand -hex 32); auth=$(openssl rand -hex 32); hmac=$(openssl rand -hex 32); meili=$(openssl rand -hex 24)
@@ -121,8 +129,8 @@ jobs:
           docker run -d --name meilisearch -e MEILI_MASTER_KEY="$MEILISEARCH_MASTER_KEY" \
             -p 127.0.0.1:7700:7700 getmeili/meilisearch:v1.58
       # Same image and cache scope as the sandbox job; this job only reads the cache.
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/build-push-action@v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: services/slicer-sandbox
           tags: plastix-slicer-sandbox
@@ -134,8 +142,8 @@ jobs:
           docker run -d --name slicer --network none --read-only --tmpfs /tmp --cap-drop ALL             --security-opt no-new-privileges --pids-limit 256 --memory 3g -e SLICER_IPC_SOCKET_MODE=666             -v "$PWD/.slicer-jobs:/var/slicer-jobs" -v "$PWD/.slicer-ipc:/run/slicer-ipc" plastix-slicer-sandbox
           for i in $(seq 30); do [ -S .slicer-ipc/slicer.sock ] && break; sleep 1; done
           [ -S .slicer-ipc/slicer.sock ]
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -167,7 +175,7 @@ jobs:
         run: |
           cat "$RUNNER_TEMP/worker.log" || true
           docker logs slicer 2>&1 | tail -100 || true
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
           name: playwright-report
