@@ -239,6 +239,15 @@ export const productionJobs = pgTable(
     actualWeightG: doublePrecision('actual_weight_g'),
     actualTimeSeconds: integer('actual_time_seconds'),
     failureReason: text('failure_reason'),
+    /** Saf re-sliced in Bambu Studio on the PC and typed its estimate (M9-Q2). */
+    reslicedOnPc: boolean('resliced_on_pc').default(false).notNull(),
+    pcEstWeightG: doublePrecision('pc_est_weight_g'),
+    pcEstTimeSeconds: integer('pc_est_time_seconds'),
+    /** Filament id → grams this job holds back; released when the job ends (M9-Q3). */
+    reservedGramsJson: jsonb('reserved_grams_json').$type<Record<string, number>>().default({}).notNull(),
+    /** Grams lost on a failed attempt, deducted from stock with the actual weight. */
+    wastedWeightG: doublePrecision('wasted_weight_g'),
+    notes: text('notes'),
     operatorId: text('operator_id').references(() => user.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
@@ -282,7 +291,12 @@ export const refunds = pgTable('refunds', {
     .notNull()
     .references(() => orders.id, { onDelete: 'cascade' }),
   amountIdr: integer('amount_idr').notNull(),
+  /** Shown to the customer in the refund email. */
+  reason: text('reason').default('').notNull(),
+  /** Internal note for staff. */
   note: text('note').notNull(),
+  /** Bank transfer reference, when the bank gives one. */
+  transferReference: text('transfer_reference'),
   proofStorageKey: text('proof_storage_key'),
   refundedAt: timestamp('refunded_at').defaultNow().notNull(),
   createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
@@ -293,9 +307,11 @@ export const funnelEventEnum = pgEnum('funnel_event', [
   'cart_added',
   'checkout_started',
   'order_paid',
+  'visit',
+  'upload_created',
 ]);
 
-/** First-party funnel (Q26): quote → paid, no third-party tracker. */
+/** First-party funnel (Q26, M9-Q7): visit → paid, no third-party tracker. */
 export const funnelEvents = pgTable(
   'funnel_events',
   {

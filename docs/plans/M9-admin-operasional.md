@@ -47,13 +47,13 @@
    - `reports/funnel.ts`: agregasi tahap → jumlah sesi unik + konversi antar tahap.
    - Unit test dulu untuk semua aturan di atas.
 
-2. **[ ] Task 2 — Skema & migrasi `0004_admin_operations` (`packages/db`)**
+2. **[x] Task 2 — Skema & migrasi `0004_admin_operations` (`packages/db`)**
    - `funnel_event` += `visit`, `upload_created`.
    - `production_jobs` += `resliced_on_pc`, `pc_est_weight_g`, `pc_est_time_seconds`, `reserved_grams_json` (reservasi per filamen yang dilepas saat job selesai/gagal), `wasted_weight_g`, `notes`.
    - `assessments` += `override_weight_g`, `override_time_seconds`, `override_expires_at`, `rejection_reason`.
    - `refunds` += `reason` (alasan; `note` tetap catatan internal), `transfer_reference`.
-   - `user` += `anonymized_at` (additionalField Better Auth); tabel baru `account_deletion_requests` (`user_id`, `token_hash`, `expires_at`, `used_at`).
-   - Test integrasi Testcontainers: migrasi naik dari 0003, seed tetap idempoten.
+   - `user` += `anonymized_at` (kolom DB biasa; Better Auth tidak perlu membacanya, karena sesi dan akun login dihapus saat anonimisasi); tabel baru `account_deletion_requests` (`user_id`, `token_hash` unik, `expires_at`, `used_at`).
+   - Test integrasi Testcontainers: semua kolom baru nullable atau ber-default (aman untuk baris lama), enum funnel 6 nilai, token hanya disimpan sebagai hash; seed tetap idempoten.
 
 3. **[ ] Task 3 — Layanan admin pesanan, refund & webhook lunas (`apps/web/src/lib/server/admin/`)**
    - `requireStaffApi`, helper `audit()`, `roles.ts` statement baru (+ test `can`).

@@ -14,12 +14,33 @@ export const user = pgTable('user', {
   phone: text('phone'),
   /** Better Auth anonymous plugin: a visitor before sign-up (merged into the account later). */
   isAnonymous: boolean('is_anonymous').default(false).notNull(),
+  /** Set when the customer deleted their account: the row stays for paid orders, its PII is gone (M9-Q5). */
+  anonymizedAt: timestamp('anonymized_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at')
     .defaultNow()
     .$onUpdate(() => new Date())
     .notNull(),
 });
+
+/**
+ * Self-service account deletion (M9-Q5). Better Auth `deleteUser` removes the user row, which
+ * paid orders forbid, so confirmation tokens live here; only their SHA-256 is stored.
+ */
+export const accountDeletionRequests = pgTable(
+  'account_deletion_requests',
+  {
+    id: uuid('id').default(sql`uuidv7()`).primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: timestamp('expires_at').notNull(),
+    usedAt: timestamp('used_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('account_deletion_requests_user_idx').on(table.userId)],
+);
 
 export const session = pgTable(
   'session',

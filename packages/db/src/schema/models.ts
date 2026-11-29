@@ -71,7 +71,15 @@ export const assessments = pgTable(
     status: assessmentStatusEnum('status').notNull(),
     checksJson: jsonb('checks_json').notNull(),
     reviewedBy: text('reviewed_by').references(() => user.id, { onDelete: 'set null' }),
+    /** Unit price set when approving a manual-review item (M9-Q4). */
     overridePriceIdr: integer('override_price_idr'),
+    /** Reviewer's estimate for one unit: drives ETA, stock reservation and calibration. */
+    overrideWeightG: doublePrecision('override_weight_g'),
+    overrideTimeSeconds: integer('override_time_seconds'),
+    /** The override price follows the quote validity window from approval. */
+    overrideExpiresAt: timestamp('override_expires_at'),
+    /** Shown to the customer when the item is rejected. */
+    rejectionReason: text('rejection_reason'),
     reviewNotes: text('review_notes'),
     reviewedAt: timestamp('reviewed_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
