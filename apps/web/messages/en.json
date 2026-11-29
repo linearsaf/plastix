@@ -261,7 +261,55 @@
     "signOut": "Sign out",
     "orders": "Orders & payments",
     "ordersHint": "View your order history, QRIS/VA payment codes, J&T tracking numbers and PDF invoices.",
-    "viewOrders": "View all orders"
+    "viewOrders": "View all orders",
+    "data": {
+      "title": "My data",
+      "lede": "You can delete your model files and your account yourself. Paid orders stay as financial records.",
+      "openOrders": "You still have an open order (from awaiting payment to shipped). You can delete once it is completed or cancelled.",
+      "deleteFiles": "Delete all model files",
+      "deleteAccount": "Delete account",
+      "filesTitle": "Delete all model files?",
+      "accountTitle": "Delete your account?",
+      "points": {
+        "f1": "Every file you uploaded is deleted from our servers, including files of finished orders.",
+        "f2": "Upload items in your cart go too; library items stay.",
+        "f3": "Order again stops working for upload orders.",
+        "a1": "We email you a confirmation link; the account is deleted only after you open it and confirm.",
+        "a2": "Files, addresses, cart and sign-in are deleted; your name and email are anonymised.",
+        "a3": "Paid orders and invoices are kept without your name, email or street address.",
+        "a4": "This cannot be undone."
+      },
+      "keep": "Cancel",
+      "confirmFiles": "Delete files",
+      "confirmAccount": "Send confirmation link",
+      "filesDone": "Your files are being deleted from our servers. This usually takes a few minutes.",
+      "accountRequested": "We emailed you a confirmation link; it is valid for 60 minutes.",
+      "errors": {
+        "generic": "Something went wrong. Try again.",
+        "network": "Connection lost. Try again.",
+        "active_orders": "You still have an open order.",
+        "rate_limited": "Too many requests. Try again in an hour.",
+        "unauthenticated": "Sign in to continue."
+      }
+    },
+    "confirm": {
+      "title": "Delete your Plastix account",
+      "lede": "You opened the confirmation link from your email. Nothing is deleted until you press the button below.",
+      "noToken": "This link is incomplete. Request a new one from your Account page.",
+      "p1": "Files, addresses, cart and sign-in are deleted.",
+      "p2": "Your name and email are anonymised; paid orders and invoices are kept without personal data.",
+      "p3": "This cannot be undone.",
+      "confirm": "Permanently delete my account",
+      "done": "Your account is deleted. Your files are being removed from our servers.",
+      "home": "Go to home",
+      "errors": {
+        "generic": "Could not delete. Try again.",
+        "network": "Connection lost. Try again.",
+        "invalid_token": "This link is invalid or already used. Request a new one from your Account page.",
+        "expired_token": "This link expired (60 minutes). Request a new one from your Account page.",
+        "active_orders": "An order is still open, so the account cannot be deleted yet."
+      }
+    }
   },
   "footer": {
     "label": "Site links",

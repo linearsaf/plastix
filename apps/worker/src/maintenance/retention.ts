@@ -25,8 +25,9 @@ const MAX_BATCHES = 50;
 
 /**
  * PRD §10 / UU PDP: uploads never ordered are deleted 30 days after upload (`model_files.expires_at`,
- * set at upload, cleared when an order is paid). A file an open order still points at is kept;
- * one only cancelled orders used is not. Rows are soft-deleted (`deleted_at`) so orders and audit
+ * set at upload, cleared when an order is paid, set again when the customer deletes their data). A
+ * file an open order (checkout until delivery) still points at is kept; finished and cancelled
+ * orders do not hold it. Rows are soft-deleted (`deleted_at`) so orders and audit
  * history keep their references; the stored bytes are what goes.
  *
  * Previews and G-code are content-addressed (sha256 / slice cache key), so another live file with
@@ -44,7 +45,8 @@ export async function purgeExpiredUploads(
   const openOrderUses = sql`exists (
     select 1 from ${orderItems}
     join ${orders} on ${orders.id} = ${orderItems.orderId}
-    where ${orderItems.modelFileId} = ${modelFiles.id} and ${orders.status} <> 'cancelled'
+    where ${orderItems.modelFileId} = ${modelFiles.id}
+      and ${orders.status} in ('awaiting_payment', 'paid', 'queued', 'printing', 'qc', 'packed', 'shipped')
   )`;
 
   for (let batch = 0; batch < MAX_BATCHES; batch += 1) {

@@ -106,7 +106,7 @@ describeWithDocker('upload retention (PRD §10, M9 Task 9)', () => {
     return { file, slice, keys: { storageKey, previewKey, plate1, plate2 } };
   }
 
-  async function order(fileId: string, sliceId: string, status: 'queued' | 'cancelled') {
+  async function order(fileId: string, sliceId: string, status: 'queued' | 'cancelled' | 'completed') {
     seq += 1;
     const [row] = await ctx.db
       .insert(orders)
@@ -178,6 +178,18 @@ describeWithDocker('upload retention (PRD §10, M9 Task 9)', () => {
     expect(await exists(inProduction.keys.plate1)).toBe(true);
     expect(await deletedAt(abandoned.file.id)).toBeInstanceOf(Date);
     expect(await exists(abandoned.keys.storageKey)).toBe(false);
+  });
+
+  it('deletes the file of a finished order once its owner asked for their data to be deleted', async () => {
+    const finished = await upload({ expiresAt: null });
+    await order(finished.file.id, finished.slice.id, 'completed');
+    await purgeExpiredUploads(ctx.db, storage, { now });
+    expect(await deletedAt(finished.file.id)).toBeNull();
+    // Self-service deletion (M9-Q5) sets expires_at to now.
+    await ctx.db.update(modelFiles).set({ expiresAt: now }).where(eq(modelFiles.id, finished.file.id));
+    await purgeExpiredUploads(ctx.db, storage, { now });
+    expect(await deletedAt(finished.file.id)).toBeInstanceOf(Date);
+    expect(await exists(finished.keys.storageKey)).toBe(false);
   });
 
   it('never deletes a preview or G-code another live file with the same content still uses', async () => {

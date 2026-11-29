@@ -24,6 +24,7 @@ export const routing = defineRouting({
     '/atur-ulang-sandi': { id: '/atur-ulang-sandi', en: '/reset-password' },
     '/verifikasi-email': { id: '/verifikasi-email', en: '/verify-email' },
     '/akun': { id: '/akun', en: '/account' },
+    '/hapus-akun': { id: '/hapus-akun', en: '/delete-account' },
     '/admin': '/admin',
     '/admin/catalog': '/admin/catalog',
     '/admin/orders': '/admin/orders',

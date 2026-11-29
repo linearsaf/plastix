@@ -1,3 +1,4 @@
+export { accountDeletionEmail } from './account-emails.ts';
 export { createMailer, type MailAttachment, type Mailer, type MailMessage } from './mailer.ts';
 export {
   type OrderEmailLocale,

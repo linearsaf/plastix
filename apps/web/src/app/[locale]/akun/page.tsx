@@ -1,12 +1,14 @@
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { DataControls } from '@/components/account/data-controls.tsx';
 import { PasswordForm } from '@/components/account/password-form.tsx';
 import { ProfileForm } from '@/components/account/profile-form.tsx';
 import { SignOutButton } from '@/components/account/sign-out-button.tsx';
 import { linkClass } from '@/components/auth/sign-in-form.tsx';
 import { Link } from '@/i18n/navigation.ts';
-import { requireSession } from '@/lib/auth/server.ts';
+import { getDb, requireSession } from '@/lib/auth/server.ts';
 import { type PageProps, pageLocale, privatePageMetadata } from '@/lib/page-params.ts';
+import { hasOpenOrders } from '@/lib/server/account-data.ts';
 
 export const generateMetadata = ({ params }: PageProps) => privatePageMetadata(params, 'account.title');
 
@@ -24,6 +26,7 @@ export default async function AccountPage({ params }: PageProps) {
   const { user } = await requireSession('/akun');
   const t = await getTranslations('account');
   const auth = await getTranslations('auth');
+  const openOrders = await hasOpenOrders(getDb(), user.id);
   return (
     <main id="main" className="mx-auto flex w-full max-w-[36rem] flex-col gap-8 px-5 pt-10 pb-20 sm:pt-16">
       <header className="flex flex-col gap-3">
@@ -62,6 +65,9 @@ export default async function AccountPage({ params }: PageProps) {
             {t('viewOrders')}
           </Link>
         </div>
+      </Section>
+      <Section title={t('data.title')}>
+        <DataControls hasOpenOrders={openOrders} />
       </Section>
       <div className="border-t border-line pt-6">
         <SignOutButton />

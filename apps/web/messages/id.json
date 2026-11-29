@@ -261,7 +261,55 @@
     "signOut": "Keluar",
     "orders": "Pesanan & pembayaran",
     "ordersHint": "Lihat daftar pesanan, instruksi QRIS/VA, resi J&T, dan invoice PDF.",
-    "viewOrders": "Lihat semua pesanan"
+    "viewOrders": "Lihat semua pesanan",
+    "data": {
+      "title": "Data saya",
+      "lede": "Kamu bisa menghapus file model dan akunmu sendiri. Pesanan lunas tetap disimpan sebagai catatan keuangan.",
+      "openOrders": "Masih ada pesanan yang berjalan (dari menunggu pembayaran sampai dikirim). Penghapusan bisa dilakukan setelah pesanan selesai atau dibatalkan.",
+      "deleteFiles": "Hapus semua file model",
+      "deleteAccount": "Hapus akun",
+      "filesTitle": "Hapus semua file model?",
+      "accountTitle": "Hapus akun?",
+      "points": {
+        "f1": "Semua file yang pernah kamu unggah dihapus dari server, termasuk file pesanan yang sudah selesai.",
+        "f2": "Item upload di keranjang ikut dihapus; item library tetap ada.",
+        "f3": "Fitur pesan lagi untuk pesanan upload tidak bisa dipakai setelah ini.",
+        "a1": "Kami kirim tautan konfirmasi ke email kamu; akun baru dihapus setelah tautan itu dibuka dan dikonfirmasi.",
+        "a2": "File, alamat, keranjang, dan akses masuk dihapus; nama dan email dianonimkan.",
+        "a3": "Pesanan lunas dan invoice tetap disimpan tanpa nama, email, atau alamat jalan.",
+        "a4": "Tindakan ini tidak bisa dibatalkan."
+      },
+      "keep": "Batal",
+      "confirmFiles": "Hapus file",
+      "confirmAccount": "Kirim tautan konfirmasi",
+      "filesDone": "File sedang dihapus dari server. Biasanya selesai dalam beberapa menit.",
+      "accountRequested": "Tautan konfirmasi sudah dikirim ke email kamu dan berlaku 60 menit.",
+      "errors": {
+        "generic": "Gagal. Coba lagi.",
+        "network": "Koneksi terputus. Coba lagi.",
+        "active_orders": "Masih ada pesanan yang berjalan.",
+        "rate_limited": "Terlalu banyak permintaan. Coba lagi dalam satu jam.",
+        "unauthenticated": "Masuk dulu untuk melanjutkan."
+      }
+    },
+    "confirm": {
+      "title": "Hapus akun Plastix",
+      "lede": "Kamu membuka tautan konfirmasi dari email. Akun belum dihapus sampai kamu menekan tombol di bawah.",
+      "noToken": "Tautan ini tidak lengkap. Minta tautan baru dari halaman Akun.",
+      "p1": "File, alamat, keranjang, dan akses masuk dihapus.",
+      "p2": "Nama dan email dianonimkan; pesanan lunas dan invoice tetap disimpan tanpa data pribadi.",
+      "p3": "Tindakan ini tidak bisa dibatalkan.",
+      "confirm": "Hapus akun saya permanen",
+      "done": "Akun kamu sudah dihapus. File sedang dihapus dari server.",
+      "home": "Ke beranda",
+      "errors": {
+        "generic": "Gagal menghapus. Coba lagi.",
+        "network": "Koneksi terputus. Coba lagi.",
+        "invalid_token": "Tautan tidak valid atau sudah dipakai. Minta tautan baru dari halaman Akun.",
+        "expired_token": "Tautan sudah kedaluwarsa (60 menit). Minta tautan baru dari halaman Akun.",
+        "active_orders": "Ada pesanan yang masih berjalan, jadi akun belum bisa dihapus."
+      }
+    }
   },
   "footer": {
     "label": "Tautan situs",

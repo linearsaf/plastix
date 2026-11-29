@@ -95,7 +95,7 @@
    - Scheduler `retention-uploads` pukul `0 3 * * *` `Asia/Jakarta`. Batch per 200 baris, aman diulang (idempoten).
    - Test integrasi Testcontainers + storage `fs` sementara.
 
-10. **[ ] Task 10 — Hapus data mandiri (`/akun`)**
+10. **[x] Task 10 — Hapus data mandiri (`/akun`)**
     - Bagian "Data saya": hapus semua file model (blok bila ada pesanan aktif) dan hapus akun (email konfirmasi → `/akun/hapus/konfirmasi?token=…`).
     - Anonimisasi dalam transaksi: nama → "Pelanggan terhapus", email → `deleted+<id>@invalid.plastix.id`, hapus sesi/akun login/alamat/keranjang, pangkas snapshot alamat pesanan ke kota/provinsi, `anonymized_at`. File dihapus dari storage setelah commit. Audit log tanpa PII.
     - ADR 0007 (alasan tidak memakai `deleteUser`). Test integrasi: blok pesanan aktif, token kedaluwarsa/sekali pakai, data terhapus, invoice tetap bisa dibuat owner.
