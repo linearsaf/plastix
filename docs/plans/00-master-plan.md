@@ -112,7 +112,7 @@ Ketergantungan: M0 → (M1 ∥ M2 → M3 → M4) → M5 → M6 → M7 → M8 →
 
 **M9 · Admin & operasional.** Ringkasan, pesanan & produksi mobile-first (grup nozzle×material×filamen, unduh G-code, mulai/selesai/gagal, berat & waktu aktual), review manual + override harga, printer, material & stok (warna habis tersembunyi), pricing berversi + `isConfigured`, laporan (penjualan, selisih kalibrasi, pencarian nihil, funnel), refund manual, audit log, job retensi (Q24/Q30), hapus data mandiri, "Pesan lagi".
 
-**M10 · Hardening & soft launch.** Security review (sandbox, webhook, upload, akses file), CWV + uji HP fisik, a11y, `docker-compose.prod.yml` + Nginx + workflow deploy GHCR/SSH, skrip backup & disk, setup R2 + migrasi, **gerbang kalibrasi fisik** (3–5 cetak uji di P1S, data nyata), checklist soft launch.
+**M10 · Hardening & soft launch.** Security review (sandbox, webhook, upload, akses file), CWV + uji HP fisik, a11y, `docker-compose.prod.yml` + Nginx + workflow deploy GHCR/SSH, skrip backup & disk, setup R2 + migrasi, **gerbang kalibrasi fisik** (3–5 cetak uji di P1S, data nyata), checklist soft launch. *Dipecah 29 Nov 2026:* **M10a** (retensi G-code, pelacakan resi, E2E #4, tindak lanjut review M9, hardening CI; `docs/plans/M10a-retensi-lacak.md`) lalu **M10b** (sisanya, digrill setelah M10a di-merge).
 
 ## Skill yang dipakai
 

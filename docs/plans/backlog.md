@@ -19,35 +19,20 @@ Sumber: review per task + review akhir M0 (PR #1).
 
 - Diselesaikan di M8 (`requireSession('/checkout', { verified: true })`, deduplikasi item saat merge keranjang, CTA keranjang di `/unggah`, ongkir J&T volumetrik, checkout & Duitku webhook, PDF invoice, serta scheduler kedaluwarsa 24 jam).
 
-## Dari review akhir M9 (PR #16)
+## M10a — dipindah ke rencana
 
-- Item library di pesanan tidak membawa `sliceResultId`, jadi produksi tidak punya G-code server untuk item library; simpan slice kurasi saat checkout mengunci harga.
-- Harga review yang kedaluwarsa tidak bisa diperpanjang: `/admin/reviews` hanya menampilkan review yang belum diputuskan dan keranjang menyembunyikan "Hitung ulang" untuk baris harga review.
-- Tile "Dibayar" di ringkasan `/admin` menaut ke `?status=paid`, tapi filter `/admin/orders` belum punya `paid`.
-- "Pesan lagi" yang diulang menduplikasi baris upload di keranjang.
-- Baris `model_files` yang sudah dihapus (retensi/hapus akun) masih menyimpan `original_filename`; timpa saat `deleted_at` diisi.
-- Keranjang mengalikan berat dengan jumlah unit tapi tidak durasi cetak.
-- Alasan gerbang kalibrasi dari `@plastix/core` selalu berbahasa Indonesia, juga di `/en`.
+- Tindak lanjut review M9, retensi G-code, E2E #4, pelacakan resi, dan hardening CI sekarang ada di `docs/plans/M10a-retensi-lacak.md` (keputusan Saf 29 Nov 2026). Butir "item library tanpa `sliceResultId`" ternyata usang: rantainya sudah utuh sejak M7, dan M10a hanya menambah test regresi + koreksi ADR 0003.
 
-## M10 — ditunda dari M9 (keputusan Saf 29 Nov 2026)
-
-- Retensi G-code pesanan: hapus 30 hari setelah Selesai (PRD §10), sebagai scheduler di `QUEUE_MAINTENANCE`.
-- E2E #4 operasional: lunas → Antre → Mulai cetak → aktual → Dikemas → resi → Selesai di 390 px.
-- Pelacakan resi RajaOngkir (lacak resi Komerce v1, simpan ke `shipments.tracking_history_json`, auto-Selesai saat terkirim).
-
-## M10 — dari M5 (auth)
+## M10b — dari M5 (auth)
 
 - API Better Auth sign-up masih membedakan email terdaftar lewat status (UI sudah netral); tinjau saat security review.
 - Tanda "G" Google monokrom (aturan tanpa hex); cek pedoman merek Google sebelum peluncuran.
 - SMTP Zoho produksi + SPF/DKIM/DMARC untuk domain pengirim; rate limit auth aktif hanya di production (Better Auth default).
 - Sambungkan link Google: uji klik nyata oleh Saf (redirect URI dev sudah benar), lalu tambahkan origin produksi di Google Console.
 
-## M10 — hardening
+## M10b — hardening
 
 - Skrip migrasi storage `fs` → R2 dengan verifikasi SHA-256 (port `../plastix/packages/storage/src/migrate-to-s3.ts`).
-
-- `cancel-in-progress` CI juga membatalkan run `push` ke `main`; batasi ke PR (`${{ github.event_name == 'pull_request' }}`) saat deploy jalan dari `main`.
-- Pin action ke commit SHA + `persist-credentials: false` di checkout.
 
 ## Edit PRD berikutnya
 
