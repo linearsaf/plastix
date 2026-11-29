@@ -243,7 +243,7 @@ export async function createCheckoutOrder(
           slotFilamentIds: item.slotFilamentIds,
           provisional: item.provisional,
         },
-        isPriceOverridden: false,
+        isPriceOverridden: item.priceOverridden,
       });
     }
 

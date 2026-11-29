@@ -88,6 +88,7 @@ export function CartView({ initialCart }: CartViewProps) {
   const blocked = Boolean(cart && cart.checkoutBlockedReasons.length > 0);
   const hasReviewHold = cart?.checkoutBlockedReasons.includes('needs_review') ?? false;
   const hasExpiredHold = cart?.checkoutBlockedReasons.includes('quote_expired') ?? false;
+  const hasRejectedHold = cart?.checkoutBlockedReasons.includes('rejected') ?? false;
 
   return (
     <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-8 sm:px-10">
@@ -155,6 +156,11 @@ export function CartView({ initialCart }: CartViewProps) {
                           {t('needsReviewBadge')}
                         </span>
                       )}
+                      {item.rejected && (
+                        <span className="sq-badge border border-fail/30 bg-fail/10 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-fail">
+                          {t('rejectedBadge')}
+                        </span>
+                      )}
                       {item.quoteExpired && (
                         <span className="sq-badge border border-fail/30 bg-fail/10 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-fail">
                           {t('expiredBadge')}
@@ -194,7 +200,13 @@ export function CartView({ initialCart }: CartViewProps) {
                       )}
                     </div>
 
-                    {!item.needsReview && (
+                    {item.rejected && item.rejectionReason && (
+                      <p className="mt-1.5 text-[13px] text-fail">
+                        {t('rejectedReason', { reason: item.rejectionReason })}
+                      </p>
+                    )}
+
+                    {!item.needsReview && !item.rejected && (
                       <div className="mt-1.5 flex flex-wrap items-center gap-3 font-mono text-[12px] text-ink-soft">
                         <span>{t('weight', { weight: Math.round(item.weightG * item.quantity) })}</span>
                         <span>{t('duration', dur)}</span>
@@ -204,7 +216,11 @@ export function CartView({ initialCart }: CartViewProps) {
 
                   <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
                     <p className="font-mono text-[16px] font-bold text-ink">
-                      {item.needsReview ? t('reviewPricePending') : `Rp ${formatIdr(item.linePriceIdr)}`}
+                      {item.rejected
+                        ? t('rejectedPrice')
+                        : item.needsReview
+                          ? t('reviewPricePending')
+                          : `Rp ${formatIdr(item.linePriceIdr)}`}
                     </p>
 
                     <div className="flex items-center gap-2">
@@ -265,7 +281,7 @@ export function CartView({ initialCart }: CartViewProps) {
               <p className="text-[12.5px] leading-relaxed text-ink-soft">{t('provisionalNote')}</p>
             )}
 
-            {(hasReviewHold || hasExpiredHold) && (
+            {(hasReviewHold || hasExpiredHold || hasRejectedHold) && (
               <div
                 role="alert"
                 className="flex items-start gap-2 border border-fail/30 bg-fail/10 px-3 py-2.5 text-[12.5px] leading-relaxed text-fail"
@@ -274,6 +290,7 @@ export function CartView({ initialCart }: CartViewProps) {
                 <div className="flex flex-col gap-1">
                   {hasReviewHold && <p>{t('blockedNeedsReview')}</p>}
                   {hasExpiredHold && <p>{t('blockedQuoteExpired')}</p>}
+                  {hasRejectedHold && <p>{t('blockedRejected')}</p>}
                 </div>
               </div>
             )}

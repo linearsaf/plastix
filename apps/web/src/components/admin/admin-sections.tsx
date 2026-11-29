@@ -6,7 +6,7 @@ import type { StaticPathname } from '@/i18n/routing.ts';
 const SECTIONS: ReadonlyArray<{ key: string; needs: Permission; href?: StaticPathname }> = [
   { key: 'orders', needs: { order: ['read'] }, href: '/admin/orders' },
   { key: 'production', needs: { production: ['read'] }, href: '/admin/production' },
-  { key: 'review', needs: { review: ['read'] } },
+  { key: 'review', needs: { review: ['read'] }, href: '/admin/reviews' },
   { key: 'catalog', needs: { catalog: ['read'] }, href: '/admin/catalog' },
   { key: 'pricing', needs: { pricing: ['read'] } },
   { key: 'reports', needs: { report: ['read'] } },

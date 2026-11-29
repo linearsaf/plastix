@@ -25,7 +25,7 @@ export const CUSTOMER_NOZZLE_MM = 0.4;
 export class CartInputError extends Error {}
 export class CartNotFoundError extends Error {}
 
-export type CheckoutBlockReason = 'empty' | 'needs_review' | 'quote_expired';
+export type CheckoutBlockReason = 'empty' | 'needs_review' | 'quote_expired' | 'rejected';
 
 export interface CartItemView {
   id: string;
@@ -53,6 +53,11 @@ export interface CartItemView {
   provisional: boolean;
   needsReview: boolean;
   quoteExpired: boolean;
+  /** The reviewer refused to print this upload (M9-Q4); it can only be removed. */
+  rejected: boolean;
+  rejectionReason: string | null;
+  /** Priced by a reviewer instead of the formula; locked as such at checkout. */
+  priceOverridden: boolean;
 }
 
 export interface CartSnapshot {
@@ -141,6 +146,10 @@ export async function getCartSnapshot(db: Database, userId: string): Promise<Car
       assessmentStatus: assessments.status,
       assessmentMaterialCode: assessments.materialCode,
       assessmentOverridePriceIdr: assessments.overridePriceIdr,
+      assessmentOverrideWeightG: assessments.overrideWeightG,
+      assessmentOverrideTimeSeconds: assessments.overrideTimeSeconds,
+      assessmentOverrideExpiresAt: assessments.overrideExpiresAt,
+      assessmentRejectionReason: assessments.rejectionReason,
     })
     .from(cartItems)
     .leftJoin(modelFiles, eq(modelFiles.id, cartItems.modelFileId))
@@ -165,9 +174,14 @@ export async function getCartSnapshot(db: Database, userId: string): Promise<Car
   const now = Date.now();
   const items: CartItemView[] = [];
   for (const r of rows) {
+    // An upload without a slice reached the cart through manual review (PRD §5): its price,
+    // estimate and validity come from the reviewer, not the slicer.
     const isReviewItem =
-      r.itemType === 'UPLOAD_PRINT' && r.sliceResultId === null && r.assessmentStatus === 'MANUAL_REVIEW';
-    const overridePrice = r.assessmentOverridePriceIdr;
+      r.itemType === 'UPLOAD_PRINT' &&
+      r.sliceResultId === null &&
+      (r.assessmentStatus === 'MANUAL_REVIEW' || r.assessmentStatus === 'REJECT');
+    const rejected = isReviewItem && r.assessmentStatus === 'REJECT';
+    const overridePrice = isReviewItem ? r.assessmentOverridePriceIdr : null;
 
     if (
       !isReviewItem &&
@@ -187,12 +201,19 @@ export async function getCartSnapshot(db: Database, userId: string): Promise<Car
     let linePriceIdr = 0;
     let needsReview = false;
     let quoteExpired = false;
+    let weightG = r.weightG ?? 0;
+    let printTimeSeconds = r.printTimeSeconds ?? 0;
 
-    if (isReviewItem && overridePrice === null) {
+    if (rejected) {
+      // Nothing to price: the customer can only remove it.
+    } else if (isReviewItem && overridePrice === null) {
       needsReview = true;
-    } else if (overridePrice !== null && overridePrice !== undefined && r.sliceResultId === null) {
+    } else if (isReviewItem && overridePrice !== null) {
       unitPriceIdr = overridePrice;
       linePriceIdr = overridePrice * r.quantity;
+      weightG = r.assessmentOverrideWeightG ?? 0;
+      printTimeSeconds = r.assessmentOverrideTimeSeconds ?? 0;
+      quoteExpired = r.assessmentOverrideExpiresAt !== null && r.assessmentOverrideExpiresAt.getTime() <= now;
     } else if (r.weightG !== null) {
       const basePricePerKg = primaryFilament?.pricePerKgIdr ?? 0;
       const isMulti = (r.slotCount ?? 1) > 1 && (r.slotWeightsJson?.length ?? 0) === (r.slotCount ?? 1);
@@ -231,7 +252,12 @@ export async function getCartSnapshot(db: Database, userId: string): Promise<Car
       linePriceIdr = computeLinePrice(buildLineInput(r.quantity), pricingParams);
     }
 
-    if (r.itemType === 'UPLOAD_PRINT' && r.quoteExpiresAt && r.quoteExpiresAt.getTime() <= now) {
+    if (
+      !isReviewItem &&
+      r.itemType === 'UPLOAD_PRINT' &&
+      r.quoteExpiresAt &&
+      r.quoteExpiresAt.getTime() <= now
+    ) {
       quoteExpired = true;
     }
 
@@ -256,14 +282,17 @@ export async function getCartSnapshot(db: Database, userId: string): Promise<Car
       filamentHex: primaryFilament?.colorHex ?? null,
       slotFilamentIds: r.slotFilamentIds,
       quantity: r.quantity,
-      weightG: r.weightG ?? 0,
-      printTimeSeconds: r.printTimeSeconds ?? 0,
+      weightG,
+      printTimeSeconds,
       dimensionsMm,
       unitPriceIdr,
       linePriceIdr,
       provisional,
       needsReview,
       quoteExpired,
+      rejected,
+      rejectionReason: rejected ? (r.assessmentRejectionReason ?? null) : null,
+      priceOverridden: isReviewItem && overridePrice !== null,
     });
   }
 
@@ -273,6 +302,7 @@ export async function getCartSnapshot(db: Database, userId: string): Promise<Car
   } else {
     if (items.some((i) => i.needsReview)) checkoutBlockedReasons.push('needs_review');
     if (items.some((i) => i.quoteExpired)) checkoutBlockedReasons.push('quote_expired');
+    if (items.some((i) => i.rejected)) checkoutBlockedReasons.push('rejected');
   }
 
   return {

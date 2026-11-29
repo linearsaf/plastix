@@ -241,6 +241,54 @@ describe.skipIf(!dockerAvailable)('cart service', () => {
     );
 
     expect(mixed.items).toHaveLength(2);
-    expect(mixed.checkoutBlockedReasons).toEqual(expect.arrayContaining(['needs_review', 'quote_expired']));
+    // A review item waits for the reviewer; the cart's own quote window does not apply to it (M9-Q4).
+    expect(mixed.checkoutBlockedReasons).toEqual(['needs_review']);
+
+    // A sliced upload whose quote ran out is held until it is re-quoted.
+    const [nozzle] = await ctx.db.select().from(printerNozzles).where(eq(printerNozzles.diameterMm, 0.4));
+    const [pla] = await ctx.db.select().from(materials).where(eq(materials.code, 'PLA'));
+    const [standar] = await ctx.db.select().from(qualityPresets).where(eq(qualityPresets.code, 'standar'));
+    const [slicedModel] = await ctx.db
+      .insert(modelFiles)
+      .values({
+        ownerId: 'cart-u2',
+        originalFilename: 'sliced-part.stl',
+        sha256: 'f'.repeat(64),
+        format: 'stl',
+        sizeBytes: 900,
+        storageKey: 'uploads/sliced-part.stl',
+        sourceType: 'UPLOAD',
+      })
+      .returning();
+    if (!nozzle || !pla || !standar || !slicedModel) throw new Error('sliced fixture failed');
+    const [slice] = await ctx.db
+      .insert(sliceResults)
+      .values({
+        modelFileId: slicedModel.id,
+        printerId: printer.id,
+        nozzleId: nozzle.id,
+        presetId: standar.id,
+        materialId: pla.id,
+        filamentWeightG: 12,
+        printTimeSeconds: 1800,
+      })
+      .returning();
+    if (!slice) throw new Error('slice insert failed');
+    const expired = await addUploadItemToCart(
+      ctx.db,
+      { user: { id: 'cart-u2' } },
+      {
+        itemType: 'UPLOAD_PRINT',
+        modelFileId: slicedModel.id,
+        sliceResultId: slice.id,
+        materialCode: 'PLA',
+        presetCode: 'standar',
+        scaleFactorBp: 10_000,
+        quantity: 1,
+        quoteExpiresAt: new Date(Date.now() - 60_000).toISOString(),
+      },
+    );
+    expect(expired.items).toHaveLength(3);
+    expect(expired.checkoutBlockedReasons).toEqual(expect.arrayContaining(['needs_review', 'quote_expired']));
   });
 });

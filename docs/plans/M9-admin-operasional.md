@@ -72,7 +72,7 @@
    - Antrean produksi: grup nozzle×material×filamen, kartu job dengan tombol unduh, "Mulai cetak" / "Selesai" / "Gagal" sebagai bottom sheet berisi input angka mono `tabular-nums`.
    - Route i18n + `AdminSections` mengaktifkan tautan. Test komponen + QA visual 390/1440.
 
-6. **[ ] Task 6 — Review manual (`/admin/reviews`)**
+6. **[x] Task 6 — Review manual (`/admin/reviews`)**
    - Daftar assessment `MANUAL_REVIEW` yang belum diputuskan (laporan 6 pemeriksaan, dimensi, pratinjau, unduh file asli).
    - Approve: harga satuan override + estimasi berat & waktu + catatan → `override_expires_at`. Reject: alasan → status `REJECT`. Email pelanggan berakun (template baru di `@plastix/mail`, dua bahasa).
    - Keranjang: override kedaluwarsa → hold `quote_expired`; reject → item ditandai ditolak dengan alasan. Checkout mengunci harga override (`is_price_overridden`), memakai estimasi override untuk ETA & reservasi, dan job produksinya tanpa G-code.

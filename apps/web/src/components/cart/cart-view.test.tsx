@@ -34,6 +34,9 @@ const POPULATED: CartSnapshot = {
       provisional: true,
       needsReview: false,
       quoteExpired: false,
+      rejected: false,
+      rejectionReason: null,
+      priceOverridden: false,
     },
   ],
   itemCount: 1,
@@ -45,6 +48,37 @@ const POPULATED: CartSnapshot = {
 describe('CartView', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('shows a reviewer rejection with its reason and holds checkout', () => {
+    const base = POPULATED.items[0];
+    if (!base) throw new Error('fixture item missing');
+    render(
+      <NextIntlClientProvider locale="id" messages={id}>
+        <CartView
+          initialCart={{
+            ...POPULATED,
+            checkoutBlockedReasons: ['rejected'],
+            items: [
+              {
+                ...base,
+                itemType: 'UPLOAD_PRINT',
+                slug: null,
+                rejected: true,
+                rejectionReason: 'Dinding terlalu tipis',
+                unitPriceIdr: 0,
+                linePriceIdr: 0,
+              },
+            ],
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText('Ditolak')).toBeTruthy();
+    expect(screen.getByText('Alasan: Dinding terlalu tipis')).toBeTruthy();
+    expect(screen.getByText('Tidak dapat dicetak')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain('ditolak setelah ditinjau');
+    expect(screen.queryByRole('link', { name: 'Lanjut ke checkout' })).toBeNull();
   });
 
   it('shows empty state with library and upload links', async () => {

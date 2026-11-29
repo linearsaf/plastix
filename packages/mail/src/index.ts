@@ -6,3 +6,4 @@ export {
   orderPaidEmail,
 } from './order-emails.ts';
 export { orderCancelledEmail, orderRefundedEmail, orderShippedEmail } from './order-status-emails.ts';
+export { reviewApprovedEmail, reviewRejectedEmail } from './review-emails.ts';

@@ -629,7 +629,11 @@
     "uploadLabel": "File unggahan",
     "libraryLabel": "Model Library",
     "reviewPricePending": "Menunggu review",
-    "checkoutSoon": "Checkout & pembayaran Duitku tersedia setelah seluruh item siap."
+    "checkoutSoon": "Checkout & pembayaran Duitku tersedia setelah seluruh item siap.",
+    "rejectedBadge": "Ditolak",
+    "rejectedReason": "Alasan: {reason}",
+    "rejectedPrice": "Tidak dapat dicetak",
+    "blockedRejected": "Ada file yang ditolak setelah ditinjau; hapus dari keranjang untuk lanjut checkout."
   },
   "adminCatalog": {
     "title": "Katalog Library",
@@ -1013,6 +1017,58 @@
         "wasted": "Filamen terbuang",
         "time": "Waktu sampai gagal (opsional)",
         "confirm": "Catat gagal & antre ulang"
+      }
+    }
+  },
+  "adminReviews": {
+    "title": "Review manual",
+    "back": "← Admin",
+    "lede": "File yang gagal pemeriksaan otomatis dan sudah dimasukkan pelanggan ke keranjang. Unduh, cek di Bambu Studio, lalu beri harga atau tolak dengan alasan.",
+    "pendingTitle": "Menunggu keputusan ({count})",
+    "empty": "Tidak ada file yang menunggu review.",
+    "recentTitle": "Keputusan terakhir",
+    "anonymous": "Pengunjung tanpa akun (tidak menerima email)",
+    "requestedAt": "Diminta {date}",
+    "material": "Material",
+    "dims": "Dimensi",
+    "volume": "Volume",
+    "quantity": "Jumlah",
+    "carts": "{count} keranjang",
+    "issues": "Hasil pemeriksaan yang bermasalah",
+    "download": "Model asli",
+    "fileGone": "File sudah dihapus",
+    "approve": "Setujui & beri harga",
+    "reject": "Tolak",
+    "approved": "Disetujui",
+    "rejected": "Ditolak",
+    "pricePerUnit": "Rp {price} / unit",
+    "errors": {
+      "generic": "Gagal menyimpan. Coba lagi.",
+      "network": "Koneksi terputus. Periksa jaringan lalu coba lagi.",
+      "price_invalid": "Harga harus rupiah bulat lebih dari 0.",
+      "estimate_invalid": "Isi estimasi berat (g) dan waktu cetak per unit.",
+      "reason_required": "Isi alasan penolakan.",
+      "already_rejected": "File ini sudah ditolak.",
+      "not_reviewable": "File ini tidak lagi menunggu review.",
+      "not_found": "Review tidak ditemukan.",
+      "forbidden": "Peranmu tidak boleh memutuskan review.",
+      "invalid_request": "Isian belum lengkap."
+    },
+    "sheet": {
+      "approve": {
+        "title": "Setujui & beri harga",
+        "hint": "Harga dan estimasi per unit. Pelanggan bisa checkout selama masa berlaku quote; produksi memakai slice manual dari model asli.",
+        "price": "Harga per unit",
+        "weight": "Estimasi berat per unit",
+        "time": "Estimasi waktu cetak per unit",
+        "notes": "Catatan internal (opsional)",
+        "confirm": "Setujui & kirim email"
+      },
+      "reject": {
+        "title": "Tolak file",
+        "hint": "Alasan dikirim ke pelanggan dan tampil di keranjang.",
+        "reason": "Alasan penolakan",
+        "confirm": "Tolak & kirim email"
       }
     }
   }

@@ -29,6 +29,7 @@ export const routing = defineRouting({
     '/admin/orders': '/admin/orders',
     '/admin/orders/[orderNumber]': '/admin/orders/[orderNumber]',
     '/admin/production': '/admin/production',
+    '/admin/reviews': '/admin/reviews',
     '/dev/primitives': '/dev/primitives',
   },
 });

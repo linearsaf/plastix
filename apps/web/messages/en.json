@@ -629,7 +629,11 @@
     "uploadLabel": "Uploaded file",
     "libraryLabel": "Library model",
     "reviewPricePending": "Pending review",
-    "checkoutSoon": "All items must have a valid price before proceeding to Duitku & J&T checkout."
+    "checkoutSoon": "All items must have a valid price before proceeding to Duitku & J&T checkout.",
+    "rejectedBadge": "Rejected",
+    "rejectedReason": "Reason: {reason}",
+    "rejectedPrice": "Cannot be printed",
+    "blockedRejected": "A file was rejected after review; remove it from the cart to check out."
   },
   "adminCatalog": {
     "title": "Library Catalog",
@@ -1013,6 +1017,58 @@
         "wasted": "Filament wasted",
         "time": "Time until failure (optional)",
         "confirm": "Record failure & requeue"
+      }
+    }
+  },
+  "adminReviews": {
+    "title": "Manual review",
+    "back": "← Admin",
+    "lede": "Files that failed the automatic checks and that a customer put in their cart. Download, check in Bambu Studio, then price or reject with a reason.",
+    "pendingTitle": "Waiting for a decision ({count})",
+    "empty": "No files are waiting for review.",
+    "recentTitle": "Latest decisions",
+    "anonymous": "Visitor without an account (gets no email)",
+    "requestedAt": "Requested {date}",
+    "material": "Material",
+    "dims": "Size",
+    "volume": "Volume",
+    "quantity": "Quantity",
+    "carts": "{count, plural, one {# cart} other {# carts}}",
+    "issues": "Failed checks",
+    "download": "Original model",
+    "fileGone": "File was deleted",
+    "approve": "Approve & price",
+    "reject": "Reject",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "pricePerUnit": "Rp {price} / unit",
+    "errors": {
+      "generic": "Could not save. Try again.",
+      "network": "Connection lost. Check the network and try again.",
+      "price_invalid": "The price must be whole rupiah above 0.",
+      "estimate_invalid": "Enter the weight (g) and print time per unit.",
+      "reason_required": "Enter a reason for rejecting.",
+      "already_rejected": "This file was already rejected.",
+      "not_reviewable": "This file is no longer waiting for review.",
+      "not_found": "Review not found.",
+      "forbidden": "Your role cannot decide reviews.",
+      "invalid_request": "Some fields are missing."
+    },
+    "sheet": {
+      "approve": {
+        "title": "Approve & price",
+        "hint": "Price and estimate per unit. The customer can check out while the quote is valid; production slices the original model by hand.",
+        "price": "Price per unit",
+        "weight": "Weight estimate per unit",
+        "time": "Print time estimate per unit",
+        "notes": "Internal note (optional)",
+        "confirm": "Approve & send email"
+      },
+      "reject": {
+        "title": "Reject file",
+        "hint": "The reason is emailed to the customer and shown in their cart.",
+        "reason": "Reason",
+        "confirm": "Reject & send email"
       }
     }
   }
