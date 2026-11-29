@@ -96,7 +96,7 @@ jobs:
       SMTP_SECURE: 'false'
       MAIL_FROM: Plastix <halo@plastix.id>
       # The production build refuses the Duitku/RajaOngkir simulators unless this is set and
-      # APP_URL is a loopback host (apps/web/src/lib/server/dev-simulators.ts).
+      # APP_URL is a loopback host (packages/env/src/dev-simulators.ts).
       ALLOW_DEV_SIMULATORS: '1'
     steps:
       - uses: actions/checkout@v7
