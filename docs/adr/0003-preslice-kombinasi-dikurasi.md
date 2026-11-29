@@ -13,7 +13,8 @@ Library ditargetkan ribuan model. Pre-slice semua kombinasi material Ã— preset Ã
 - Pre-slice hanya **kombinasi dikurasi**: PLA di semua preset kualitas, ditambah PETG pada preset Standar, nozzle `0,4 mm`.
 - Halaman produk hanya menawarkan kombinasi itu; konfigurator tidak menampilkan kombinasi lain.
 - Job pre-slice berprioritas **di bawah** job upload di antrean BullMQ.
-- Hanya berat dan waktu yang disimpan; G-code dibuat ulang saat item dipesan.
+- Pre-slice kurasi menyimpan **G-code penuh** (3MF hasil slicer) di storage, bukan hanya berat dan waktu. Koreksi M10a: teks awal ADR ini ("G-code dibuat ulang saat item dipesan") tidak pernah berlaku di kode sejak M4/M7. Item library yang dibayar membawa `sliceResultId` kurasi ke job produksi, sehingga G-code langsung bisa diunduh tanpa slice ulang. Ukurannya kecil dan jumlahnya terbatas pada kombinasi kurasi, jadi biaya R2 wajar.
+- G-code kurasi **tidak kena retensi 30 hari** (M10-Q2). Retensi hanya menghapus G-code hasil slice upload pelanggan; bila job upload kehilangan G-code, admin memakai "Slice ulang" di antrean produksi.
 - Daftar kombinasi bisa diperluas lewat konfigurasi tanpa mengubah skema.
 
 ## Alternatif yang ditolak

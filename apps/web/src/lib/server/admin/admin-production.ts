@@ -55,7 +55,11 @@ function gcodeKeys(
 ): string[] {
   if (!slice) return [];
   if (slice.partsJson.length > 0) {
-    return [...slice.partsJson].sort((a, b) => a.partIndex - b.partIndex).map((p) => p.outputStorageKey);
+    // Retention blanks the keys of purged G-code; an empty key is "no file", not a download.
+    return [...slice.partsJson]
+      .sort((a, b) => a.partIndex - b.partIndex)
+      .map((p) => p.outputStorageKey)
+      .filter((key) => key !== '');
   }
   return slice.outputStorageKey ? [slice.outputStorageKey] : [];
 }
@@ -76,6 +80,7 @@ export async function listProductionQueue(db: Database) {
       presetName: qualityPresets.name,
       sliceMaterialCode: materials.code,
       slice: { outputStorageKey: sliceResults.outputStorageKey, partsJson: sliceResults.partsJson },
+      gcodePurgedAt: sliceResults.gcodePurgedAt,
       modelFileId: modelFiles.id,
     })
     .from(productionJobs)
@@ -133,6 +138,7 @@ export async function listProductionQueue(db: Database) {
       pcEstTimeSeconds: r.job.pcEstTimeSeconds,
       notes: r.job.notes,
       gcodeParts: gcodeKeys(slice).map((_, i) => i),
+      gcodePurged: r.gcodePurgedAt !== null,
       hasModel: r.modelFileId !== null,
     };
   });

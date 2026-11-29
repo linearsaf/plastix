@@ -1,5 +1,15 @@
 // @vitest-environment node
-import { orderItems, orders, productionJobs } from '@plastix/db';
+import {
+  materials,
+  modelFiles,
+  orderItems,
+  orders,
+  printerNozzles,
+  printers,
+  productionJobs,
+  qualityPresets,
+  sliceResults,
+} from '@plastix/db';
 import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -33,6 +43,90 @@ describe.skipIf(!dockerAvailable)('production queue (M9 Task 4)', () => {
   const orderStatus = async (id: string) =>
     (await ctx.db.select().from(orders).where(eq(orders.id, id)))[0]?.status;
   const stock = async (id: string) => (await fx.filament(id))?.stockGrams ?? -1;
+
+  /** A curated catalog pre-slice with a G-code, the way M7 stores it. */
+  async function curatedSlice(tag: string) {
+    const [printer] = await ctx.db.select().from(printers).limit(1);
+    const [nozzle] = await ctx.db.select().from(printerNozzles).where(eq(printerNozzles.diameterMm, 0.4));
+    const [pla] = await ctx.db.select().from(materials).where(eq(materials.code, 'PLA'));
+    const [standar] = await ctx.db.select().from(qualityPresets).where(eq(qualityPresets.code, 'standar'));
+    if (!printer || !nozzle || !pla || !standar) throw new Error('seed incomplete');
+    const [model] = await ctx.db
+      .insert(modelFiles)
+      .values({
+        originalFilename: `${tag}.stl`,
+        sha256: tag.padEnd(64, 'c'),
+        format: 'stl',
+        sizeBytes: 100,
+        storageKey: `catalog/${tag}.stl`,
+        sourceType: 'CATALOG',
+      })
+      .returning();
+    if (!model) throw new Error('model');
+    const key = `slices/${tag}.gcode.3mf`;
+    const [slice] = await ctx.db
+      .insert(sliceResults)
+      .values({
+        modelFileId: model.id,
+        printerId: printer.id,
+        nozzleId: nozzle.id,
+        presetId: standar.id,
+        materialId: pla.id,
+        filamentWeightG: 12.3,
+        printTimeSeconds: 1800,
+        outputStorageKey: key,
+        partsJson: [
+          { partIndex: 0, weightG: 12.3, printTimeSeconds: 1800, layerCount: 90, outputStorageKey: key },
+        ],
+      })
+      .returning();
+    if (!slice) throw new Error('slice');
+    return { slice, key };
+  }
+
+  it('a paid library order gets G-code from the curated slice', async () => {
+    const { slice, key } = await curatedSlice('lib-gcode');
+    const created = await fx.createUnpaidOrder();
+    await ctx.db
+      .update(orderItems)
+      .set({ sliceResultId: slice.id })
+      .where(and(eq(orderItems.orderId, created.order.id), eq(orderItems.itemType, 'LIBRARY_PRINT')));
+    expect((await fx.webhook(created.order.orderNumber)).status).toBe(200);
+
+    const [row] = await ctx.db
+      .select({ job: productionJobs })
+      .from(productionJobs)
+      .innerJoin(orderItems, eq(orderItems.id, productionJobs.orderItemId))
+      .where(and(eq(orderItems.orderId, created.order.id), eq(orderItems.itemType, 'LIBRARY_PRINT')));
+    expect(row?.job.sliceResultId).toBe(slice.id);
+    const queued = (await listProductionQueue(ctx.db)).groups.flatMap((g) => g.jobs);
+    const lib = queued.find((j) => j.jobId === row?.job.id);
+    expect(lib?.gcodeParts.length).toBeGreaterThanOrEqual(1);
+    expect(lib?.gcodePurged).toBe(false);
+    expect((await productionFile(ctx.db, row?.job.id ?? '', 'gcode', 0))?.key).toBe(key);
+  });
+
+  it('flags a job whose G-code was purged and offers no empty download', async () => {
+    const { slice } = await curatedSlice('purged-gcode');
+    const { upload } = await paidOrderJobs();
+    await ctx.db
+      .update(sliceResults)
+      .set({
+        outputStorageKey: null,
+        gcodePurgedAt: new Date(),
+        partsJson: slice.partsJson.map((p) => ({ ...p, outputStorageKey: '' })),
+      })
+      .where(eq(sliceResults.id, slice.id));
+    await ctx.db
+      .update(productionJobs)
+      .set({ sliceResultId: slice.id })
+      .where(eq(productionJobs.id, upload.id));
+    const job = (await listProductionQueue(ctx.db)).groups
+      .flatMap((g) => g.jobs)
+      .find((j) => j.jobId === upload.id);
+    expect(job).toMatchObject({ gcodeParts: [], gcodePurged: true });
+    expect(await productionFile(ctx.db, upload.id, 'gcode', 0)).toBeNull();
+  });
 
   it('groups queued jobs by nozzle × material × filament, earliest due first, with their files', async () => {
     const { order, upload, library } = await paidOrderJobs();

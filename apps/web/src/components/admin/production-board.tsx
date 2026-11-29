@@ -1,6 +1,6 @@
 'use client';
 
-import { Download, FileBox, Play } from 'lucide-react';
+import { Download, FileBox, Play, RefreshCw } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { Button, buttonClassName } from '@/components/ui/button.tsx';
@@ -66,6 +66,70 @@ function useMeasures() {
   };
 }
 
+/**
+ * Retention deleted this job's G-code: say so and re-slice the same combination from the original
+ * model. Queued once, then polled (same pattern as the cart's "Hitung ulang").
+ */
+function ResliceControl({ job, canUpdate }: { job: Job; canUpdate: boolean }) {
+  const t = useTranslations('adminProduction');
+  const router = useRouter();
+  const [state, setState] = useState<'idle' | 'running' | 'failed'>('idle');
+  const base = `/api/admin/production/${job.jobId}/reslice`;
+
+  async function reslice() {
+    setState('running');
+    try {
+      const start = await fetch(base, { method: 'POST' });
+      const { sliceJobId } = (await start.json().catch(() => ({}))) as { sliceJobId?: string };
+      if (!start.ok || !sliceJobId) return setState('failed');
+      for (let i = 0; i < 90; i += 1) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const res = await fetch(`${base}?sliceJobId=${encodeURIComponent(sliceJobId)}`);
+        if (!res.ok) return setState('failed');
+        const data = (await res.json()) as { state: 'pending' | 'done' };
+        if (data.state === 'done') {
+          setState('idle');
+          router.refresh();
+          return;
+        }
+      }
+      setState('failed');
+    } catch {
+      setState('failed');
+    }
+  }
+
+  const noModel = !job.hasModel;
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <p className="text-[13px] text-ink-soft">{t('gcodePurged')}</p>
+      {canUpdate && (
+        <>
+          <Button
+            variant="secondary"
+            className="h-11"
+            loading={state === 'running'}
+            disabled={noModel}
+            aria-describedby={noModel ? `${job.jobId}-no-model` : undefined}
+            onClick={() => void reslice()}
+          >
+            <RefreshCw aria-hidden="true" />
+            {t('reslice')}
+          </Button>
+          {noModel && (
+            <p id={`${job.jobId}-no-model`} className="text-[12.5px] text-ink-soft">
+              {t('resliceNoModel')}
+            </p>
+          )}
+          <span role="status" className="text-[12.5px] text-ink-soft">
+            {state === 'running' ? t('resliceRunning') : state === 'failed' ? t('resliceFailed') : ''}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
 function JobCard({
   job,
   canUpdate,
@@ -127,6 +191,8 @@ function JobCard({
       </p>
       {job.notes && <p className="text-[13px] text-ink-soft">{job.notes}</p>}
 
+      {job.gcodePurged && <ResliceControl job={job} canUpdate={canUpdate} />}
+
       <div className="flex flex-wrap gap-2">
         {job.gcodeParts.map((part) => (
           <a
@@ -149,7 +215,7 @@ function JobCard({
             {t('downloadModel')}
           </a>
         )}
-        {job.gcodeParts.length === 0 && !job.hasModel && (
+        {job.gcodeParts.length === 0 && !job.hasModel && !job.gcodePurged && (
           <span className="text-[13px] text-ink-soft">{t('noFiles')}</span>
         )}
       </div>
