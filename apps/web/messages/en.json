@@ -315,6 +315,8 @@
       "production": "Production queue",
       "review": "Manual review",
       "catalog": "Catalog & licences",
+      "printers": "Printers & nozzles",
+      "materials": "Materials & stock",
       "pricing": "Pricing & operations",
       "reports": "Reports"
     }
@@ -1070,6 +1072,157 @@
         "reason": "Reason",
         "confirm": "Reject & send email"
       }
+    }
+  },
+  "adminPrinters": {
+    "title": "Printers & nozzles",
+    "back": "← Admin",
+    "lede": "Printer status decides whether paid orders join the queue. Quick-swap nozzle profiles can be switched on for special jobs; customer presets always use 0.4 mm.",
+    "buildVolume": "Build volume",
+    "margin": "Safety margin",
+    "enclosure": "Enclosure",
+    "yes": "Yes",
+    "no": "No",
+    "timeFactor": "Time correction factor",
+    "timeFactorHint": "The correction factor is applied from the calibration report once there are real prints.",
+    "status": "Status",
+    "statuses": {
+      "ACTIVE": "Active",
+      "MAINTENANCE": "Maintenance",
+      "INACTIVE": "Inactive"
+    },
+    "nozzles": "Nozzle profiles",
+    "customerNozzle": "Used by every customer preset",
+    "errors": {
+      "generic": "Could not save. Try again.",
+      "network": "Connection lost. Check the network and try again.",
+      "invalid_request": "A field is invalid or out of range.",
+      "forbidden": "Your role cannot change this.",
+      "not_found": "Not found. Reload the page.",
+      "customer_nozzle_required": "The 0.4 mm nozzle must stay active for customer presets."
+    }
+  },
+  "adminMaterials": {
+    "title": "Materials & stock",
+    "back": "← Admin",
+    "lede": "Available = stock − reservations of paid orders. Colours with nothing available are hidden from customers automatically; production deducts the weighed amount.",
+    "offered": "Offered",
+    "newColour": "New colour",
+    "noColours": "No colours yet.",
+    "hidden": "hidden",
+    "finishes": {
+      "matte": "Matte",
+      "silk": "Silk",
+      "metallic": "Metallic"
+    },
+    "available": "available",
+    "critical": "low stock",
+    "soldOut": "sold out, hidden",
+    "stock": "Stock",
+    "reserved": "Reserved",
+    "threshold": "Threshold",
+    "adjust": "Stock",
+    "editColour": "Edit {colour}",
+    "stockSheet": {
+      "title": "Adjust stock",
+      "current": "Stock now {stock}, reserved {reserved}.",
+      "direction": "Direction",
+      "in": "Add",
+      "out": "Remove",
+      "grams": "Amount",
+      "reason": "Reason",
+      "reasonHint": "For example: new 1 kg spool, correction after weighing.",
+      "confirm": "Save stock"
+    },
+    "colourSheet": {
+      "createTitle": "New {material} colour",
+      "editTitle": "Edit colour",
+      "colorName": "Colour name",
+      "brand": "Brand",
+      "colorHex": "Colour",
+      "finish": "Finish",
+      "translucent": "Clear / translucent",
+      "pricePerKg": "Price per kg",
+      "density": "Density",
+      "threshold": "Low-stock threshold",
+      "startsEmpty": "A new colour starts at 0 g and appears to customers once stock is added.",
+      "confirm": "Save colour"
+    },
+    "errors": {
+      "generic": "Could not save. Try again.",
+      "network": "Connection lost. Check the network and try again.",
+      "invalid_request": "A field is invalid or out of range.",
+      "forbidden": "Your role cannot change this.",
+      "not_found": "Not found. Reload the page.",
+      "reason_required": "Enter a reason for the stock change.",
+      "stock_negative": "Stock cannot go below 0 g.",
+      "color_invalid": "The colour must be #RRGGBB."
+    }
+  },
+  "adminPricing": {
+    "title": "Pricing & operations",
+    "back": "← Admin",
+    "lede": "Every save creates a new pricing version; existing quotes and orders keep the numbers they were made with. Public prices stay \"provisional\" until the current version is marked ready.",
+    "configured": "The current pricing has been reviewed by the owner (isConfigured).",
+    "provisional": "The current pricing is not reviewed yet: customers see \"Provisional price\". Check the numbers below, then mark them ready.",
+    "pricingTitle": "Pricing parameters",
+    "settingsTitle": "Capacity & soft launch",
+    "fields": {
+      "wasteAndRiskPct": "Waste & failed-print reserve",
+      "paymentFeeReservePct": "Payment fee reserve",
+      "machineRatePerHourIdr": "Machine rate per hour",
+      "postProcessingPerUnitIdr": "Post-processing per unit",
+      "setupFeePerLineIdr": "Setup fee per line",
+      "minLinePriceIdr": "Minimum line price",
+      "roundingStepIdr": "Round up to",
+      "quoteValidityDays": "Quote validity",
+      "packagingWeightG": "Packaging weight",
+      "packagingPaddingMm": "Packaging padding",
+      "isConfigured": "These numbers are reviewed and ready for public prices",
+      "printHoursPerDay": "Print hours per day",
+      "dailyOrderCap": "Daily order cap",
+      "workDays": "Work days",
+      "holidays": "Holidays (one date per line, YYYY-MM-DD)",
+      "softLaunch": "Soft launch: only allowlisted emails can check out",
+      "checkoutAllowlist": "Checkout allowlist ({count} emails, one per line)"
+    },
+    "hints": {
+      "wasteAndRiskPct": "Added to the material cost (PRD §6 formula).",
+      "paymentFeeReservePct": "MDR reserve, never shown as a separate fee.",
+      "dailyOrderCap": "Leave empty for no cap.",
+      "softLaunch": "Turn off when the shop opens to everyone."
+    },
+    "units": {
+      "days": "days",
+      "hours": "h",
+      "orders": "orders"
+    },
+    "days": {
+      "0": "Sun",
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat"
+    },
+    "savePricing": "Save as new version",
+    "saveSettings": "Save settings",
+    "saved": {
+      "pricing": "The new pricing version is in force now.",
+      "settings": "Settings saved."
+    },
+    "history": "Version history",
+    "historyLine": "machine Rp {machine}/h · min Rp {min} · waste {waste}%",
+    "historyActive": "ready",
+    "historyDraft": "draft",
+    "errors": {
+      "generic": "Could not save. Try again.",
+      "network": "Connection lost. Check the network and try again.",
+      "invalid_request": "A field is invalid or out of range.",
+      "forbidden": "Your role cannot change this.",
+      "not_found": "Not found. Reload the page.",
+      "email_invalid": "An allowlist email is invalid."
     }
   }
 }

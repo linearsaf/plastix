@@ -315,6 +315,8 @@
       "production": "Antrean produksi",
       "review": "Review manual",
       "catalog": "Katalog & lisensi",
+      "printers": "Printer & nozzle",
+      "materials": "Material & stok",
       "pricing": "Harga & operasional",
       "reports": "Laporan"
     }
@@ -1070,6 +1072,157 @@
         "reason": "Alasan penolakan",
         "confirm": "Tolak & kirim email"
       }
+    }
+  },
+  "adminPrinters": {
+    "title": "Printer & nozzle",
+    "back": "← Admin",
+    "lede": "Status printer menentukan apakah pesanan lunas masuk antrean. Profil nozzle quick-swap bisa diaktifkan untuk kebutuhan khusus; preset pelanggan selalu memakai 0,4 mm.",
+    "buildVolume": "Build volume",
+    "margin": "Margin aman",
+    "enclosure": "Enclosure",
+    "yes": "Ya",
+    "no": "Tidak",
+    "timeFactor": "Faktor koreksi waktu",
+    "timeFactorHint": "Faktor koreksi diubah dari laporan kalibrasi setelah ada cetakan nyata.",
+    "status": "Status",
+    "statuses": {
+      "ACTIVE": "Aktif",
+      "MAINTENANCE": "Maintenance",
+      "INACTIVE": "Nonaktif"
+    },
+    "nozzles": "Profil nozzle",
+    "customerNozzle": "Dipakai semua preset pelanggan",
+    "errors": {
+      "generic": "Gagal menyimpan. Coba lagi.",
+      "network": "Koneksi terputus. Periksa jaringan lalu coba lagi.",
+      "invalid_request": "Ada isian yang tidak valid atau di luar batas.",
+      "forbidden": "Peranmu tidak boleh mengubah ini.",
+      "not_found": "Data tidak ditemukan. Muat ulang halaman.",
+      "customer_nozzle_required": "Nozzle 0,4 mm harus tetap aktif untuk preset pelanggan."
+    }
+  },
+  "adminMaterials": {
+    "title": "Material & stok",
+    "back": "← Admin",
+    "lede": "Stok tersedia = stok − cadangan pesanan lunas. Warna dengan stok tersedia 0 otomatis tidak ditawarkan ke pelanggan; produksi memotong stok sesuai berat timbangan.",
+    "offered": "Ditawarkan",
+    "newColour": "Warna baru",
+    "noColours": "Belum ada warna.",
+    "hidden": "disembunyikan",
+    "finishes": {
+      "matte": "Matte",
+      "silk": "Silk",
+      "metallic": "Metalik"
+    },
+    "available": "tersedia",
+    "critical": "stok kritis",
+    "soldOut": "habis, disembunyikan",
+    "stock": "Stok",
+    "reserved": "Cadangan",
+    "threshold": "Ambang",
+    "adjust": "Stok",
+    "editColour": "Ubah {colour}",
+    "stockSheet": {
+      "title": "Ubah stok",
+      "current": "Stok sekarang {stock}, dicadangkan {reserved}.",
+      "direction": "Arah perubahan",
+      "in": "Tambah",
+      "out": "Kurangi",
+      "grams": "Jumlah",
+      "reason": "Alasan",
+      "reasonHint": "Contoh: spool baru 1 kg, koreksi setelah ditimbang.",
+      "confirm": "Simpan stok"
+    },
+    "colourSheet": {
+      "createTitle": "Warna {material} baru",
+      "editTitle": "Ubah warna",
+      "colorName": "Nama warna",
+      "brand": "Merek",
+      "colorHex": "Warna",
+      "finish": "Finishing",
+      "translucent": "Bening / tembus cahaya",
+      "pricePerKg": "Harga per kg",
+      "density": "Densitas",
+      "threshold": "Ambang stok kritis",
+      "startsEmpty": "Warna baru mulai dengan stok 0 g dan baru tampil ke pelanggan setelah stok ditambahkan.",
+      "confirm": "Simpan warna"
+    },
+    "errors": {
+      "generic": "Gagal menyimpan. Coba lagi.",
+      "network": "Koneksi terputus. Periksa jaringan lalu coba lagi.",
+      "invalid_request": "Ada isian yang tidak valid atau di luar batas.",
+      "forbidden": "Peranmu tidak boleh mengubah ini.",
+      "not_found": "Data tidak ditemukan. Muat ulang halaman.",
+      "reason_required": "Isi alasan perubahan stok.",
+      "stock_negative": "Stok tidak boleh kurang dari 0 g.",
+      "color_invalid": "Warna harus format #RRGGBB."
+    }
+  },
+  "adminPricing": {
+    "title": "Harga & operasional",
+    "back": "← Admin",
+    "lede": "Setiap simpan membuat versi harga baru; quote dan pesanan lama tetap memakai angka saat dibuat. Harga publik masih \"sementara\" sampai versi berlaku ditandai siap.",
+    "configured": "Harga berlaku sudah ditinjau owner (isConfigured).",
+    "provisional": "Harga berlaku belum ditinjau: pelanggan melihat \"Harga sementara\". Periksa angka di bawah lalu centang siap dipakai.",
+    "pricingTitle": "Parameter harga",
+    "settingsTitle": "Kapasitas & soft launch",
+    "fields": {
+      "wasteAndRiskPct": "Cadangan sisa & gagal cetak",
+      "paymentFeeReservePct": "Cadangan biaya pembayaran",
+      "machineRatePerHourIdr": "Tarif mesin per jam",
+      "postProcessingPerUnitIdr": "Post-processing per unit",
+      "setupFeePerLineIdr": "Biaya setup per baris",
+      "minLinePriceIdr": "Harga minimum per baris",
+      "roundingStepIdr": "Pembulatan ke atas",
+      "quoteValidityDays": "Masa berlaku quote",
+      "packagingWeightG": "Berat kemasan",
+      "packagingPaddingMm": "Padding kemasan",
+      "isConfigured": "Angka sudah ditinjau dan siap dipakai untuk harga publik",
+      "printHoursPerDay": "Jam cetak per hari",
+      "dailyOrderCap": "Batas pesanan per hari",
+      "workDays": "Hari kerja",
+      "holidays": "Hari libur (satu tanggal per baris, YYYY-MM-DD)",
+      "softLaunch": "Soft launch: checkout hanya untuk email di allowlist",
+      "checkoutAllowlist": "Allowlist checkout ({count} email, satu per baris)"
+    },
+    "hints": {
+      "wasteAndRiskPct": "Ditambahkan ke biaya material (rumus PRD §6).",
+      "paymentFeeReservePct": "Cadangan MDR, tidak tampil sebagai biaya terpisah.",
+      "dailyOrderCap": "Kosongkan bila tanpa batas.",
+      "softLaunch": "Matikan saat toko dibuka untuk umum."
+    },
+    "units": {
+      "days": "hari",
+      "hours": "jam",
+      "orders": "pesanan"
+    },
+    "days": {
+      "0": "Min",
+      "1": "Sen",
+      "2": "Sel",
+      "3": "Rab",
+      "4": "Kam",
+      "5": "Jum",
+      "6": "Sab"
+    },
+    "savePricing": "Simpan sebagai versi baru",
+    "saveSettings": "Simpan pengaturan",
+    "saved": {
+      "pricing": "Versi harga baru berlaku sekarang.",
+      "settings": "Pengaturan tersimpan."
+    },
+    "history": "Riwayat versi",
+    "historyLine": "mesin Rp {machine}/j · min Rp {min} · sisa {waste}%",
+    "historyActive": "siap",
+    "historyDraft": "draf",
+    "errors": {
+      "generic": "Gagal menyimpan. Coba lagi.",
+      "network": "Koneksi terputus. Periksa jaringan lalu coba lagi.",
+      "invalid_request": "Ada isian yang tidak valid atau di luar batas.",
+      "forbidden": "Peranmu tidak boleh mengubah ini.",
+      "not_found": "Data tidak ditemukan. Muat ulang halaman.",
+      "email_invalid": "Ada email allowlist yang tidak valid."
     }
   }
 }

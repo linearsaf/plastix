@@ -78,7 +78,7 @@
    - Keranjang: override kedaluwarsa → hold `quote_expired`; reject → item ditandai ditolak dengan alasan. Checkout mengunci harga override (`is_price_overridden`), memakai estimasi override untuk ETA & reservasi, dan job produksinya tanpa G-code.
    - Test integrasi review → keranjang → checkout.
 
-7. **[ ] Task 7 — Printer, material & stok, harga, pengaturan (`/admin/printers`, `/admin/materials`, `/admin/pricing`)**
+7. **[x] Task 7 — Printer, material & stok, harga, pengaturan (`/admin/printers`, `/admin/materials`, `/admin/pricing`)**
    - Printer: status aktif/maintenance, aktivasi nozzle 0,2/0,4/0,6/0,8, faktor koreksi (read-only di sini, diubah lewat laporan), kapasitas.
    - Material & filamen: CRUD (merek, warna, `color_hex`, finish, harga/kg, densitas, ambang), koreksi stok (+/− dengan alasan → audit), indikator stok kritis.
    - Storefront menyembunyikan warna habis: `catalog.ts`, `library.ts`, validasi `cart.ts`/checkout (`isFilamentAvailable`), revalidasi cache katalog saat stok berubah.

@@ -30,13 +30,21 @@ describe('admin', () => {
       'Antrean produksi',
       'Review manual',
       'Katalog & lisensi',
+      'Printer & nozzle',
+      'Material & stok',
       'Harga & operasional',
       'Laporan',
     ]);
   });
 
-  it('gives operators orders, production, review and reports', () => {
-    expect(sections('operator')).toEqual(['Pesanan', 'Antrean produksi', 'Review manual', 'Laporan']);
+  it('gives operators orders, production, review, stock and reports', () => {
+    expect(sections('operator')).toEqual([
+      'Pesanan',
+      'Antrean produksi',
+      'Review manual',
+      'Material & stok',
+      'Laporan',
+    ]);
   });
 
   it('gives curators the catalog only', () => {

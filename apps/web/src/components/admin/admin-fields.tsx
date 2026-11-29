@@ -45,7 +45,9 @@ export function NumberField({
           data-squircle={12}
           aria-describedby={hintId}
           {...input}
-          className={cx(inputClass, 'pr-12 text-right font-mono')}
+          // Room for the unit, whatever its length ("g", "Rp", "pesanan").
+          style={{ paddingRight: `calc(${unit.length}ch + 1.5rem)` }}
+          className={cx(inputClass, 'text-right font-mono')}
         />
         <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center font-mono text-[13px] text-ink-soft">
           {unit}
@@ -145,10 +147,11 @@ export function readDuration(form: FormData, idPrefix: string): number | undefin
 export async function postAdmin(
   url: string,
   body: unknown,
+  method: 'POST' | 'PATCH' = 'POST',
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
   try {
     const res = await fetch(url, {
-      method: 'POST',
+      method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });

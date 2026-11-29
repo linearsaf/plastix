@@ -8,7 +8,9 @@ const SECTIONS: ReadonlyArray<{ key: string; needs: Permission; href?: StaticPat
   { key: 'production', needs: { production: ['read'] }, href: '/admin/production' },
   { key: 'review', needs: { review: ['read'] }, href: '/admin/reviews' },
   { key: 'catalog', needs: { catalog: ['read'] }, href: '/admin/catalog' },
-  { key: 'pricing', needs: { pricing: ['read'] } },
+  { key: 'printers', needs: { printer: ['write'] }, href: '/admin/printers' },
+  { key: 'materials', needs: { stock: ['write'] }, href: '/admin/materials' },
+  { key: 'pricing', needs: { pricing: ['read'] }, href: '/admin/pricing' },
   { key: 'reports', needs: { report: ['read'] } },
 ];
 
