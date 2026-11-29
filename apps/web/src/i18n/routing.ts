@@ -24,11 +24,23 @@ export const routing = defineRouting({
     '/atur-ulang-sandi': { id: '/atur-ulang-sandi', en: '/reset-password' },
     '/verifikasi-email': { id: '/verifikasi-email', en: '/verify-email' },
     '/akun': { id: '/akun', en: '/account' },
+    '/hapus-akun': { id: '/hapus-akun', en: '/delete-account' },
     '/admin': '/admin',
     '/admin/catalog': '/admin/catalog',
+    '/admin/orders': '/admin/orders',
+    '/admin/orders/[orderNumber]': '/admin/orders/[orderNumber]',
+    '/admin/production': '/admin/production',
+    '/admin/reviews': '/admin/reviews',
+    '/admin/printers': '/admin/printers',
+    '/admin/materials': '/admin/materials',
+    '/admin/pricing': '/admin/pricing',
+    '/admin/reports': '/admin/reports',
     '/dev/primitives': '/dev/primitives',
   },
 });
 
 export type AppPathname = keyof typeof routing.pathnames;
-export type StaticPathname = Exclude<AppPathname, '/library/[slug]' | '/pesanan/[orderNumber]'>;
+export type StaticPathname = Exclude<
+  AppPathname,
+  '/library/[slug]' | '/pesanan/[orderNumber]' | '/admin/orders/[orderNumber]'
+>;

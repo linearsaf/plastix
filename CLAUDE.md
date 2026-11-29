@@ -6,7 +6,7 @@ Toko jasa cetak 3D (FDM) di `plastix.id`: upload file atau pilih dari library, h
 
 - `PRD-website-toko-3d-print.md`: spesifikasi yang mengikat (tetap di root).
 - `docs/plans/00-master-plan.md`: keputusan Q1–Q30, stack, peta port, milestone. Rencana tiap milestone ada di `docs/plans/M<n>-*.md`.
-- `docs/adr/`: alasan keputusan teknis. Baca sebelum mengubah transport slicer (0001), Duitku (0002), pre-slice (0003), berat kirim (0004), toolchain (0005), runtime sandbox slicer (0006).
+- `docs/adr/`: alasan keputusan teknis. Baca sebelum mengubah transport slicer (0001), Duitku (0002), pre-slice (0003), berat kirim (0004), toolchain (0005), runtime sandbox slicer (0006), hapus akun dengan anonimisasi (0007).
 - `DESIGN.md` (root): identitas visual, dibuat di M1. Tidak ada keputusan visual sebelum file ini ada.
 
 ## Perintah
@@ -17,6 +17,8 @@ Toko jasa cetak 3D (FDM) di `plastix.id`: upload file atau pilih dari library, h
 - `pnpm --filter @plastix/db db:generate | db:migrate | db:seed`: migrasi Drizzle dibuat dengan `generate` (tidak pernah `push`); script dijalankan Node langsung dengan `--env-file-if-exists=../../.env`. Seed idempoten dan tidak menimpa data yang sudah ada.
 - Sandbox slicer: `docker build -t plastix-slicer-sandbox services/slicer-sandbox` lalu `docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL plastix-slicer-sandbox pytest -q` (di Git Bash Windows awali dengan `MSYS_NO_PATHCONV=1`). Gerbang waktu: `node --env-file-if-exists=../../.env src/scripts/slice-sample.ts` di `apps/worker`. Worker: `pnpm --filter @plastix/worker start`.
 - Owner pertama: `pnpm --filter @plastix/auth create-owner -- --email … --name …` (email atur ulang kata sandi dikirim; tidak ada kata sandi yang dicetak).
+- Admin M9: halaman `/admin/{orders,production,reviews,printers,materials,pricing,reports}`; layanan di `apps/web/src/lib/server/admin/` (route API memakai `requireStaffApi(permission)`, setiap perubahan menulis `audit()`). Status pesanan Dibayar → Antre → Dicetak → QC diturunkan dari job lewat `syncOrderProgress`; tidak ada yang otomatis masuk printer (M9-Q1/Q2).
+- Worker `QUEUE_MAINTENANCE`: `expire-unpaid-orders` tiap 5 menit dan `retention-uploads` pukul 03:00 `Asia/Jakarta` (`purgeExpiredUploads` + `JobsDir.pruneStale`). Hapus data mandiri (`/akun`, `/hapus-akun`) menandai file lalu memicu job retensi; alasan desainnya di ADR 0007.
 - Web: halaman privat memanggil `requireSession('/path', { verified?, staff?, permission? })` di server; `proxy.ts` hanya redirect optimistik. Path internal = path Bahasa Indonesia (`/masuk`, `/akun`); link memakai `AppHref`. Alur upload/quote M6 berada di `/unggah` (`/api/uploads`, `/api/storage/{upload,download}`, `/api/quotes` + SSE `/events`, `ensureAnonymousSession`).
 - `pnpm e2e`: menjalankan Playwright E2E di `apps/web` (`upload-to-price.spec.ts`); butuh stack lokal aktif (`pnpm infra:up`, `db:migrate`, `db:seed`, `pnpm --filter @plastix/worker start`; memakai dev server lokal port 3000 bila sudah jalan atau menyalakan sendiri).
 - Test integrasi (Testcontainers, `*.integration.test.ts`) butuh Docker: dilewati dengan peringatan bila daemon mati, gagal bila `REQUIRE_DOCKER=1` (CI).

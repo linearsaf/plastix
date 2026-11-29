@@ -261,7 +261,55 @@
     "signOut": "Keluar",
     "orders": "Pesanan & pembayaran",
     "ordersHint": "Lihat daftar pesanan, instruksi QRIS/VA, resi J&T, dan invoice PDF.",
-    "viewOrders": "Lihat semua pesanan"
+    "viewOrders": "Lihat semua pesanan",
+    "data": {
+      "title": "Data saya",
+      "lede": "Kamu bisa menghapus file model dan akunmu sendiri. Pesanan lunas tetap disimpan sebagai catatan keuangan.",
+      "openOrders": "Masih ada pesanan yang berjalan (dari menunggu pembayaran sampai dikirim). Penghapusan bisa dilakukan setelah pesanan selesai atau dibatalkan.",
+      "deleteFiles": "Hapus semua file model",
+      "deleteAccount": "Hapus akun",
+      "filesTitle": "Hapus semua file model?",
+      "accountTitle": "Hapus akun?",
+      "points": {
+        "f1": "Semua file yang pernah kamu unggah dihapus dari server, termasuk file pesanan yang sudah selesai.",
+        "f2": "Item upload di keranjang ikut dihapus; item library tetap ada.",
+        "f3": "Fitur pesan lagi untuk pesanan upload tidak bisa dipakai setelah ini.",
+        "a1": "Kami kirim tautan konfirmasi ke email kamu; akun baru dihapus setelah tautan itu dibuka dan dikonfirmasi.",
+        "a2": "File, alamat, keranjang, dan akses masuk dihapus; nama dan email dianonimkan.",
+        "a3": "Pesanan lunas dan invoice tetap disimpan tanpa nama, email, atau alamat jalan.",
+        "a4": "Tindakan ini tidak bisa dibatalkan."
+      },
+      "keep": "Batal",
+      "confirmFiles": "Hapus file",
+      "confirmAccount": "Kirim tautan konfirmasi",
+      "filesDone": "File sedang dihapus dari server. Biasanya selesai dalam beberapa menit.",
+      "accountRequested": "Tautan konfirmasi sudah dikirim ke email kamu dan berlaku 60 menit.",
+      "errors": {
+        "generic": "Gagal. Coba lagi.",
+        "network": "Koneksi terputus. Coba lagi.",
+        "active_orders": "Masih ada pesanan yang berjalan.",
+        "rate_limited": "Terlalu banyak permintaan. Coba lagi dalam satu jam.",
+        "unauthenticated": "Masuk dulu untuk melanjutkan."
+      }
+    },
+    "confirm": {
+      "title": "Hapus akun Plastix",
+      "lede": "Kamu membuka tautan konfirmasi dari email. Akun belum dihapus sampai kamu menekan tombol di bawah.",
+      "noToken": "Tautan ini tidak lengkap. Minta tautan baru dari halaman Akun.",
+      "p1": "File, alamat, keranjang, dan akses masuk dihapus.",
+      "p2": "Nama dan email dianonimkan; pesanan lunas dan invoice tetap disimpan tanpa data pribadi.",
+      "p3": "Tindakan ini tidak bisa dibatalkan.",
+      "confirm": "Hapus akun saya permanen",
+      "done": "Akun kamu sudah dihapus. File sedang dihapus dari server.",
+      "home": "Ke beranda",
+      "errors": {
+        "generic": "Gagal menghapus. Coba lagi.",
+        "network": "Koneksi terputus. Coba lagi.",
+        "invalid_token": "Tautan tidak valid atau sudah dipakai. Minta tautan baru dari halaman Akun.",
+        "expired_token": "Tautan sudah kedaluwarsa (60 menit). Minta tautan baru dari halaman Akun.",
+        "active_orders": "Ada pesanan yang masih berjalan, jadi akun belum bisa dihapus."
+      }
+    }
   },
   "footer": {
     "label": "Tautan situs",
@@ -300,7 +348,7 @@
   },
   "admin": {
     "title": "Admin",
-    "lede": "Kerangka panel internal. Bagian di bawah dibangun di M9 dan hanya tampil sesuai peranmu.",
+    "lede": "Panel internal Plastix. Bagian yang tampil mengikuti peranmu.",
     "role": "Peran",
     "roles": {
       "owner": "Owner",
@@ -315,8 +363,28 @@
       "production": "Antrean produksi",
       "review": "Review manual",
       "catalog": "Katalog & lisensi",
+      "printers": "Printer & nozzle",
+      "materials": "Material & stok",
       "pricing": "Harga & operasional",
       "reports": "Laporan"
+    },
+    "overview": {
+      "title": "Hari ini",
+      "work": "Perlu dikerjakan",
+      "reviews": "Review manual menunggu",
+      "slicing": "Antrean slicing",
+      "slicingCounts": "{waiting} antre · {active} jalan",
+      "slicingFailed": "{count} job slicing gagal; cek log worker.",
+      "unknown": "tidak terjangkau",
+      "printers": "Printer",
+      "printerStatus": {
+        "ACTIVE": "Aktif",
+        "MAINTENANCE": "Maintenance",
+        "INACTIVE": "Nonaktif"
+      },
+      "lowStock": "Stok kritis ({count})",
+      "stockOk": "Semua warna di atas ambang.",
+      "openMaterials": "Buka material & stok →"
     }
   },
   "workspace": {
@@ -623,13 +691,22 @@
     "provisionalNote": "Harga bersifat sementara sebelum tarif final diaktifkan; ongkir J&T dihitung di checkout.",
     "checkout": "Lanjut ke checkout",
     "blockedNeedsReview": "Ada item yang masih perlu ditinjau admin sebelum checkout dibuka.",
-    "blockedQuoteExpired": "Ada item dengan quote kedaluwarsa; hitung ulang di halaman unggah sebelum checkout.",
+    "blockedQuoteExpired": "Ada item dengan quote kedaluwarsa; tekan Hitung ulang pada item itu sebelum checkout.",
     "needsReviewBadge": "Perlu ditinjau",
     "expiredBadge": "Quote kedaluwarsa",
     "uploadLabel": "File unggahan",
     "libraryLabel": "Model Library",
     "reviewPricePending": "Menunggu review",
-    "checkoutSoon": "Checkout & pembayaran Duitku tersedia setelah seluruh item siap."
+    "checkoutSoon": "Checkout & pembayaran Duitku tersedia setelah seluruh item siap.",
+    "rejectedBadge": "Ditolak",
+    "rejectedReason": "Alasan: {reason}",
+    "rejectedPrice": "Tidak dapat dicetak",
+    "blockedRejected": "Ada file yang ditolak setelah ditinjau; hapus dari keranjang untuk lanjut checkout.",
+    "requote": "Hitung ulang",
+    "requoteRunning": "Menghitung ulang dengan profil terbaru…",
+    "requoteFailed": "Gagal menghitung ulang. Coba lagi atau unggah ulang file.",
+    "colourUnavailableBadge": "Warna habis",
+    "blockedColourUnavailable": "Ada warna yang baru saja habis; hapus item itu lalu pilih warna lain sebelum checkout."
   },
   "adminCatalog": {
     "title": "Katalog Library",
@@ -792,7 +869,10 @@
       "openDuitku": "Buka halaman pembayaran Duitku",
       "pollingHint": "Halaman ini otomatis memperbarui status setelah pembayaran terkonfirmasi.",
       "paidBanner": "Pembayaran diterima! Pesananmu sudah masuk antrean cetak Bambu Lab P1S.",
-      "cancelledBanner": "Pesanan dibatalkan atau batas waktu pembayaran 24 jam telah berakhir."
+      "cancelledBanner": "Pesanan dibatalkan atau batas waktu pembayaran 24 jam telah berakhir.",
+      "productionBanner": "Pesananmu sedang diproduksi di Bambu Lab P1S.",
+      "shippedBanner": "Pesananmu sudah dikirim lewat J&T. Nomor resi: {awb}.",
+      "completedBanner": "Pesanan selesai. Terima kasih sudah mencetak di Plastix!"
     },
     "tracker": {
       "title": "Progres produksi & pengiriman"
@@ -810,6 +890,22 @@
       "weights": "Berat aktual {actual} g · Volumetrik {volumetric} g",
       "awb": "Nomor Resi J&T",
       "awbPending": "Nomor resi akan muncul setelah paket diserahkan ke J&T."
+    },
+    "reorder": {
+      "button": "Pesan lagi",
+      "added": "{count, plural, =0 {Tidak ada item yang bisa dipesan lagi.} other {# item masuk keranjang.}}",
+      "openCart": "Buka keranjang",
+      "reasons": {
+        "file_deleted": "file sudah dihapus",
+        "unavailable": "tidak tersedia lagi",
+        "colour_unavailable": "warna sedang habis",
+        "needs_review": "perlu ditinjau ulang, unggah lagi file-nya"
+      },
+      "errors": {
+        "generic": "Gagal memesan lagi. Coba lagi.",
+        "not_reorderable": "Hanya pesanan yang sudah selesai yang bisa dipesan lagi.",
+        "unauthenticated": "Masuk dulu untuk memesan lagi."
+      }
     }
   },
   "track": {
@@ -823,5 +919,479 @@
     "browseLibrary": "Buka Library",
     "uploadModel": "Unggah model",
     "openDetail": "Buka detail & pembayaran"
+  },
+  "adminShared": {
+    "close": "Tutup",
+    "hours": "Jam",
+    "minutes": "Menit",
+    "hoursUnit": "jam",
+    "minutesUnit": "mnt"
+  },
+  "adminOrders": {
+    "title": "Pesanan",
+    "back": "← Admin",
+    "searchLabel": "Cari pesanan",
+    "searchPlaceholder": "No. pesanan, nama, email",
+    "search": "Cari",
+    "filterLabel": "Saring menurut status",
+    "filters": {
+      "active": "Aktif",
+      "all": "Semua"
+    },
+    "count": "{count, plural, =0 {Tidak ada pesanan} other {# pesanan}}",
+    "empty": "Belum ada pesanan di status ini.",
+    "emptySearch": "Tidak ada pesanan yang cocok dengan \"{q}\".",
+    "items": "{count, plural, other {# item}}",
+    "pagination": "Halaman daftar pesanan",
+    "prev": "Sebelumnya",
+    "next": "Berikutnya",
+    "detailTitle": "Pesanan {orderNumber}",
+    "backToList": "Semua pesanan",
+    "total": "Total",
+    "createdAt": "Dibuat",
+    "paidAt": "Dibayar",
+    "eta": "Estimasi kirim",
+    "paidAfterCancel": "Pembayaran masuk setelah pesanan dibatalkan atau kedaluwarsa. Periksa di Duitku, lalu catat refund untuk pelanggan.",
+    "nextStep": {
+      "title": "Langkah berikutnya",
+      "inProduction": "Pesanan ada di antrean produksi. Mulai, selesai, dan gagal cetak dicatat dari sana.",
+      "openQueue": "Buka antrean produksi",
+      "qcHint": "Semua job sudah selesai dicetak. Periksa hasil, lepas support, lalu kemas.",
+      "qcPass": "Lolos QC, tandai Dikemas",
+      "awbLabel": "Nomor resi J&T",
+      "awbHint": "Huruf dan angka saja; spasi dan tanda hubung dibuang otomatis. Pelanggan menerima resi lewat email.",
+      "ship": "Tandai dikirim",
+      "shippedWith": "Dikirim dengan resi {awb}. Tandai selesai setelah paket diterima.",
+      "complete": "Tandai selesai",
+      "done": "Pesanan selesai.",
+      "refundOutstanding": "Pesanan dibatalkan. Refund yang belum dicatat: Rp {amount}.",
+      "cancelled": "Pesanan dibatalkan.",
+      "awaiting": "Menunggu pembayaran dari pelanggan. Batal otomatis setelah 24 jam."
+    },
+    "errors": {
+      "generic": "Gagal menyimpan. Coba lagi.",
+      "network": "Koneksi terputus. Periksa jaringan lalu coba lagi.",
+      "step_not_allowed": "Status pesanan sudah berubah. Muat ulang halaman.",
+      "awb_invalid": "Nomor resi tidak valid: 8–20 huruf atau angka.",
+      "reason_required": "Isi alasannya.",
+      "not_found": "Pesanan tidak ditemukan.",
+      "forbidden": "Peranmu tidak boleh melakukan ini.",
+      "invalid_request": "Isian belum lengkap.",
+      "amount_invalid": "Nominal harus rupiah bulat lebih dari 0.",
+      "amount_exceeds_refundable": "Nominal melebihi sisa yang bisa direfund.",
+      "nothing_refundable": "Pesanan ini sudah direfund penuh.",
+      "transfer_date_invalid": "Tanggal transfer tidak valid.",
+      "transfer_date_in_future": "Tanggal transfer tidak boleh setelah hari ini.",
+      "not_paid": "Pesanan belum dibayar, jadi tidak ada yang direfund."
+    },
+    "refund": {
+      "open": "Catat refund",
+      "list": "Refund tercatat",
+      "title": "Catat refund manual",
+      "remaining": "Sisa yang bisa direfund: Rp {amount}",
+      "amount": "Nominal yang ditransfer",
+      "date": "Tanggal transfer",
+      "reason": "Alasan (dikirim ke pelanggan)",
+      "reference": "Referensi transfer bank (opsional)",
+      "note": "Catatan internal (opsional)",
+      "confirm": "Simpan refund & kirim email"
+    },
+    "cancel": {
+      "open": "Batalkan pesanan",
+      "title": "Batalkan pesanan?",
+      "paidHint": "Pesanan sudah dibayar. Job di antrean dihapus dan stok yang dicadangkan dikembalikan. Transfer refund ke pelanggan lalu catat di sini.",
+      "unpaidHint": "Pesanan belum dibayar. Pelanggan menerima email pembatalan.",
+      "reason": "Alasan (dikirim ke pelanggan)",
+      "keep": "Jangan batalkan",
+      "confirm": "Batalkan pesanan"
+    },
+    "itemsTitle": "{count, plural, other {# item}}",
+    "itemType": {
+      "UPLOAD_PRINT": "Upload",
+      "LIBRARY_PRINT": "Library",
+      "DIGITAL": "File digital"
+    },
+    "qty": "×{qty}",
+    "overridden": "harga review",
+    "slots": "Filamen per slot AMS",
+    "duration": "{hours} j {minutes} m",
+    "production": "Produksi",
+    "noJobs": "Belum ada job produksi.",
+    "attempt": "percobaan {n}",
+    "jobStatus": {
+      "QUEUED": "Antre",
+      "PRINTING": "Dicetak",
+      "QC": "QC",
+      "COMPLETED": "Selesai",
+      "FAILED": "Gagal"
+    },
+    "actual": "Aktual {weight} g · {time}",
+    "paymentShipping": "Pembayaran & pengiriman",
+    "payment": "Pembayaran",
+    "paymentStatus": {
+      "PENDING": "menunggu",
+      "PAID": "lunas",
+      "FAILED": "gagal",
+      "EXPIRED": "kedaluwarsa",
+      "REFUNDED": "direfund penuh"
+    },
+    "courier": "Kurir",
+    "awb": "Resi",
+    "shippingCost": "Ongkir",
+    "historyTitle": "Riwayat",
+    "history": {
+      "order_paid": "Pembayaran diterima",
+      "order_status": "Status otomatis",
+      "order_step": "Diubah staf",
+      "order_cancel": "Pesanan dibatalkan",
+      "order_refund": "Refund dicatat",
+      "order_expired": "Kedaluwarsa otomatis",
+      "order_paid_after_cancel": "Pembayaran masuk setelah dibatalkan",
+      "production_start": "Cetak dimulai",
+      "production_complete": "Cetak selesai",
+      "production_fail": "Gagal cetak, masuk antrean lagi"
+    }
+  },
+  "adminProduction": {
+    "title": "Antrean produksi",
+    "back": "← Admin",
+    "lede": "Unduh file, buka di Bambu Studio di PC, kirim ke P1S, lalu tekan Mulai cetak. Tidak ada job yang terkirim ke printer secara otomatis.",
+    "empty": "Antrean kosong. Pesanan yang sudah dibayar muncul di sini.",
+    "printingTitle": "Sedang dicetak ({count})",
+    "groupTitle": "{material} · nozzle {nozzle} mm",
+    "jobs": "{count, plural, other {# job}}",
+    "attempt": "Percobaan {n}",
+    "due": "Tenggat {date}",
+    "manualPreset": "Review manual",
+    "estimate": "Estimasi {weight} · {time}",
+    "pcEstimate": "PC {weight} · {time}",
+    "duration": "{hours} j {minutes} m",
+    "downloadPlate": "Plat {n}",
+    "downloadGcode": "G-code 3MF",
+    "downloadModel": "Model asli",
+    "noFiles": "Tidak ada file server. Slice manual dari model asli.",
+    "start": "Mulai cetak",
+    "complete": "Selesai",
+    "fail": "Gagal",
+    "errors": {
+      "generic": "Gagal menyimpan. Coba lagi.",
+      "network": "Koneksi terputus. Periksa jaringan lalu coba lagi.",
+      "job_not_queued": "Job ini sudah dimulai. Muat ulang halaman.",
+      "job_not_printing": "Job ini tidak sedang dicetak. Muat ulang halaman.",
+      "pc_estimate_required": "Isi berat dan waktu dari Bambu Studio.",
+      "actual_invalid": "Isi berat (g) dan waktu cetak aktual.",
+      "reason_required": "Isi penyebab gagal cetak.",
+      "not_found": "Job tidak ditemukan.",
+      "forbidden": "Peranmu tidak boleh melakukan ini.",
+      "invalid_request": "Isian belum lengkap."
+    },
+    "sheet": {
+      "notes": "Catatan (opsional)",
+      "start": {
+        "title": "Mulai cetak",
+        "hint": "Tekan setelah plat dikirim ke P1S dari Bambu Studio.",
+        "resliced": "Saya slice ulang atau mengubah pengaturan di Bambu Studio PC",
+        "pcWeight": "Estimasi berat dari Bambu Studio",
+        "pcTime": "Estimasi waktu dari Bambu Studio",
+        "confirm": "Catat mulai cetak"
+      },
+      "complete": {
+        "title": "Cetak selesai",
+        "hint": "Estimasi: {weight} · {time}. Timbang hasilnya dan baca waktu cetak di layar printer.",
+        "weight": "Berat aktual",
+        "time": "Waktu cetak aktual",
+        "confirm": "Simpan & potong stok"
+      },
+      "fail": {
+        "title": "Gagal cetak",
+        "hint": "Job baru langsung masuk antrean tanpa biaya untuk pelanggan.",
+        "reason": "Penyebab",
+        "wasted": "Filamen terbuang",
+        "time": "Waktu sampai gagal (opsional)",
+        "confirm": "Catat gagal & antre ulang"
+      }
+    }
+  },
+  "adminReviews": {
+    "title": "Review manual",
+    "back": "← Admin",
+    "lede": "File yang gagal pemeriksaan otomatis dan sudah dimasukkan pelanggan ke keranjang. Unduh, cek di Bambu Studio, lalu beri harga atau tolak dengan alasan.",
+    "pendingTitle": "Menunggu keputusan ({count})",
+    "empty": "Tidak ada file yang menunggu review.",
+    "recentTitle": "Keputusan terakhir",
+    "anonymous": "Pengunjung tanpa akun (tidak menerima email)",
+    "requestedAt": "Diminta {date}",
+    "material": "Material",
+    "dims": "Dimensi",
+    "volume": "Volume",
+    "quantity": "Jumlah",
+    "carts": "{count} keranjang",
+    "issues": "Hasil pemeriksaan yang bermasalah",
+    "download": "Model asli",
+    "fileGone": "File sudah dihapus",
+    "approve": "Setujui & beri harga",
+    "reject": "Tolak",
+    "approved": "Disetujui",
+    "rejected": "Ditolak",
+    "pricePerUnit": "Rp {price} / unit",
+    "errors": {
+      "generic": "Gagal menyimpan. Coba lagi.",
+      "network": "Koneksi terputus. Periksa jaringan lalu coba lagi.",
+      "price_invalid": "Harga harus rupiah bulat lebih dari 0.",
+      "estimate_invalid": "Isi estimasi berat (g) dan waktu cetak per unit.",
+      "reason_required": "Isi alasan penolakan.",
+      "already_rejected": "File ini sudah ditolak.",
+      "not_reviewable": "File ini tidak lagi menunggu review.",
+      "not_found": "Review tidak ditemukan.",
+      "forbidden": "Peranmu tidak boleh memutuskan review.",
+      "invalid_request": "Isian belum lengkap."
+    },
+    "sheet": {
+      "approve": {
+        "title": "Setujui & beri harga",
+        "hint": "Harga dan estimasi per unit. Pelanggan bisa checkout selama masa berlaku quote; produksi memakai slice manual dari model asli.",
+        "price": "Harga per unit",
+        "weight": "Estimasi berat per unit",
+        "time": "Estimasi waktu cetak per unit",
+        "notes": "Catatan internal (opsional)",
+        "confirm": "Setujui & kirim email"
+      },
+      "reject": {
+        "title": "Tolak file",
+        "hint": "Alasan dikirim ke pelanggan dan tampil di keranjang.",
+        "reason": "Alasan penolakan",
+        "confirm": "Tolak & kirim email"
+      }
+    }
+  },
+  "adminPrinters": {
+    "title": "Printer & nozzle",
+    "back": "← Admin",
+    "lede": "Status printer menentukan apakah pesanan lunas masuk antrean. Profil nozzle quick-swap bisa diaktifkan untuk kebutuhan khusus; preset pelanggan selalu memakai 0,4 mm.",
+    "buildVolume": "Build volume",
+    "margin": "Margin aman",
+    "enclosure": "Enclosure",
+    "yes": "Ya",
+    "no": "Tidak",
+    "timeFactor": "Faktor koreksi waktu",
+    "timeFactorHint": "Faktor koreksi diubah dari laporan kalibrasi setelah ada cetakan nyata.",
+    "status": "Status",
+    "statuses": {
+      "ACTIVE": "Aktif",
+      "MAINTENANCE": "Maintenance",
+      "INACTIVE": "Nonaktif"
+    },
+    "nozzles": "Profil nozzle",
+    "customerNozzle": "Dipakai semua preset pelanggan",
+    "errors": {
+      "generic": "Gagal menyimpan. Coba lagi.",
+      "network": "Koneksi terputus. Periksa jaringan lalu coba lagi.",
+      "invalid_request": "Ada isian yang tidak valid atau di luar batas.",
+      "forbidden": "Peranmu tidak boleh mengubah ini.",
+      "not_found": "Data tidak ditemukan. Muat ulang halaman.",
+      "customer_nozzle_required": "Nozzle 0,4 mm harus tetap aktif untuk preset pelanggan."
+    }
+  },
+  "adminMaterials": {
+    "title": "Material & stok",
+    "back": "← Admin",
+    "lede": "Stok tersedia = stok − cadangan pesanan lunas. Warna dengan stok tersedia 0 otomatis tidak ditawarkan ke pelanggan; produksi memotong stok sesuai berat timbangan.",
+    "offered": "Ditawarkan",
+    "newColour": "Warna baru",
+    "noColours": "Belum ada warna.",
+    "hidden": "disembunyikan",
+    "finishes": {
+      "matte": "Matte",
+      "silk": "Silk",
+      "metallic": "Metalik"
+    },
+    "available": "tersedia",
+    "critical": "stok kritis",
+    "soldOut": "habis, disembunyikan",
+    "stock": "Stok",
+    "reserved": "Cadangan",
+    "threshold": "Ambang",
+    "adjust": "Stok",
+    "editColour": "Ubah {colour}",
+    "stockSheet": {
+      "title": "Ubah stok",
+      "current": "Stok sekarang {stock}, dicadangkan {reserved}.",
+      "direction": "Arah perubahan",
+      "in": "Tambah",
+      "out": "Kurangi",
+      "grams": "Jumlah",
+      "reason": "Alasan",
+      "reasonHint": "Contoh: spool baru 1 kg, koreksi setelah ditimbang.",
+      "confirm": "Simpan stok"
+    },
+    "colourSheet": {
+      "createTitle": "Warna {material} baru",
+      "editTitle": "Ubah warna",
+      "colorName": "Nama warna",
+      "brand": "Merek",
+      "colorHex": "Warna",
+      "finish": "Finishing",
+      "translucent": "Bening / tembus cahaya",
+      "pricePerKg": "Harga per kg",
+      "density": "Densitas",
+      "threshold": "Ambang stok kritis",
+      "startsEmpty": "Warna baru mulai dengan stok 0 g dan baru tampil ke pelanggan setelah stok ditambahkan.",
+      "confirm": "Simpan warna"
+    },
+    "errors": {
+      "generic": "Gagal menyimpan. Coba lagi.",
+      "network": "Koneksi terputus. Periksa jaringan lalu coba lagi.",
+      "invalid_request": "Ada isian yang tidak valid atau di luar batas.",
+      "forbidden": "Peranmu tidak boleh mengubah ini.",
+      "not_found": "Data tidak ditemukan. Muat ulang halaman.",
+      "reason_required": "Isi alasan perubahan stok.",
+      "stock_negative": "Stok tidak boleh kurang dari 0 g.",
+      "color_invalid": "Warna harus format #RRGGBB."
+    }
+  },
+  "adminPricing": {
+    "title": "Harga & operasional",
+    "back": "← Admin",
+    "lede": "Setiap simpan membuat versi harga baru; quote dan pesanan lama tetap memakai angka saat dibuat. Harga publik masih \"sementara\" sampai versi berlaku ditandai siap.",
+    "configured": "Harga berlaku sudah ditinjau owner (isConfigured).",
+    "provisional": "Harga berlaku belum ditinjau: pelanggan melihat \"Harga sementara\". Periksa angka di bawah lalu centang siap dipakai.",
+    "pricingTitle": "Parameter harga",
+    "settingsTitle": "Kapasitas & soft launch",
+    "fields": {
+      "wasteAndRiskPct": "Cadangan sisa & gagal cetak",
+      "paymentFeeReservePct": "Cadangan biaya pembayaran",
+      "machineRatePerHourIdr": "Tarif mesin per jam",
+      "postProcessingPerUnitIdr": "Post-processing per unit",
+      "setupFeePerLineIdr": "Biaya setup per baris",
+      "minLinePriceIdr": "Harga minimum per baris",
+      "roundingStepIdr": "Pembulatan ke atas",
+      "quoteValidityDays": "Masa berlaku quote",
+      "packagingWeightG": "Berat kemasan",
+      "packagingPaddingMm": "Padding kemasan",
+      "isConfigured": "Angka sudah ditinjau dan siap dipakai untuk harga publik",
+      "printHoursPerDay": "Jam cetak per hari",
+      "dailyOrderCap": "Batas pesanan per hari",
+      "workDays": "Hari kerja",
+      "holidays": "Hari libur (satu tanggal per baris, YYYY-MM-DD)",
+      "softLaunch": "Soft launch: checkout hanya untuk email di allowlist",
+      "checkoutAllowlist": "Allowlist checkout ({count} email, satu per baris)"
+    },
+    "hints": {
+      "wasteAndRiskPct": "Ditambahkan ke biaya material (rumus PRD §6).",
+      "paymentFeeReservePct": "Cadangan MDR, tidak tampil sebagai biaya terpisah.",
+      "dailyOrderCap": "Kosongkan bila tanpa batas.",
+      "softLaunch": "Matikan saat toko dibuka untuk umum."
+    },
+    "units": {
+      "days": "hari",
+      "hours": "jam",
+      "orders": "pesanan"
+    },
+    "days": {
+      "0": "Min",
+      "1": "Sen",
+      "2": "Sel",
+      "3": "Rab",
+      "4": "Kam",
+      "5": "Jum",
+      "6": "Sab"
+    },
+    "savePricing": "Simpan sebagai versi baru",
+    "saveSettings": "Simpan pengaturan",
+    "saved": {
+      "pricing": "Versi harga baru berlaku sekarang.",
+      "settings": "Pengaturan tersimpan."
+    },
+    "history": "Riwayat versi",
+    "historyLine": "mesin Rp {machine}/j · min Rp {min} · sisa {waste}%",
+    "historyActive": "siap",
+    "historyDraft": "draf",
+    "errors": {
+      "generic": "Gagal menyimpan. Coba lagi.",
+      "network": "Koneksi terputus. Periksa jaringan lalu coba lagi.",
+      "invalid_request": "Ada isian yang tidak valid atau di luar batas.",
+      "forbidden": "Peranmu tidak boleh mengubah ini.",
+      "not_found": "Data tidak ditemukan. Muat ulang halaman.",
+      "email_invalid": "Ada email allowlist yang tidak valid."
+    }
+  },
+  "adminReports": {
+    "title": "Laporan",
+    "back": "← Admin",
+    "lede": "Penjualan dan operasional dalam rentang tanggal (kalender Jakarta). Kalibrasi memakai semua cetakan nyata, tanpa batas tanggal.",
+    "rangeLabel": "Rentang laporan",
+    "range": {
+      "from": "Dari",
+      "to": "Sampai"
+    },
+    "apply": "Terapkan",
+    "rangeDays": "{days} hari",
+    "salesTitle": "Penjualan",
+    "revenue": "Pendapatan",
+    "revenueSub": "termasuk ongkir",
+    "orders": "Pesanan",
+    "ordersCount": "{count} pesanan",
+    "aov": "Rata-rata pesanan",
+    "refunds": "Refund",
+    "net": "Bersih",
+    "revenueChart": "Pendapatan lunas per hari",
+    "revenueChartLabel": "Grafik batang pendapatan lunas per hari selama {days} hari",
+    "peak": "puncak {amount}",
+    "asTable": "Lihat sebagai tabel",
+    "day": "Tanggal",
+    "byItemType": "Per jenis item",
+    "byMaterial": "Per material",
+    "segment": "Segmen",
+    "units": "Unit",
+    "noData": "Belum ada data.",
+    "itemType": {
+      "UPLOAD_PRINT": "Upload",
+      "LIBRARY_PRINT": "Library",
+      "DIGITAL": "File digital"
+    },
+    "funnelTitle": "Funnel",
+    "funnelHint": "Sesi unik per tahap dalam rentang ini (bukan kohort). Kunjungan dihitung sekali per sesi browser, tanpa bot. Pesanan library melewati tahap upload dan quote, jadi tahap berikutnya bisa lebih besar.",
+    "stages": {
+      "visit": "Kunjungan",
+      "upload_created": "Upload",
+      "quote_created": "Quote",
+      "cart_added": "Keranjang",
+      "checkout_started": "Checkout",
+      "order_paid": "Dibayar"
+    },
+    "fromPrevious": "{pct} dari sebelumnya",
+    "opsTitle": "Operasional",
+    "completedJobs": "Cetak selesai",
+    "failureRate": "Gagal cetak",
+    "failedJobs": "{count} gagal",
+    "printHours": "Jam cetak",
+    "shippedOrders": "Pesanan dikirim",
+    "leadTime": "Median lunas → kirim",
+    "hours": "{h} jam",
+    "calibrationTitle": "Kalibrasi",
+    "gatePass": "Gerbang akurasi lolos: berat ≤ 5%, waktu ≤ 15% dari cetakan nyata.",
+    "gateFail": "Gerbang akurasi belum lolos.",
+    "runs": "Cetakan terukur",
+    "weightError": "Selisih berat",
+    "weightTarget": "target ≤ 5%",
+    "timeErrorRaw": "Selisih waktu (mentah)",
+    "timeErrorCorrected": "Selisih waktu (terkoreksi)",
+    "timeTarget": "target ≤ 15%",
+    "factorTitle": "Faktor koreksi waktu per printer",
+    "printer": "Printer",
+    "prints": "Cetakan",
+    "currentFactor": "Berlaku",
+    "suggestedFactor": "Saran",
+    "applyFactor": "Terapkan ke printer",
+    "combos": "Per kombinasi material / nozzle / preset",
+    "combo": "Kombinasi",
+    "missesTitle": "Pencarian tanpa hasil",
+    "noMisses": "Belum ada pencarian tanpa hasil.",
+    "errors": {
+      "generic": "Gagal menyimpan. Coba lagi.",
+      "network": "Koneksi terputus. Periksa jaringan lalu coba lagi.",
+      "factor_invalid": "Faktor harus antara 0,5 dan 2.",
+      "forbidden": "Hanya owner yang boleh menerapkan faktor."
+    }
   }
 }

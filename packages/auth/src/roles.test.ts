@@ -20,6 +20,18 @@ describe('roles', () => {
     expect(can('operator', { catalog: ['write'] })).toBe(false);
   });
 
+  it('only the owner records refunds and changes shop settings (M9)', () => {
+    expect(can('owner', { refund: ['write'], settings: ['write'], stock: ['write'] })).toBe(true);
+    expect(can('operator', { refund: ['write'] })).toBe(false);
+    expect(can('operator', { settings: ['write'] })).toBe(false);
+    expect(can('curator', { refund: ['write'] })).toBe(false);
+  });
+
+  it('operator may correct stock when swapping spools, curator may not', () => {
+    expect(can('operator', { stock: ['write'] })).toBe(true);
+    expect(can('curator', { stock: ['write'] })).toBe(false);
+  });
+
   it('curator manages the catalog only', () => {
     expect(can('curator', { catalog: ['read', 'write'] })).toBe(true);
     expect(can('curator', { order: ['read'] })).toBe(false);

@@ -1,5 +1,6 @@
 import { type Database, filaments, materials, qualityPresets } from '@plastix/db';
 import { and, asc, eq } from 'drizzle-orm';
+import { filamentOffered } from './filament-stock.ts';
 
 /** Customers always slice on the 0.4 mm nozzle (the PRD presets are 0.4-based). */
 export const CUSTOMER_NOZZLE_MM = 0.4;
@@ -62,7 +63,7 @@ export async function listCatalog(db: Database): Promise<Catalog> {
         translucent: filaments.translucent,
       })
       .from(filaments)
-      .where(eq(filaments.isActive, true))
+      .where(filamentOffered())
       // uuidv7 ids follow insertion, which is the stock order the seed and the admin keep.
       .orderBy(asc(filaments.createdAt), asc(filaments.id)),
     db

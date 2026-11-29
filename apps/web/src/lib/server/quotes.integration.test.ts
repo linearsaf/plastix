@@ -6,6 +6,7 @@ import { computeLinePrice } from '@plastix/core';
 import {
   assessments,
   filaments,
+  funnelEvents,
   materials,
   modelFiles,
   pricingConfigs,
@@ -373,6 +374,11 @@ describe.skipIf(!dockerAvailable)('quotes', () => {
     const again = await enqueue(owner, modelFileId, { rotationDeg: [0, 0, 360] });
     expect(again).toBe(first);
     expect(await enqueue(owner, modelFileId, { scaleFactorBp: 20_000 })).not.toBe(first);
+    const events = await ctx.db.select().from(funnelEvents).where(eq(funnelEvents.refId, modelFileId));
+    // Every accepted quote request counts; the funnel later counts distinct sessions per stage.
+    expect(events.map((e) => [e.event, e.sessionId])).toEqual(
+      Array.from({ length: 3 }, () => ['quote_created', owner.user.id]),
+    );
 
     const job = await queue.getJob(first);
     expect(job?.data).toMatchObject({ modelFileId, materialCode: 'PLA', source: 'upload' });

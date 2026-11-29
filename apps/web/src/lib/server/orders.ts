@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { generateInvoicePdf, transition } from '@plastix/core';
+import { generateInvoicePdf, type OrderStatus, transition } from '@plastix/core';
 import {
   addresses,
   auditLogs,
@@ -10,8 +10,6 @@ import {
   orderItems,
   orders,
   payments,
-  printers,
-  productionJobs,
   shipments,
   shopSettings,
   user as userTable,
@@ -20,6 +18,8 @@ import { isDuitkuIp, verifyCallback } from '@plastix/duitku';
 import { type Mailer, type OrderEmailLocale, orderAwaitingPaymentEmail, orderPaidEmail } from '@plastix/mail';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
+import { audit } from './admin/audit.ts';
+import { createProductionJobsForOrder, syncOrderProgress } from './admin/production-sync.ts';
 import { getCartSnapshot } from './cart.ts';
 import { type DuitkuRuntime, getDuitkuRuntime } from './duitku.ts';
 import { estimateCatalogShipDate } from './eta.ts';
@@ -243,7 +243,7 @@ export async function createCheckoutOrder(
           slotFilamentIds: item.slotFilamentIds,
           provisional: item.provisional,
         },
-        isPriceOverridden: false,
+        isPriceOverridden: item.priceOverridden,
       });
     }
 
@@ -367,6 +367,36 @@ export async function buildOrderInvoiceData(db: Database, orderNumber: string) {
   return { order, customer, pdfBytes };
 }
 
+/**
+ * A signed success callback for an order that already expired or was cancelled: the customer
+ * paid anyway. Recorded once (Duitku retries) so /admin/orders shows it and Saf can refund.
+ */
+async function flagPaidAfterCancel(
+  db: Database,
+  orderNumber: string,
+  data: { amount: number; reference: string; paymentCode: string },
+): Promise<void> {
+  const [existing] = await db
+    .select({ id: auditLogs.id })
+    .from(auditLogs)
+    .where(
+      and(
+        eq(auditLogs.entityType, 'order'),
+        eq(auditLogs.entityId, orderNumber),
+        eq(auditLogs.action, 'order.paid_after_cancel'),
+      ),
+    )
+    .limit(1);
+  if (existing) return;
+  await audit(db, {
+    actorId: null,
+    action: 'order.paid_after_cancel',
+    entityType: 'order',
+    entityId: orderNumber,
+    payload: { amountIdr: data.amount, reference: data.reference, paymentCode: data.paymentCode },
+  });
+}
+
 export async function processDuitkuWebhook(
   db: Database,
   request: Request,
@@ -399,6 +429,9 @@ export async function processDuitkuWebhook(
   }
 
   if (order.status !== 'awaiting_payment') {
+    if (order.status === 'cancelled' && verdict.data.resultCode === '00') {
+      await flagPaidAfterCancel(db, order.orderNumber, verdict.data);
+    }
     return Response.json({ ok: true, idempotent: true });
   }
 
@@ -419,6 +452,7 @@ export async function processDuitkuWebhook(
 
   const next = transition(order.status, 'pay');
   const paidAt = new Date();
+  let finalStatus: OrderStatus = next.status;
 
   await db.transaction(async (tx) => {
     await tx.update(orders).set({ status: next.status, paidAt }).where(eq(orders.id, order.id));
@@ -433,28 +467,7 @@ export async function processDuitkuWebhook(
       })
       .where(eq(payments.orderId, order.id));
 
-    const [activePrinter] = await tx
-      .select({ id: printers.id })
-      .from(printers)
-      .where(eq(printers.status, 'ACTIVE'))
-      .limit(1);
-
-    const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, order.id));
-    if (activePrinter) {
-      for (const item of items) {
-        if (item.itemType === 'DIGITAL') continue;
-        await tx.insert(productionJobs).values({
-          orderItemId: item.id,
-          printerId: activePrinter.id,
-          nozzleDiameterMm: item.nozzleDiameterMm ?? 0.4,
-          filamentId: item.filamentId,
-          sliceResultId: item.sliceResultId,
-          status: 'QUEUED',
-          attemptNumber: 1,
-          priorityDueAt: order.estimatedCompletionAt ?? paidAt,
-        });
-      }
-    }
+    await createProductionJobsForOrder(tx, order.id, order.estimatedCompletionAt ?? paidAt);
 
     await tx.insert(funnelEvents).values({
       event: 'order_paid',
@@ -474,6 +487,9 @@ export async function processDuitkuWebhook(
         paymentCode: verdict.data.paymentCode,
       },
     });
+
+    // Paid → Antre once jobs exist; nothing goes further until Saf starts a print (M9-Q1).
+    finalStatus = await syncOrderProgress(tx, order.id, null);
   });
 
   const mailer = deps.mailer !== undefined ? deps.mailer : getMailer();
@@ -503,7 +519,7 @@ export async function processDuitkuWebhook(
     }
   }
 
-  return Response.json({ ok: true, status: next.status });
+  return Response.json({ ok: true, status: finalStatus });
 }
 
 export async function listCustomerOrders(db: Database, userId: string) {

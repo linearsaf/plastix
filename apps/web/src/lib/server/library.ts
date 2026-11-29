@@ -30,6 +30,7 @@ import { z } from 'zod';
 import { getDb } from '@/lib/auth/server.ts';
 import { CUSTOMER_NOZZLE_MM } from './cart.ts';
 import { estimateCatalogShipDate } from './eta.ts';
+import { filamentOffered } from './filament-stock.ts';
 import { latestPricingConfig } from './price.ts';
 
 export interface CategoryNode {
@@ -508,7 +509,7 @@ export async function getPublishedCatalogItem(
   const filamentRows = await db
     .select()
     .from(filaments)
-    .where(and(inArray(filaments.materialId, materialIds), eq(filaments.isActive, true)))
+    .where(and(inArray(filaments.materialId, materialIds), filamentOffered()))
     .orderBy(asc(filaments.pricePerKgIdr), asc(filaments.createdAt));
 
   const basePricingParams = {

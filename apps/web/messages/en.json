@@ -261,7 +261,55 @@
     "signOut": "Sign out",
     "orders": "Orders & payments",
     "ordersHint": "View your order history, QRIS/VA payment codes, J&T tracking numbers and PDF invoices.",
-    "viewOrders": "View all orders"
+    "viewOrders": "View all orders",
+    "data": {
+      "title": "My data",
+      "lede": "You can delete your model files and your account yourself. Paid orders stay as financial records.",
+      "openOrders": "You still have an open order (from awaiting payment to shipped). You can delete once it is completed or cancelled.",
+      "deleteFiles": "Delete all model files",
+      "deleteAccount": "Delete account",
+      "filesTitle": "Delete all model files?",
+      "accountTitle": "Delete your account?",
+      "points": {
+        "f1": "Every file you uploaded is deleted from our servers, including files of finished orders.",
+        "f2": "Upload items in your cart go too; library items stay.",
+        "f3": "Order again stops working for upload orders.",
+        "a1": "We email you a confirmation link; the account is deleted only after you open it and confirm.",
+        "a2": "Files, addresses, cart and sign-in are deleted; your name and email are anonymised.",
+        "a3": "Paid orders and invoices are kept without your name, email or street address.",
+        "a4": "This cannot be undone."
+      },
+      "keep": "Cancel",
+      "confirmFiles": "Delete files",
+      "confirmAccount": "Send confirmation link",
+      "filesDone": "Your files are being deleted from our servers. This usually takes a few minutes.",
+      "accountRequested": "We emailed you a confirmation link; it is valid for 60 minutes.",
+      "errors": {
+        "generic": "Something went wrong. Try again.",
+        "network": "Connection lost. Try again.",
+        "active_orders": "You still have an open order.",
+        "rate_limited": "Too many requests. Try again in an hour.",
+        "unauthenticated": "Sign in to continue."
+      }
+    },
+    "confirm": {
+      "title": "Delete your Plastix account",
+      "lede": "You opened the confirmation link from your email. Nothing is deleted until you press the button below.",
+      "noToken": "This link is incomplete. Request a new one from your Account page.",
+      "p1": "Files, addresses, cart and sign-in are deleted.",
+      "p2": "Your name and email are anonymised; paid orders and invoices are kept without personal data.",
+      "p3": "This cannot be undone.",
+      "confirm": "Permanently delete my account",
+      "done": "Your account is deleted. Your files are being removed from our servers.",
+      "home": "Go to home",
+      "errors": {
+        "generic": "Could not delete. Try again.",
+        "network": "Connection lost. Try again.",
+        "invalid_token": "This link is invalid or already used. Request a new one from your Account page.",
+        "expired_token": "This link expired (60 minutes). Request a new one from your Account page.",
+        "active_orders": "An order is still open, so the account cannot be deleted yet."
+      }
+    }
   },
   "footer": {
     "label": "Site links",
@@ -300,7 +348,7 @@
   },
   "admin": {
     "title": "Admin",
-    "lede": "Frame of the internal panel. The sections below arrive in M9 and only show for your role.",
+    "lede": "Plastix's internal panel. You see the areas your role allows.",
     "role": "Role",
     "roles": {
       "owner": "Owner",
@@ -315,8 +363,28 @@
       "production": "Production queue",
       "review": "Manual review",
       "catalog": "Catalog & licences",
+      "printers": "Printers & nozzles",
+      "materials": "Materials & stock",
       "pricing": "Pricing & operations",
       "reports": "Reports"
+    },
+    "overview": {
+      "title": "Today",
+      "work": "To do",
+      "reviews": "Manual reviews waiting",
+      "slicing": "Slicing queue",
+      "slicingCounts": "{waiting} waiting · {active} running",
+      "slicingFailed": "{count} slicing jobs failed; check the worker log.",
+      "unknown": "unreachable",
+      "printers": "Printers",
+      "printerStatus": {
+        "ACTIVE": "Active",
+        "MAINTENANCE": "Maintenance",
+        "INACTIVE": "Inactive"
+      },
+      "lowStock": "Low stock ({count})",
+      "stockOk": "Every colour is above its threshold.",
+      "openMaterials": "Open materials & stock →"
     }
   },
   "workspace": {
@@ -623,13 +691,22 @@
     "provisionalNote": "Prices remain provisional until final tariffs are enabled; J&T shipping is calculated at checkout.",
     "checkout": "Proceed to checkout",
     "blockedNeedsReview": "One or more items still need manual review before checkout.",
-    "blockedQuoteExpired": "One or more quotes have expired; re-quote them in the upload workspace before checkout.",
+    "blockedQuoteExpired": "An item has an expired quote; press Recalculate on it before checkout.",
     "needsReviewBadge": "Needs review",
     "expiredBadge": "Quote expired",
     "uploadLabel": "Uploaded file",
     "libraryLabel": "Library model",
     "reviewPricePending": "Pending review",
-    "checkoutSoon": "All items must have a valid price before proceeding to Duitku & J&T checkout."
+    "checkoutSoon": "All items must have a valid price before proceeding to Duitku & J&T checkout.",
+    "rejectedBadge": "Rejected",
+    "rejectedReason": "Reason: {reason}",
+    "rejectedPrice": "Cannot be printed",
+    "blockedRejected": "A file was rejected after review; remove it from the cart to check out.",
+    "requote": "Recalculate",
+    "requoteRunning": "Recalculating with the latest profile…",
+    "requoteFailed": "Could not recalculate. Try again or upload the file again.",
+    "colourUnavailableBadge": "Colour sold out",
+    "blockedColourUnavailable": "A colour just sold out; remove that item and pick another colour before checkout."
   },
   "adminCatalog": {
     "title": "Library Catalog",
@@ -792,7 +869,10 @@
       "openDuitku": "Open Duitku payment page",
       "pollingHint": "This page refreshes automatically once payment is confirmed.",
       "paidBanner": "Payment confirmed! Your order is now queued for printing on our Bambu Lab P1S.",
-      "cancelledBanner": "This order was cancelled or its 24-hour payment window expired."
+      "cancelledBanner": "This order was cancelled or its 24-hour payment window expired.",
+      "productionBanner": "Your order is being produced on our Bambu Lab P1S.",
+      "shippedBanner": "Your order is on its way with J&T. Receipt number: {awb}.",
+      "completedBanner": "Order completed. Thank you for printing with Plastix!"
     },
     "tracker": {
       "title": "Production & delivery progress"
@@ -810,6 +890,22 @@
       "weights": "Actual {actual} g · Volumetric {volumetric} g",
       "awb": "J&T Tracking Number",
       "awbPending": "Tracking number will appear once the parcel is handed to J&T."
+    },
+    "reorder": {
+      "button": "Order again",
+      "added": "{count, plural, =0 {Nothing could be ordered again.} one {# item added to your cart.} other {# items added to your cart.}}",
+      "openCart": "Open cart",
+      "reasons": {
+        "file_deleted": "the file was deleted",
+        "unavailable": "no longer available",
+        "colour_unavailable": "colour sold out",
+        "needs_review": "needs a new review, upload the file again"
+      },
+      "errors": {
+        "generic": "Could not order again. Try again.",
+        "not_reorderable": "Only completed orders can be ordered again.",
+        "unauthenticated": "Sign in to order again."
+      }
     }
   },
   "track": {
@@ -823,5 +919,479 @@
     "browseLibrary": "Browse Library",
     "uploadModel": "Upload model",
     "openDetail": "Open order & payment"
+  },
+  "adminShared": {
+    "close": "Close",
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "hoursUnit": "h",
+    "minutesUnit": "min"
+  },
+  "adminOrders": {
+    "title": "Orders",
+    "back": "← Admin",
+    "searchLabel": "Search orders",
+    "searchPlaceholder": "Order no., name, email",
+    "search": "Search",
+    "filterLabel": "Filter by status",
+    "filters": {
+      "active": "Active",
+      "all": "All"
+    },
+    "count": "{count, plural, =0 {No orders} one {# order} other {# orders}}",
+    "empty": "No orders in this status yet.",
+    "emptySearch": "No orders match \"{q}\".",
+    "items": "{count, plural, one {# item} other {# items}}",
+    "pagination": "Order list pages",
+    "prev": "Previous",
+    "next": "Next",
+    "detailTitle": "Order {orderNumber}",
+    "backToList": "All orders",
+    "total": "Total",
+    "createdAt": "Created",
+    "paidAt": "Paid",
+    "eta": "Est. ship date",
+    "paidAfterCancel": "A payment arrived after this order was cancelled or expired. Check Duitku, then record a refund for the customer.",
+    "nextStep": {
+      "title": "Next step",
+      "inProduction": "This order is in the production queue. Start, finish and failed prints are recorded there.",
+      "openQueue": "Open production queue",
+      "qcHint": "Every job is printed. Inspect, remove supports, then pack.",
+      "qcPass": "Passed QC, mark packed",
+      "awbLabel": "J&T receipt number",
+      "awbHint": "Letters and digits only; spaces and dashes are removed. The customer gets it by email.",
+      "ship": "Mark shipped",
+      "shippedWith": "Shipped with receipt {awb}. Mark completed once delivered.",
+      "complete": "Mark completed",
+      "done": "Order completed.",
+      "refundOutstanding": "Order cancelled. Refund not yet recorded: Rp {amount}.",
+      "cancelled": "Order cancelled.",
+      "awaiting": "Waiting for the customer's payment. Cancels automatically after 24 hours."
+    },
+    "errors": {
+      "generic": "Could not save. Try again.",
+      "network": "Connection lost. Check the network and try again.",
+      "step_not_allowed": "The order status changed. Reload the page.",
+      "awb_invalid": "Invalid receipt number: 8–20 letters or digits.",
+      "reason_required": "Enter a reason.",
+      "not_found": "Order not found.",
+      "forbidden": "Your role cannot do this.",
+      "invalid_request": "Some fields are missing.",
+      "amount_invalid": "The amount must be whole rupiah above 0.",
+      "amount_exceeds_refundable": "The amount is more than what is left to refund.",
+      "nothing_refundable": "This order is already fully refunded.",
+      "transfer_date_invalid": "Invalid transfer date.",
+      "transfer_date_in_future": "The transfer date cannot be after today.",
+      "not_paid": "The order was never paid, so there is nothing to refund."
+    },
+    "refund": {
+      "open": "Record refund",
+      "list": "Recorded refunds",
+      "title": "Record a manual refund",
+      "remaining": "Left to refund: Rp {amount}",
+      "amount": "Amount transferred",
+      "date": "Transfer date",
+      "reason": "Reason (sent to the customer)",
+      "reference": "Bank transfer reference (optional)",
+      "note": "Internal note (optional)",
+      "confirm": "Save refund & send email"
+    },
+    "cancel": {
+      "open": "Cancel order",
+      "title": "Cancel this order?",
+      "paidHint": "The order is paid. Queued jobs are removed and reserved stock is released. Transfer the refund, then record it here.",
+      "unpaidHint": "The order is unpaid. The customer gets a cancellation email.",
+      "reason": "Reason (sent to the customer)",
+      "keep": "Keep order",
+      "confirm": "Cancel order"
+    },
+    "itemsTitle": "{count, plural, one {# item} other {# items}}",
+    "itemType": {
+      "UPLOAD_PRINT": "Upload",
+      "LIBRARY_PRINT": "Library",
+      "DIGITAL": "Digital file"
+    },
+    "qty": "×{qty}",
+    "overridden": "review price",
+    "slots": "Filament per AMS slot",
+    "duration": "{hours} h {minutes} m",
+    "production": "Production",
+    "noJobs": "No production jobs yet.",
+    "attempt": "attempt {n}",
+    "jobStatus": {
+      "QUEUED": "Queued",
+      "PRINTING": "Printing",
+      "QC": "QC",
+      "COMPLETED": "Done",
+      "FAILED": "Failed"
+    },
+    "actual": "Actual {weight} g · {time}",
+    "paymentShipping": "Payment & shipping",
+    "payment": "Payment",
+    "paymentStatus": {
+      "PENDING": "pending",
+      "PAID": "paid",
+      "FAILED": "failed",
+      "EXPIRED": "expired",
+      "REFUNDED": "fully refunded"
+    },
+    "courier": "Courier",
+    "awb": "Receipt",
+    "shippingCost": "Shipping",
+    "historyTitle": "History",
+    "history": {
+      "order_paid": "Payment received",
+      "order_status": "Status updated automatically",
+      "order_step": "Changed by staff",
+      "order_cancel": "Order cancelled",
+      "order_refund": "Refund recorded",
+      "order_expired": "Expired automatically",
+      "order_paid_after_cancel": "Payment arrived after cancellation",
+      "production_start": "Print started",
+      "production_complete": "Print finished",
+      "production_fail": "Print failed, queued again"
+    }
+  },
+  "adminProduction": {
+    "title": "Production queue",
+    "back": "← Admin",
+    "lede": "Download the files, open them in Bambu Studio on the PC, send to the P1S, then press Start print. Nothing is sent to the printer automatically.",
+    "empty": "The queue is empty. Paid orders show up here.",
+    "printingTitle": "Printing now ({count})",
+    "groupTitle": "{material} · {nozzle} mm nozzle",
+    "jobs": "{count, plural, one {# job} other {# jobs}}",
+    "attempt": "Attempt {n}",
+    "due": "Due {date}",
+    "manualPreset": "Manual review",
+    "estimate": "Estimate {weight} · {time}",
+    "pcEstimate": "PC {weight} · {time}",
+    "duration": "{hours} h {minutes} m",
+    "downloadPlate": "Plate {n}",
+    "downloadGcode": "G-code 3MF",
+    "downloadModel": "Original model",
+    "noFiles": "No server file. Slice the original model by hand.",
+    "start": "Start print",
+    "complete": "Done",
+    "fail": "Failed",
+    "errors": {
+      "generic": "Could not save. Try again.",
+      "network": "Connection lost. Check the network and try again.",
+      "job_not_queued": "This job already started. Reload the page.",
+      "job_not_printing": "This job is not printing. Reload the page.",
+      "pc_estimate_required": "Enter the weight and time from Bambu Studio.",
+      "actual_invalid": "Enter the actual weight (g) and print time.",
+      "reason_required": "Enter why the print failed.",
+      "not_found": "Job not found.",
+      "forbidden": "Your role cannot do this.",
+      "invalid_request": "Some fields are missing."
+    },
+    "sheet": {
+      "notes": "Notes (optional)",
+      "start": {
+        "title": "Start print",
+        "hint": "Press this after the plate was sent to the P1S from Bambu Studio.",
+        "resliced": "I re-sliced or changed settings in Bambu Studio on the PC",
+        "pcWeight": "Weight estimate from Bambu Studio",
+        "pcTime": "Time estimate from Bambu Studio",
+        "confirm": "Record print start"
+      },
+      "complete": {
+        "title": "Print finished",
+        "hint": "Estimate: {weight} · {time}. Weigh the part and read the print time on the printer.",
+        "weight": "Actual weight",
+        "time": "Actual print time",
+        "confirm": "Save & deduct stock"
+      },
+      "fail": {
+        "title": "Print failed",
+        "hint": "A new job goes straight back into the queue at no cost to the customer.",
+        "reason": "Cause",
+        "wasted": "Filament wasted",
+        "time": "Time until failure (optional)",
+        "confirm": "Record failure & requeue"
+      }
+    }
+  },
+  "adminReviews": {
+    "title": "Manual review",
+    "back": "← Admin",
+    "lede": "Files that failed the automatic checks and that a customer put in their cart. Download, check in Bambu Studio, then price or reject with a reason.",
+    "pendingTitle": "Waiting for a decision ({count})",
+    "empty": "No files are waiting for review.",
+    "recentTitle": "Latest decisions",
+    "anonymous": "Visitor without an account (gets no email)",
+    "requestedAt": "Requested {date}",
+    "material": "Material",
+    "dims": "Size",
+    "volume": "Volume",
+    "quantity": "Quantity",
+    "carts": "{count, plural, one {# cart} other {# carts}}",
+    "issues": "Failed checks",
+    "download": "Original model",
+    "fileGone": "File was deleted",
+    "approve": "Approve & price",
+    "reject": "Reject",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "pricePerUnit": "Rp {price} / unit",
+    "errors": {
+      "generic": "Could not save. Try again.",
+      "network": "Connection lost. Check the network and try again.",
+      "price_invalid": "The price must be whole rupiah above 0.",
+      "estimate_invalid": "Enter the weight (g) and print time per unit.",
+      "reason_required": "Enter a reason for rejecting.",
+      "already_rejected": "This file was already rejected.",
+      "not_reviewable": "This file is no longer waiting for review.",
+      "not_found": "Review not found.",
+      "forbidden": "Your role cannot decide reviews.",
+      "invalid_request": "Some fields are missing."
+    },
+    "sheet": {
+      "approve": {
+        "title": "Approve & price",
+        "hint": "Price and estimate per unit. The customer can check out while the quote is valid; production slices the original model by hand.",
+        "price": "Price per unit",
+        "weight": "Weight estimate per unit",
+        "time": "Print time estimate per unit",
+        "notes": "Internal note (optional)",
+        "confirm": "Approve & send email"
+      },
+      "reject": {
+        "title": "Reject file",
+        "hint": "The reason is emailed to the customer and shown in their cart.",
+        "reason": "Reason",
+        "confirm": "Reject & send email"
+      }
+    }
+  },
+  "adminPrinters": {
+    "title": "Printers & nozzles",
+    "back": "← Admin",
+    "lede": "Printer status decides whether paid orders join the queue. Quick-swap nozzle profiles can be switched on for special jobs; customer presets always use 0.4 mm.",
+    "buildVolume": "Build volume",
+    "margin": "Safety margin",
+    "enclosure": "Enclosure",
+    "yes": "Yes",
+    "no": "No",
+    "timeFactor": "Time correction factor",
+    "timeFactorHint": "The correction factor is applied from the calibration report once there are real prints.",
+    "status": "Status",
+    "statuses": {
+      "ACTIVE": "Active",
+      "MAINTENANCE": "Maintenance",
+      "INACTIVE": "Inactive"
+    },
+    "nozzles": "Nozzle profiles",
+    "customerNozzle": "Used by every customer preset",
+    "errors": {
+      "generic": "Could not save. Try again.",
+      "network": "Connection lost. Check the network and try again.",
+      "invalid_request": "A field is invalid or out of range.",
+      "forbidden": "Your role cannot change this.",
+      "not_found": "Not found. Reload the page.",
+      "customer_nozzle_required": "The 0.4 mm nozzle must stay active for customer presets."
+    }
+  },
+  "adminMaterials": {
+    "title": "Materials & stock",
+    "back": "← Admin",
+    "lede": "Available = stock − reservations of paid orders. Colours with nothing available are hidden from customers automatically; production deducts the weighed amount.",
+    "offered": "Offered",
+    "newColour": "New colour",
+    "noColours": "No colours yet.",
+    "hidden": "hidden",
+    "finishes": {
+      "matte": "Matte",
+      "silk": "Silk",
+      "metallic": "Metallic"
+    },
+    "available": "available",
+    "critical": "low stock",
+    "soldOut": "sold out, hidden",
+    "stock": "Stock",
+    "reserved": "Reserved",
+    "threshold": "Threshold",
+    "adjust": "Stock",
+    "editColour": "Edit {colour}",
+    "stockSheet": {
+      "title": "Adjust stock",
+      "current": "Stock now {stock}, reserved {reserved}.",
+      "direction": "Direction",
+      "in": "Add",
+      "out": "Remove",
+      "grams": "Amount",
+      "reason": "Reason",
+      "reasonHint": "For example: new 1 kg spool, correction after weighing.",
+      "confirm": "Save stock"
+    },
+    "colourSheet": {
+      "createTitle": "New {material} colour",
+      "editTitle": "Edit colour",
+      "colorName": "Colour name",
+      "brand": "Brand",
+      "colorHex": "Colour",
+      "finish": "Finish",
+      "translucent": "Clear / translucent",
+      "pricePerKg": "Price per kg",
+      "density": "Density",
+      "threshold": "Low-stock threshold",
+      "startsEmpty": "A new colour starts at 0 g and appears to customers once stock is added.",
+      "confirm": "Save colour"
+    },
+    "errors": {
+      "generic": "Could not save. Try again.",
+      "network": "Connection lost. Check the network and try again.",
+      "invalid_request": "A field is invalid or out of range.",
+      "forbidden": "Your role cannot change this.",
+      "not_found": "Not found. Reload the page.",
+      "reason_required": "Enter a reason for the stock change.",
+      "stock_negative": "Stock cannot go below 0 g.",
+      "color_invalid": "The colour must be #RRGGBB."
+    }
+  },
+  "adminPricing": {
+    "title": "Pricing & operations",
+    "back": "← Admin",
+    "lede": "Every save creates a new pricing version; existing quotes and orders keep the numbers they were made with. Public prices stay \"provisional\" until the current version is marked ready.",
+    "configured": "The current pricing has been reviewed by the owner (isConfigured).",
+    "provisional": "The current pricing is not reviewed yet: customers see \"Provisional price\". Check the numbers below, then mark them ready.",
+    "pricingTitle": "Pricing parameters",
+    "settingsTitle": "Capacity & soft launch",
+    "fields": {
+      "wasteAndRiskPct": "Waste & failed-print reserve",
+      "paymentFeeReservePct": "Payment fee reserve",
+      "machineRatePerHourIdr": "Machine rate per hour",
+      "postProcessingPerUnitIdr": "Post-processing per unit",
+      "setupFeePerLineIdr": "Setup fee per line",
+      "minLinePriceIdr": "Minimum line price",
+      "roundingStepIdr": "Round up to",
+      "quoteValidityDays": "Quote validity",
+      "packagingWeightG": "Packaging weight",
+      "packagingPaddingMm": "Packaging padding",
+      "isConfigured": "These numbers are reviewed and ready for public prices",
+      "printHoursPerDay": "Print hours per day",
+      "dailyOrderCap": "Daily order cap",
+      "workDays": "Work days",
+      "holidays": "Holidays (one date per line, YYYY-MM-DD)",
+      "softLaunch": "Soft launch: only allowlisted emails can check out",
+      "checkoutAllowlist": "Checkout allowlist ({count} emails, one per line)"
+    },
+    "hints": {
+      "wasteAndRiskPct": "Added to the material cost (PRD §6 formula).",
+      "paymentFeeReservePct": "MDR reserve, never shown as a separate fee.",
+      "dailyOrderCap": "Leave empty for no cap.",
+      "softLaunch": "Turn off when the shop opens to everyone."
+    },
+    "units": {
+      "days": "days",
+      "hours": "h",
+      "orders": "orders"
+    },
+    "days": {
+      "0": "Sun",
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat"
+    },
+    "savePricing": "Save as new version",
+    "saveSettings": "Save settings",
+    "saved": {
+      "pricing": "The new pricing version is in force now.",
+      "settings": "Settings saved."
+    },
+    "history": "Version history",
+    "historyLine": "machine Rp {machine}/h · min Rp {min} · waste {waste}%",
+    "historyActive": "ready",
+    "historyDraft": "draft",
+    "errors": {
+      "generic": "Could not save. Try again.",
+      "network": "Connection lost. Check the network and try again.",
+      "invalid_request": "A field is invalid or out of range.",
+      "forbidden": "Your role cannot change this.",
+      "not_found": "Not found. Reload the page.",
+      "email_invalid": "An allowlist email is invalid."
+    }
+  },
+  "adminReports": {
+    "title": "Reports",
+    "back": "← Admin",
+    "lede": "Sales and operations for a date range (Jakarta calendar). Calibration uses every real print, with no date limit.",
+    "rangeLabel": "Report range",
+    "range": {
+      "from": "From",
+      "to": "To"
+    },
+    "apply": "Apply",
+    "rangeDays": "{days} days",
+    "salesTitle": "Sales",
+    "revenue": "Revenue",
+    "revenueSub": "including shipping",
+    "orders": "Orders",
+    "ordersCount": "{count, plural, one {# order} other {# orders}}",
+    "aov": "Average order",
+    "refunds": "Refunds",
+    "net": "Net",
+    "revenueChart": "Paid revenue per day",
+    "revenueChartLabel": "Bar chart of paid revenue per day over {days} days",
+    "peak": "peak {amount}",
+    "asTable": "Show as table",
+    "day": "Date",
+    "byItemType": "By item type",
+    "byMaterial": "By material",
+    "segment": "Segment",
+    "units": "Units",
+    "noData": "No data yet.",
+    "itemType": {
+      "UPLOAD_PRINT": "Upload",
+      "LIBRARY_PRINT": "Library",
+      "DIGITAL": "Digital file"
+    },
+    "funnelTitle": "Funnel",
+    "funnelHint": "Unique sessions per stage in this range (not a cohort). Visits count once per browser session, bots excluded. Library orders skip upload and quote, so later stages can be larger.",
+    "stages": {
+      "visit": "Visit",
+      "upload_created": "Upload",
+      "quote_created": "Quote",
+      "cart_added": "Cart",
+      "checkout_started": "Checkout",
+      "order_paid": "Paid"
+    },
+    "fromPrevious": "{pct} of previous",
+    "opsTitle": "Operations",
+    "completedJobs": "Prints finished",
+    "failureRate": "Failed prints",
+    "failedJobs": "{count} failed",
+    "printHours": "Print hours",
+    "shippedOrders": "Orders shipped",
+    "leadTime": "Median paid → shipped",
+    "hours": "{h} h",
+    "calibrationTitle": "Calibration",
+    "gatePass": "Accuracy gate passed: weight ≤ 5%, time ≤ 15% on real prints.",
+    "gateFail": "Accuracy gate not passed yet.",
+    "runs": "Measured prints",
+    "weightError": "Weight error",
+    "weightTarget": "target ≤ 5%",
+    "timeErrorRaw": "Time error (raw)",
+    "timeErrorCorrected": "Time error (corrected)",
+    "timeTarget": "target ≤ 15%",
+    "factorTitle": "Time correction factor per printer",
+    "printer": "Printer",
+    "prints": "Prints",
+    "currentFactor": "In force",
+    "suggestedFactor": "Suggested",
+    "applyFactor": "Apply to printer",
+    "combos": "By material / nozzle / preset",
+    "combo": "Combination",
+    "missesTitle": "Searches without results",
+    "noMisses": "No empty searches yet.",
+    "errors": {
+      "generic": "Could not save. Try again.",
+      "network": "Connection lost. Check the network and try again.",
+      "factor_invalid": "The factor must be between 0.5 and 2.",
+      "forbidden": "Only the owner can apply a factor."
+    }
   }
 }

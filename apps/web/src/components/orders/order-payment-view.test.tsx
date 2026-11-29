@@ -80,6 +80,31 @@ describe('OrderPaymentView', () => {
     vi.unstubAllGlobals();
   });
 
+  it.each([
+    ['queued', null, 'masuk antrean cetak'],
+    ['printing', null, 'sedang diproduksi'],
+    ['shipped', 'JP0012345678', 'Nomor resi: JP0012345678'],
+    ['completed', 'JP0012345678', 'Pesanan selesai'],
+  ] as const)('says where a %s order is instead of always "payment received"', (status, awb, text) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 200 })),
+    );
+    const base = makeOrder();
+    render(
+      <NextIntlClientProvider locale="id" messages={messages}>
+        <OrderPaymentView
+          initialOrder={makeOrder({
+            status,
+            paidAt: '2026-11-29T06:00:00.000Z',
+            ...(base.shipment ? { shipment: { ...base.shipment, awbNumber: awb } } : {}),
+          })}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText(new RegExp(text))).toBeInTheDocument();
+  });
+
   it('renders QR SVG, VA copy button, countdown, and transitions to paid state with PDF invoice link on poll', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {

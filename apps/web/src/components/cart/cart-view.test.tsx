@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -34,6 +34,10 @@ const POPULATED: CartSnapshot = {
       provisional: true,
       needsReview: false,
       quoteExpired: false,
+      rejected: false,
+      rejectionReason: null,
+      priceOverridden: false,
+      colourUnavailable: false,
     },
   ],
   itemCount: 1,
@@ -45,6 +49,77 @@ const POPULATED: CartSnapshot = {
 describe('CartView', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('shows a reviewer rejection with its reason and holds checkout', () => {
+    const base = POPULATED.items[0];
+    if (!base) throw new Error('fixture item missing');
+    render(
+      <NextIntlClientProvider locale="id" messages={id}>
+        <CartView
+          initialCart={{
+            ...POPULATED,
+            checkoutBlockedReasons: ['rejected'],
+            items: [
+              {
+                ...base,
+                itemType: 'UPLOAD_PRINT',
+                slug: null,
+                rejected: true,
+                rejectionReason: 'Dinding terlalu tipis',
+                unitPriceIdr: 0,
+                linePriceIdr: 0,
+              },
+            ],
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText('Ditolak')).toBeTruthy();
+    expect(screen.getByText('Alasan: Dinding terlalu tipis')).toBeTruthy();
+    expect(screen.getByText('Tidak dapat dicetak')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain('ditolak setelah ditinjau');
+    expect(screen.queryByRole('link', { name: 'Lanjut ke checkout' })).toBeNull();
+  });
+
+  it('recalculates an expired upload line and shows the fresh price', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const base = POPULATED.items[0];
+    if (!base) throw new Error('fixture item missing');
+    const expired = { ...base, itemType: 'UPLOAD_PRINT' as const, slug: null, quoteExpired: true };
+    const fresh = { ...expired, quoteExpired: false, linePriceIdr: 31_000 };
+    const spy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ jobId: `slice-${'a'.repeat(40)}` }), { status: 202 }),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ state: 'pending' }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            state: 'done',
+            cart: { ...POPULATED, items: [fresh], subtotalIdr: 31_000, checkoutBlockedReasons: [] },
+          }),
+          { status: 200 },
+        ),
+      );
+    render(
+      <NextIntlClientProvider locale="id" messages={id}>
+        <CartView
+          initialCart={{ ...POPULATED, items: [expired], checkoutBlockedReasons: ['quote_expired'] }}
+        />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Hitung ulang/ }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4_100);
+    });
+    await waitFor(() => expect(screen.getByTestId('cart-subtotal').textContent).toBe('Rp 31.000'));
+    expect(spy.mock.calls[0]?.[0]).toBe('/api/cart/items/item-1/requote');
+    expect(spy.mock.calls[0]?.[1]?.method).toBe('POST');
+    expect(String(spy.mock.calls[1]?.[0])).toContain('/api/cart/items/item-1/requote?jobId=slice-');
+    expect(screen.queryByRole('button', { name: /Hitung ulang/ })).toBeNull();
+    vi.useRealTimers();
   });
 
   it('shows empty state with library and upload links', async () => {

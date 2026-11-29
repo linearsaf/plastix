@@ -47,65 +47,65 @@
    - `reports/funnel.ts`: agregasi tahap → jumlah sesi unik + konversi antar tahap.
    - Unit test dulu untuk semua aturan di atas.
 
-2. **[ ] Task 2 — Skema & migrasi `0004_admin_operations` (`packages/db`)**
+2. **[x] Task 2 — Skema & migrasi `0004_admin_operations` (`packages/db`)**
    - `funnel_event` += `visit`, `upload_created`.
    - `production_jobs` += `resliced_on_pc`, `pc_est_weight_g`, `pc_est_time_seconds`, `reserved_grams_json` (reservasi per filamen yang dilepas saat job selesai/gagal), `wasted_weight_g`, `notes`.
    - `assessments` += `override_weight_g`, `override_time_seconds`, `override_expires_at`, `rejection_reason`.
    - `refunds` += `reason` (alasan; `note` tetap catatan internal), `transfer_reference`.
-   - `user` += `anonymized_at` (additionalField Better Auth); tabel baru `account_deletion_requests` (`user_id`, `token_hash`, `expires_at`, `used_at`).
-   - Test integrasi Testcontainers: migrasi naik dari 0003, seed tetap idempoten.
+   - `user` += `anonymized_at` (kolom DB biasa; Better Auth tidak perlu membacanya, karena sesi dan akun login dihapus saat anonimisasi); tabel baru `account_deletion_requests` (`user_id`, `token_hash` unik, `expires_at`, `used_at`).
+   - Test integrasi Testcontainers: semua kolom baru nullable atau ber-default (aman untuk baris lama), enum funnel 6 nilai, token hanya disimpan sebagai hash; seed tetap idempoten.
 
-3. **[ ] Task 3 — Layanan admin pesanan, refund & webhook lunas (`apps/web/src/lib/server/admin/`)**
+3. **[x] Task 3 — Layanan admin pesanan, refund & webhook lunas (`apps/web/src/lib/server/admin/`)**
    - `requireStaffApi`, helper `audit()`, `roles.ts` statement baru (+ test `can`).
    - `admin-orders.ts`: daftar per status (filter, cari nomor/email, paginasi), detail (item, slot AMS, pembayaran, pengiriman, job, refund, riwayat dari audit log), langkah manual (QC → Dikemas → Dikirim + AWB → Selesai) dengan email status, batal + refund manual (catat nominal, alasan, tanggal transfer; email dua bahasa; pembayaran `REFUNDED` bila lunas penuh; reservasi stok dilepas).
    - Webhook lunas: setelah job dibuat → `enqueue` (Dibayar → Antre), reservasi stok, `model_files.expires_at = null` untuk file yang dipesan.
    - API `/api/admin/orders/**`. Test integrasi untuk transisi, RBAC (customer/curator ditolak), idempotensi, refund.
 
-4. **[ ] Task 4 — Layanan antrean produksi (`admin-production.ts`)**
+4. **[x] Task 4 — Layanan antrean produksi (`admin-production.ts`)**
    - Daftar job aktif diurutkan `priority_due_at`, dikelompokkan nozzle × material × filamen (slot AMS ditampilkan).
    - Unduh `.gcode.3mf` (part per part) dan model asli lewat route staff-only `/api/admin/production/[jobId]/files/[kind]` (stream dari `@plastix/storage`, tanpa membuka key ke klien).
    - Aksi: Mulai cetak (opsional: slice ulang di PC + estimasi PC), Selesai (berat & waktu aktual wajib), Gagal (alasan + berat terbuang → job attempt baru di Antre, tanpa biaya pelanggan). Setiap aksi memotong stok/melepas reservasi dan menggerakkan status pesanan lewat `deriveOrderProgress` dalam satu transaksi.
    - Test integrasi alur lengkap: lunas → Antre → Dicetak → gagal → attempt 2 → QC, plus stok.
 
-5. **[ ] Task 5 — UI `/admin/orders` & `/admin/production` (mobile-first)**
+5. **[x] Task 5 — UI `/admin/orders` & `/admin/production` (mobile-first)**
    - Daftar pesanan berupa kartu dengan chip status (segmented filter), detail dengan pelacak 8 tahap, aksi berikutnya sebagai satu CTA primer, form resi, dialog batal + refund (`.sq-dialog`).
    - Antrean produksi: grup nozzle×material×filamen, kartu job dengan tombol unduh, "Mulai cetak" / "Selesai" / "Gagal" sebagai bottom sheet berisi input angka mono `tabular-nums`.
    - Route i18n + `AdminSections` mengaktifkan tautan. Test komponen + QA visual 390/1440.
 
-6. **[ ] Task 6 — Review manual (`/admin/reviews`)**
+6. **[x] Task 6 — Review manual (`/admin/reviews`)**
    - Daftar assessment `MANUAL_REVIEW` yang belum diputuskan (laporan 6 pemeriksaan, dimensi, pratinjau, unduh file asli).
    - Approve: harga satuan override + estimasi berat & waktu + catatan → `override_expires_at`. Reject: alasan → status `REJECT`. Email pelanggan berakun (template baru di `@plastix/mail`, dua bahasa).
    - Keranjang: override kedaluwarsa → hold `quote_expired`; reject → item ditandai ditolak dengan alasan. Checkout mengunci harga override (`is_price_overridden`), memakai estimasi override untuk ETA & reservasi, dan job produksinya tanpa G-code.
    - Test integrasi review → keranjang → checkout.
 
-7. **[ ] Task 7 — Printer, material & stok, harga, pengaturan (`/admin/printers`, `/admin/materials`, `/admin/pricing`)**
+7. **[x] Task 7 — Printer, material & stok, harga, pengaturan (`/admin/printers`, `/admin/materials`, `/admin/pricing`)**
    - Printer: status aktif/maintenance, aktivasi nozzle 0,2/0,4/0,6/0,8, faktor koreksi (read-only di sini, diubah lewat laporan), kapasitas.
    - Material & filamen: CRUD (merek, warna, `color_hex`, finish, harga/kg, densitas, ambang), koreksi stok (+/− dengan alasan → audit), indikator stok kritis.
    - Storefront menyembunyikan warna habis: `catalog.ts`, `library.ts`, validasi `cart.ts`/checkout (`isFilamentAvailable`), revalidasi cache katalog saat stok berubah.
    - Harga berversi (riwayat, toggle `isConfigured`) + `shop_settings` (jam cetak/hari, hari kerja, libur, `dailyOrderCap`, `softLaunch`, allowlist email dengan validasi).
    - Test integrasi RBAC owner-only + penyembunyian warna.
 
-8. **[ ] Task 8 — Laporan & ringkasan (`/admin/reports`, `/admin`)**
+8. **[x] Task 8 — Laporan & ringkasan (`/admin/reports`, `/admin`)**
    - Beacon `visit` (`/api/events/visit`, sekali per sesi via `sessionStorage`, filter bot) + `upload_created` di `/api/uploads`.
    - Laporan: penjualan (omzet lunas, jumlah pesanan, AOV, refund, per jenis item & material, per hari), operasional (lead time Dibayar → Dikirim, tingkat gagal cetak, job selesai), kalibrasi (`calibrationReport` + gerbang PRD yang **gagal** tanpa data nyata + tombol "Terapkan ke printer"), pencarian nihil, funnel 6 tahap. Rentang tanggal tersinkron URL. Grafik mengikuti skill `dataviz` dengan token `DESIGN.md`.
    - Ringkasan `/admin`: pesanan aktif per status, antrean slicing (`getJobCounts`), status printer, stok kritis, review menunggu.
 
-9. **[ ] Task 9 — Job retensi upload 30 hari (`apps/worker`)**
+9. **[x] Task 9 — Job retensi upload 30 hari (`apps/worker`)**
    - `maintenance/retention.ts`: pilih `model_files` `source_type = UPLOAD`, `expires_at < now`, `deleted_at IS NULL`, tidak dirujuk `order_items` dari pesanan yang belum batal. Hapus objek storage (model, preview, output slice + part), hapus `slice_results` dan `cart_items` terkait, set `deleted_at`, catat ringkasan. Bersihkan direktori scratch yatim di jobs dir yang lebih tua dari 24 jam.
    - Scheduler `retention-uploads` pukul `0 3 * * *` `Asia/Jakarta`. Batch per 200 baris, aman diulang (idempoten).
    - Test integrasi Testcontainers + storage `fs` sementara.
 
-10. **[ ] Task 10 — Hapus data mandiri (`/akun`)**
+10. **[x] Task 10 — Hapus data mandiri (`/akun`)**
     - Bagian "Data saya": hapus semua file model (blok bila ada pesanan aktif) dan hapus akun (email konfirmasi → `/akun/hapus/konfirmasi?token=…`).
     - Anonimisasi dalam transaksi: nama → "Pelanggan terhapus", email → `deleted+<id>@invalid.plastix.id`, hapus sesi/akun login/alamat/keranjang, pangkas snapshot alamat pesanan ke kota/provinsi, `anonymized_at`. File dihapus dari storage setelah commit. Audit log tanpa PII.
     - ADR 0007 (alasan tidak memakai `deleteUser`). Test integrasi: blok pesanan aktif, token kedaluwarsa/sekali pakai, data terhapus, invoice tetap bisa dibuat owner.
 
-11. **[ ] Task 11 — "Pesan lagi"**
+11. **[x] Task 11 — "Pesan lagi"**
     - Tombol di `/pesanan/[orderNumber]` berstatus Selesai. Item library masuk keranjang dengan harga dan stok terkini (kombinasi yang sudah tidak ditawarkan dilewati dengan pesan). Item upload masuk dengan quote kedaluwarsa dan memicu re-slice dengan profil terbaru. Tambah tombol "Hitung ulang" di keranjang untuk hold `quote_expired`.
     - File yang sudah dihapus pelanggan → item tidak bisa dipesan lagi (pesan jelas).
     - Test integrasi + komponen.
 
-12. **[ ] Task 12 — Verifikasi menyeluruh & QA visual**
+12. **[x] Task 12 — Verifikasi menyeluruh & QA visual**
     - `pnpm check`, `pnpm --filter @plastix/web build`, `pnpm e2e` (3 E2E lama tetap hijau), QA visual 390 px & 1440 px semua halaman admin + `/akun`, critique `impeccable`, `code-review` seluruh branch, perbarui `CLAUDE.md`/README roadmap & backlog, buka PR (merge hanya oleh Saf).
 
 ## Ditunda ke M10 (masuk `backlog.md`)

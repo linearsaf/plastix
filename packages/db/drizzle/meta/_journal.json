@@ -29,6 +29,13 @@
       "when": 1795888190153,
       "tag": "0003_slice_slot_weights",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795920392818,
+      "tag": "0004_admin_operations",
+      "breakpoints": true
     }
   ]
 }

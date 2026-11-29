@@ -1,6 +1,7 @@
 import { computeLinePrice } from '@plastix/core';
 import { type Database, filaments, pricingConfigs, printers, sliceResults } from '@plastix/db';
 import { and, asc, desc, eq, inArray, lte, sql } from 'drizzle-orm';
+import { filamentOffered } from './filament-stock.ts';
 
 /** The request names a filament that cannot price this slice (other material, inactive, unknown). */
 export class PriceInputError extends Error {}
@@ -28,8 +29,8 @@ export async function pickFilament(
   filamentId: string | undefined,
 ): Promise<{ id: string } | undefined> {
   const where = filamentId
-    ? and(eq(filaments.id, filamentId), eq(filaments.materialId, materialId), eq(filaments.isActive, true))
-    : and(eq(filaments.materialId, materialId), eq(filaments.isActive, true));
+    ? and(eq(filaments.id, filamentId), eq(filaments.materialId, materialId), filamentOffered())
+    : and(eq(filaments.materialId, materialId), filamentOffered());
   const [row] = await db
     .select({ id: filaments.id })
     .from(filaments)
@@ -76,11 +77,7 @@ export async function quotePrice(
     .select({ id: filaments.id, pricePerKgIdr: filaments.pricePerKgIdr })
     .from(filaments)
     .where(
-      and(
-        inArray(filaments.id, uniqueIds),
-        eq(filaments.materialId, slice.materialId),
-        eq(filaments.isActive, true),
-      ),
+      and(inArray(filaments.id, uniqueIds), eq(filaments.materialId, slice.materialId), filamentOffered()),
     );
   const priceById = new Map(filamentRows.map((row) => [row.id, row.pricePerKgIdr]));
   if (uniqueIds.some((id) => !priceById.has(id))) {

@@ -19,9 +19,15 @@ Sumber: review per task + review akhir M0 (PR #1).
 
 - Diselesaikan di M8 (`requireSession('/checkout', { verified: true })`, deduplikasi item saat merge keranjang, CTA keranjang di `/unggah`, ongkir J&T volumetrik, checkout & Duitku webhook, PDF invoice, serta scheduler kedaluwarsa 24 jam).
 
-## M9 — admin & operasional
+## Dari review akhir M9 (PR #16)
 
-- Retensi upload 30 hari dipindah ke `docs/plans/M9-admin-operasional.md` (Task 9).
+- Item library di pesanan tidak membawa `sliceResultId`, jadi produksi tidak punya G-code server untuk item library; simpan slice kurasi saat checkout mengunci harga.
+- Harga review yang kedaluwarsa tidak bisa diperpanjang: `/admin/reviews` hanya menampilkan review yang belum diputuskan dan keranjang menyembunyikan "Hitung ulang" untuk baris harga review.
+- Tile "Dibayar" di ringkasan `/admin` menaut ke `?status=paid`, tapi filter `/admin/orders` belum punya `paid`.
+- "Pesan lagi" yang diulang menduplikasi baris upload di keranjang.
+- Baris `model_files` yang sudah dihapus (retensi/hapus akun) masih menyimpan `original_filename`; timpa saat `deleted_at` diisi.
+- Keranjang mengalikan berat dengan jumlah unit tapi tidak durasi cetak.
+- Alasan gerbang kalibrasi dari `@plastix/core` selalu berbahasa Indonesia, juga di `/en`.
 
 ## M10 — ditunda dari M9 (keputusan Saf 29 Nov 2026)
 

@@ -1,4 +1,5 @@
-import { chmod, mkdir, rm } from 'node:fs/promises';
+import type { Dirent } from 'node:fs';
+import { chmod, mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { join, posix, relative, resolve, sep } from 'node:path';
 
 const SAFE_JOB_ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -13,6 +14,11 @@ export interface JobDir {
 export interface JobsDir {
   create(jobId: string): Promise<JobDir>;
   remove(jobId: string): Promise<void>;
+  /**
+   * Deletes job directories left behind by crashed slices (PRD §10 retention: "direktori scratch
+   * yatim"). Only directories with a job-id name, untouched for longer than `maxAgeMs`.
+   */
+  pruneStale(maxAgeMs: number, now?: Date): Promise<string[]>;
   /** Maps a path the sandbox returned back to the worker's view; refuses anything outside the jobs dir. */
   toHost(sandboxPath: string): string;
 }
@@ -37,6 +43,24 @@ export function createJobsDir(options: { hostDir: string; sandboxDir: string }):
     },
     async remove(jobId) {
       await rm(join(hostRoot, checkId(jobId)), { recursive: true, force: true });
+    },
+    async pruneStale(maxAgeMs, now = new Date()) {
+      let entries: Dirent[];
+      try {
+        entries = await readdir(hostRoot, { withFileTypes: true });
+      } catch {
+        return [];
+      }
+      const removed: string[] = [];
+      for (const entry of entries) {
+        if (!entry.isDirectory() || !SAFE_JOB_ID.test(entry.name)) continue;
+        const path = join(hostRoot, entry.name);
+        const { mtimeMs } = await stat(path);
+        if (now.getTime() - mtimeMs <= maxAgeMs) continue;
+        await rm(path, { recursive: true, force: true });
+        removed.push(entry.name);
+      }
+      return removed.sort();
     },
     toHost(sandboxPath) {
       const normalized = posix.normalize(sandboxPath);
