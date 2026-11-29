@@ -267,7 +267,9 @@ describe.skipIf(!dockerAvailable)('orders & duitku webhook integration', () => {
     expect(okRes.status).toBe(200);
 
     const [paidOrder] = await ctx.db.select().from(orders).where(eq(orders.orderNumber, order.orderNumber));
-    expect(paidOrder?.status).toBe('paid');
+    // Paid → Antre automatically once the production job exists (M9-Q1).
+    expect(paidOrder?.status).toBe('queued');
+    expect(paidOrder?.paidAt).toBeInstanceOf(Date);
 
     const [paidPayment] = await ctx.db.select().from(payments).where(eq(payments.orderId, order.id));
     expect(paidPayment?.status).toBe('PAID');

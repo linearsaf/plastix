@@ -5,3 +5,4 @@ export {
   orderExpiredEmail,
   orderPaidEmail,
 } from './order-emails.ts';
+export { orderCancelledEmail, orderRefundedEmail, orderShippedEmail } from './order-status-emails.ts';

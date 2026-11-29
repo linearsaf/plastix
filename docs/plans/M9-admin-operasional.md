@@ -55,7 +55,7 @@
    - `user` += `anonymized_at` (kolom DB biasa; Better Auth tidak perlu membacanya, karena sesi dan akun login dihapus saat anonimisasi); tabel baru `account_deletion_requests` (`user_id`, `token_hash` unik, `expires_at`, `used_at`).
    - Test integrasi Testcontainers: semua kolom baru nullable atau ber-default (aman untuk baris lama), enum funnel 6 nilai, token hanya disimpan sebagai hash; seed tetap idempoten.
 
-3. **[ ] Task 3 — Layanan admin pesanan, refund & webhook lunas (`apps/web/src/lib/server/admin/`)**
+3. **[x] Task 3 — Layanan admin pesanan, refund & webhook lunas (`apps/web/src/lib/server/admin/`)**
    - `requireStaffApi`, helper `audit()`, `roles.ts` statement baru (+ test `can`).
    - `admin-orders.ts`: daftar per status (filter, cari nomor/email, paginasi), detail (item, slot AMS, pembayaran, pengiriman, job, refund, riwayat dari audit log), langkah manual (QC → Dikemas → Dikirim + AWB → Selesai) dengan email status, batal + refund manual (catat nominal, alasan, tanggal transfer; email dua bahasa; pembayaran `REFUNDED` bila lunas penuh; reservasi stok dilepas).
    - Webhook lunas: setelah job dibuat → `enqueue` (Dibayar → Antre), reservasi stok, `model_files.expires_at = null` untuk file yang dipesan.

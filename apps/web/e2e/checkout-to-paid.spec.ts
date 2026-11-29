@@ -178,9 +178,9 @@ test.describe('checkout to paid webhook flow', () => {
     });
     expect(webhookRes.status()).toBe(200);
 
-    // 7. Verify UI updates to paid ("Dibayar"), invoice PDF downloads with %PDF-, and /lacak shows order
+    // 7. Paid orders move straight to the print queue (M9-Q1); invoice PDF downloads with %PDF-, and /lacak shows order
     await page.getByRole('button', { name: 'Cek status pembayaran' }).click();
-    await expect(page.getByTestId('order-status-badge')).toHaveText('Dibayar', {
+    await expect(page.getByTestId('order-status-badge')).toHaveText('Masuk antrean cetak', {
       timeout: 15_000,
     });
     const invoiceLink = page.getByRole('link', { name: 'Unduh Invoice PDF' });
