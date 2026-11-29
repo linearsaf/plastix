@@ -1061,7 +1061,8 @@
       "production_start": "Print started",
       "production_complete": "Print finished",
       "production_fail": "Print failed, queued again",
-      "order_tracking_refresh": "Tracking check requested"
+      "order_tracking_refresh": "Tracking check requested",
+      "order_auto_completed": "Completed automatically (courier: delivered)"
     },
     "trackingTitle": "J&T tracking",
     "trackingLastStatus": "Last courier status",

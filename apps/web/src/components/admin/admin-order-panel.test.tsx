@@ -130,6 +130,26 @@ describe('AdminOrderPanel', () => {
     renderPanel({ detail: detail('cancelled', { paidAfterCancel: true }) });
     expect(screen.getByRole('alert')).toHaveTextContent('Pembayaran masuk setelah pesanan dibatalkan');
   });
+
+  it('labels the worker auto-completion in the history instead of the raw action', () => {
+    renderPanel({
+      detail: detail('completed', {
+        shipment: { serviceCode: 'EZ', awbNumber: 'JP1234567890', trackingHistory: [] },
+        history: [
+          {
+            id: 'a2',
+            action: 'order.auto_completed',
+            actorId: null,
+            payload: { to: 'completed' },
+            at: '2026-12-06T03:00:00.000Z',
+          },
+        ],
+      }),
+    });
+    expect(screen.getByText('Selesai otomatis (kurir: terkirim)')).toBeInTheDocument();
+    expect(screen.queryByText('order.auto_completed')).toBeNull();
+  });
+
   describe('J&T tracking', () => {
     const shippedDetail = (shipment: Record<string, unknown> = {}) =>
       detail('shipped', {

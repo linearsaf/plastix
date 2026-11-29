@@ -1061,7 +1061,8 @@
       "production_start": "Cetak dimulai",
       "production_complete": "Cetak selesai",
       "production_fail": "Gagal cetak, masuk antrean lagi",
-      "order_tracking_refresh": "Cek resi diminta"
+      "order_tracking_refresh": "Cek resi diminta",
+      "order_auto_completed": "Selesai otomatis (kurir: terkirim)"
     },
     "trackingTitle": "Pelacakan J&T",
     "trackingLastStatus": "Status kurir terakhir",
