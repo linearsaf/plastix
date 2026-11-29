@@ -26,6 +26,9 @@ Customers upload their own 3D models (`STL`, `3MF`, `OBJ`) or configure ready-to
   - Staff RBAC (`owner`, `operator`, `curator`) guarding `/admin` and `/admin/catalog` (CRUD, publish gates for IP clearance & license provenance, ZIP+CSV bulk import, pre-slice triggering, and search-miss review).
   - Shop-floor admin: mobile-first `/admin/orders` and `/admin/production` (jobs grouped by nozzle × material × filament, G-code download, start / done / failed with actual weight & time, manual QC → packed → shipped → completed steps), manual review price overrides, printers, materials & AMS-aware stock reservations, versioned pricing, sales / calibration / search-miss / funnel reports, manual refunds, and an audit log on every change.
   - Privacy: nightly 03:00 WIB retention of unordered uploads, self-service file and account deletion with anonymisation (`/akun`), and "Pesan lagi" re-quotes on today's profile.
+  - G-code retention: customer G-code is purged 30 days after an order closes (curated library G-code is kept), and a purged job can be re-sliced from the production queue.
+  - J&T tracking and auto-complete: the worker polls RajaOngkir four times a day (07, 11, 15, 19 WIB), shows the courier status to customers and the full timeline plus a manual refresh and a stuck-parcel flag to staff, and completes delivered orders with an email.
+  - Expired review prices: customers can re-request a review from the cart, and staff can extend it from `/admin/reviews?tab=expired`.
 
 ---
 
@@ -151,7 +154,7 @@ This creates the initial `owner` user and sends a password-reset email to Mailpi
 | `pnpm fix` | Auto-formats and applies safe Biome lint/import fixes (`biome check --write .`) |
 | `pnpm dev` | Starts workspace dev tasks via Turborepo |
 | `pnpm build` | Builds all packages and the production Next.js bundle (`next build`) |
-| `pnpm e2e` | Runs Playwright E2E suites (`upload-to-price.spec.ts`, `library-to-cart.spec.ts` & `checkout-to-paid.spec.ts`) against the running local stack |
+| `pnpm e2e` | Runs Playwright E2E suites (`upload-to-price.spec.ts`, `library-to-cart.spec.ts`, `checkout-to-paid.spec.ts` & `operations-flow.spec.ts`) against the running local stack |
 | `pnpm infra:up` / `pnpm infra:down` | Starts / stops Docker Compose services (`postgres`, `valkey`, `meilisearch`, `mailpit`, `slicer-sandbox`) |
 
 ### Sandbox & Integration Tests
@@ -189,6 +192,7 @@ This creates the initial `owner` user and sends a password-reset email to Mailpi
 - [x] **M7** — Public 3D Library (`/library`), Meilisearch full-text search, product detail + GLB viewer, `/keranjang`, `/admin/catalog` CRUD + bulk ZIP/CSV & E2E #2
 - [x] **M8** — Mixed cart checkout, J&T volumetric RajaOngkir shipping, Duitku direct QR/VA/e-wallet payment & webhook, bilingual order emails, 24h expiry scheduler & PDF invoices (E2E #3)
 - [x] **M9** — Mobile-first `/admin/orders` & `/admin/production`, manual review price override, stock management, funnel & calibration reports, retention jobs, self-service data deletion
+- [x] **M10a** — G-code retention, J&T waybill tracking with auto-complete, expired review price paths, operations E2E (#4) & pinned CI actions
 - [ ] **M10** — Production hardening, Nginx + R2 migration, physical P1S print calibration gate, soft launch
 
 ---

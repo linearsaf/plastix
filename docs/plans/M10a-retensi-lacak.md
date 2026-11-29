@@ -72,11 +72,11 @@
 **Interfaces:**
 - Produces: `orders.closedAt: timestamp('closed_at')` (nullable), `sliceResults.gcodePurgedAt: timestamp('gcode_purged_at')` (nullable), `shipments.trackingStatus: text('tracking_status')`, `shipments.trackingCheckedAt: timestamp('tracking_checked_at')`, `shipments.trackingChangedAt: timestamp('tracking_changed_at')` (semua nullable). `shipments.trackingHistoryJson` yang sudah ada diberi tipe `$type<TrackingEvent[]>()` (tipe dari Task 4; sementara deklarasikan lokal `Array<{ at: string; description: string; city: string }>`).
 
-- [ ] **Step 1: Test integrasi skema gagal:** setelah migrasi, kelima kolom ada dan nullable. Backfill: pesanan `completed` dan `cancelled` mendapat `closed_at = updated_at`, pesanan `shipped` tetap `null`. `model_files` dengan `deleted_at` terisi mendapat `original_filename = 'deleted-<8 karakter id>.<format>'`, yang belum dihapus tidak berubah.
-- [ ] **Step 2: Tambah kolom di skema, jalankan `pnpm --filter @plastix/db db:generate`, tambahkan dua `UPDATE` backfill di akhir SQL yang dihasilkan** (`--> statement-breakpoint` di antara statement).
-- [ ] **Step 3: Test gagal untuk penulis `closed_at`:** `expireUnpaidOrders` mengisi `closed_at = now`. `advanceOrder(..., { step: 'complete' })` mengisi `closed_at`. `cancelOrder` mengisi `closed_at`. `qc_pass` dan `ship` tidak mengisinya.
-- [ ] **Step 4: Isi `closedAt` di ketiga `update(orders).set(...)` tersebut.**
-- [ ] **Step 5: `pnpm fix && pnpm check` hijau, lalu commit** `feat(db): add order close time, G-code purge marker and shipment tracking columns`.
+- [x] **Step 1: Test integrasi skema gagal:** setelah migrasi, kelima kolom ada dan nullable. Backfill: pesanan `completed` dan `cancelled` mendapat `closed_at = updated_at`, pesanan `shipped` tetap `null`. `model_files` dengan `deleted_at` terisi mendapat `original_filename = 'deleted-<8 karakter id>.<format>'`, yang belum dihapus tidak berubah.
+- [x] **Step 2: Tambah kolom di skema, jalankan `pnpm --filter @plastix/db db:generate`, tambahkan dua `UPDATE` backfill di akhir SQL yang dihasilkan** (`--> statement-breakpoint` di antara statement).
+- [x] **Step 3: Test gagal untuk penulis `closed_at`:** `expireUnpaidOrders` mengisi `closed_at = now`. `advanceOrder(..., { step: 'complete' })` mengisi `closed_at`. `cancelOrder` mengisi `closed_at`. `qc_pass` dan `ship` tidak mengisinya.
+- [x] **Step 4: Isi `closedAt` di ketiga `update(orders).set(...)` tersebut.**
+- [x] **Step 5: `pnpm fix && pnpm check` hijau, lalu commit** `feat(db): add order close time, G-code purge marker and shipment tracking columns`.
 
 ---
 
@@ -96,7 +96,7 @@
 
 Pemilihan baris (satu query, batch, maksimum 50 batch seperti `purgeExpiredUploads`): `slice_results` dengan `gcode_purged_at is null`, ada G-code (`output_storage_key` atau `parts_json` tidak kosong), `model_files.source_type = 'UPLOAD'`, `created_at <= now − graceDays`, tidak dirujuk `cart_items.slice_result_id`, dan tidak dirujuk `order_items.slice_result_id` dari pesanan yang `closed_at is null` (aktif, termasuk `awaiting_payment`) atau `closed_at > now − graceDays`. Per baris dalam satu transaksi: kosongkan `output_storage_key`, set `parts_json[].outputStorageKey` ke `''`, isi `gcode_purged_at = now`, dan null-kan `production_jobs.gcode_storage_key` dari job milik item pesanan yang memakai slice itu (kolom ini selalu null hari ini, tapi tetap dibersihkan). Setelah commit, hapus setiap key yang tidak lagi `stillReferenced`. Kegagalan hapus masuk `errors` tanpa menghentikan run. Satu `audit_logs` `retention.gcode` dengan hitungan saja.
 
-- [ ] **Step 1: Test gagal `gcode-retention.integration.test.ts`:**
+- [x] **Step 1: Test gagal `gcode-retention.integration.test.ts`:**
   - `purges G-code of an upload slice whose order closed 31 days ago`: objek hilang dari storage, `gcode_purged_at` terisi, `filament_weight_g` dan `print_time_seconds` tetap.
   - `keeps G-code while the order closed 29 days ago` dan `keeps G-code of an open order`.
   - `keeps a slice younger than 30 days that no order uses` dan `purges an unordered slice older than 30 days on an ordered file`.
@@ -104,12 +104,12 @@ Pemilihan baris (satu query, batch, maksimum 50 batch seperti `purgeExpiredUploa
   - `never touches catalog slices` (`source_type = 'CATALOG'`, pesanan ditutup 90 hari lalu).
   - `keeps a shared object another live slice still uses` (dua `model_files` sha256 sama, key G-code sama; hanya satu yang memenuhi syarat): baris di-purge, objek tetap ada (Review Focus 1).
   - `writes one count-only audit row`.
-- [ ] **Step 2: Implementasikan `purgeOrderGcode` dan export `stillReferenced` dengan filter `gcode_purged_at is null`.**
-- [ ] **Step 3: Panggil di handler `retention-uploads` setelah `purgeExpiredUploads`.** Log dan hasil job memuat `gcodeSlices`.
-- [ ] **Step 4: Test gagal di `processor.integration.test.ts`:** `re-slices when the cached row lost its G-code`. Baris yang sama (id sama) terisi ulang dengan key output baru dan `gcode_purged_at = null`. Hasil job memuat id baris itu, `cacheHit: false`.
-- [ ] **Step 5: Processor memperlakukan `gcodePurgedAt !== null` sebagai cache miss. `saveSliceResult` memakai `onConflictDoUpdate` (target unik yang sama) yang mengisi `outputStorageKey`, `partsJson`, `gcodePurgedAt: null` dengan `where gcode_purged_at is not null`, lalu mengembalikan id baris yang ada.** Baris yang belum di-purge tetap tidak berubah (perilaku lama).
-- [ ] **Step 6: Test gagal di `retention.integration.test.ts`:** setelah `purgeExpiredUploads`, `original_filename` file yang dihapus = `deleted-<id8>.<format>`. Tambahkan `originalFilename` ke `set({ deletedAt, previewStorageKey: null, ... })`.
-- [ ] **Step 7: `pnpm fix && pnpm check` hijau, lalu commit** `feat(worker): purge customer G-code 30 days after an order closes`.
+- [x] **Step 2: Implementasikan `purgeOrderGcode` dan export `stillReferenced` dengan filter `gcode_purged_at is null`.**
+- [x] **Step 3: Panggil di handler `retention-uploads` setelah `purgeExpiredUploads`.** Log dan hasil job memuat `gcodeSlices`.
+- [x] **Step 4: Test gagal di `processor.integration.test.ts`:** `re-slices when the cached row lost its G-code`. Baris yang sama (id sama) terisi ulang dengan key output baru dan `gcode_purged_at = null`. Hasil job memuat id baris itu, `cacheHit: false`.
+- [x] **Step 5: Processor memperlakukan `gcodePurgedAt !== null` sebagai cache miss. `saveSliceResult` memakai `onConflictDoUpdate` (target unik yang sama) yang mengisi `outputStorageKey`, `partsJson`, `gcodePurgedAt: null` dengan `where gcode_purged_at is not null`, lalu mengembalikan id baris yang ada.** Baris yang belum di-purge tetap tidak berubah (perilaku lama).
+- [x] **Step 6: Test gagal di `retention.integration.test.ts`:** setelah `purgeExpiredUploads`, `original_filename` file yang dihapus = `deleted-<id8>.<format>`. Tambahkan `originalFilename` ke `set({ deletedAt, previewStorageKey: null, ... })`.
+- [x] **Step 7: `pnpm fix && pnpm check` hijau, lalu commit** `feat(worker): purge customer G-code 30 days after an order closes`.
 
 ---
 
@@ -130,19 +130,19 @@ Pemilihan baris (satu query, batch, maksimum 50 batch seperti `purgeExpiredUploa
   - Item daftar produksi mendapat `gcodePurged: boolean` (slice ada, `gcode_purged_at` terisi). `gcodeKeys()` di `admin-production.ts` melewati key kosong (Task 2 mengosongkan `partsJson[].outputStorageKey`), sehingga job ter-purge punya `gcodeParts: []` dan route unduh mengembalikan 404, bukan objek `''`.
   - Route: `POST /api/admin/production/[jobId]/reslice` (mulai; 202 `{ sliceJobId }`) dan `GET ...?sliceJobId=` (poll), keduanya `requireStaffApi({ production: ['update'] })`.
 
-- [ ] **Step 1: Test regresi gagal-dulu-bila-rusak di `admin-production.integration.test.ts`:** `a paid library order gets G-code from the curated slice`. Pesanan library lunas lewat `createProductionJobsForOrder`, job memiliki `sliceResultId` slice kurasi, `gcodeParts.length >= 1`, dan unduhan part 0 mengembalikan key slice tersebut. (Diharapkan langsung lulus. Bila gagal, perbaiki rantainya.)
-- [ ] **Step 2: Test gagal `admin-reslice.integration.test.ts`:**
+- [x] **Step 1: Test regresi gagal-dulu-bila-rusak di `admin-production.integration.test.ts`:** `a paid library order gets G-code from the curated slice`. Pesanan library lunas lewat `createProductionJobsForOrder`, job memiliki `sliceResultId` slice kurasi, `gcodeParts.length >= 1`, dan unduhan part 0 mengembalikan key slice tersebut. (Diharapkan langsung lulus. Bila gagal, perbaiki rantainya.)
+- [x] **Step 2: Test gagal `admin-reslice.integration.test.ts`:**
   - `rejects when G-code is still present` (409).
   - `rejects when the model file is deleted` (410).
   - `enqueues the job's combination with source upload` (enqueue stub menerima `modelFileId`, kode material/preset, nozzle, skala, rotasi dari baris slice).
   - `relinks the job to a new slice row after a profile change` (Review Focus 4): `jobResult` mengembalikan id baris lain dengan `modelFileId` sama, lalu `production_jobs.slice_result_id` berubah.
   - `rejects a result for another model file` (409 `job_mismatch`).
   - `customer and curator get 403 from the route` (lewat test route atau `requireStaffApi` yang sudah teruji: cukup satu test route).
-- [ ] **Step 3: Ekstrak `sliceJobDataFor`. `startRequote` memakainya tanpa perubahan perilaku (test reorder yang ada tetap hijau). Implementasikan `admin-reslice.ts` dan route.**
-- [ ] **Step 4: Test komponen kartu job gagal:** bila `gcodePurged`, tombol unduh G-code diganti teks `adminProduction.gcodePurged` dan tombol "Slice ulang". Status `running`/`failed` mengikuti pola tombol "Hitung ulang" di `cart-view.tsx`. Bila `hasModel === false`, tombol nonaktif dengan alasan `adminProduction.resliceNoModel`.
-- [ ] **Step 5: Implementasikan UI + kunci i18n (`gcodePurged`, `reslice`, `resliceRunning`, `resliceFailed`, `resliceNoModel`). QA 390/1440 px.**
-- [ ] **Step 6: Perbarui ADR 0003:** pre-slice kurasi menyimpan G-code penuh (sesuai kode sejak M4/M7), alasan (produksi item library tanpa slice ulang, ukuran kecil di R2), dan G-code kurasi tidak kena retensi 30 hari (M10-Q2).
-- [ ] **Step 7: `pnpm fix && pnpm check` hijau, lalu commit** `feat(web): re-slice a production job whose G-code was purged`.
+- [x] **Step 3: Ekstrak `sliceJobDataFor`. `startRequote` memakainya tanpa perubahan perilaku (test reorder yang ada tetap hijau). Implementasikan `admin-reslice.ts` dan route.**
+- [x] **Step 4: Test komponen kartu job gagal:** bila `gcodePurged`, tombol unduh G-code diganti teks `adminProduction.gcodePurged` dan tombol "Slice ulang". Status `running`/`failed` mengikuti pola tombol "Hitung ulang" di `cart-view.tsx`. Bila `hasModel === false`, tombol nonaktif dengan alasan `adminProduction.resliceNoModel`.
+- [x] **Step 5: Implementasikan UI + kunci i18n (`gcodePurged`, `reslice`, `resliceRunning`, `resliceFailed`, `resliceNoModel`). QA 390/1440 px.**
+- [x] **Step 6: Perbarui ADR 0003:** pre-slice kurasi menyimpan G-code penuh (sesuai kode sejak M4/M7), alasan (produksi item library tanpa slice ulang, ukuran kecil di R2), dan G-code kurasi tidak kena retensi 30 hari (M10-Q2).
+- [x] **Step 7: `pnpm fix && pnpm check` hijau, lalu commit** `feat(web): re-slice a production job whose G-code was purged`.
 
 ---
 
@@ -164,21 +164,21 @@ Pemilihan baris (satu query, batch, maksimum 50 batch seperti `purgeExpiredUploa
   - `devSimulatorsAllowed(env)` diekspor dari `@plastix/env` (perilaku tidak berubah).
   - Worker: `type Tracker = (awb: string) => Promise<WaybillTracking>`, `simulateWaybill(awb: string, now: Date): WaybillTracking`, `createTracker(env: WorkerEnv, now?: () => Date): Tracker`. `WorkerEnv.rajaongkir: RajaOngkirEnv | undefined`.
 
-- [ ] **Step 1: Test gagal di `rajaongkir.test.ts`:**
+- [x] **Step 1: Test gagal di `rajaongkir.test.ts`:**
   - `tracks a waybill with POST and query params`: URL `https://rajaongkir.komerce.id/api/v1/track/waybill?awb=JX1234567890&courier=jnt`, method `POST`, header `key`, tanpa body.
   - `maps a delivered J&T answer`: fixture berbentuk contoh Komerce (`delivered: true`, `pod_date: '2026-12-03'`, `pod_time: '09:26:13'`, 3 manifest) → `deliveredAt` = `2026-12-03T02:26:13.000Z`, 3 event berurutan, `status` dari `summary.status`.
   - `maps an in-transit answer without delivery_status` → `deliveredAt: null`.
   - `throws RajaOngkirError with the API status on 400/404/429`.
-- [ ] **Step 2: Implementasikan `trackWaybill` dengan zod (field opsional diberi default string kosong) memakai `parse()` yang sudah ada.**
-- [ ] **Step 3: Test gagal `tracking.test.ts`:** `isTrackingStale` benar pada 14 hari + 1 menit sejak `shippedAt` tanpa perubahan, salah pada 13 hari, memakai `trackingChangedAt` bila ada, salah bila keduanya null. Implementasikan.
-- [ ] **Step 4: Pindahkan `devSimulatorsAllowed` + test-nya ke `@plastix/env`, perbarui tiga import web.** Test yang ada tetap hijau.
-- [ ] **Step 5: Test gagal `tracker.test.ts`:**
+- [x] **Step 2: Implementasikan `trackWaybill` dengan zod (field opsional diberi default string kosong) memakai `parse()` yang sudah ada.**
+- [x] **Step 3: Test gagal `tracking.test.ts`:** `isTrackingStale` benar pada 14 hari + 1 menit sejak `shippedAt` tanpa perubahan, salah pada 13 hari, memakai `trackingChangedAt` bila ada, salah bila keduanya null. Implementasikan.
+- [x] **Step 4: Pindahkan `devSimulatorsAllowed` + test-nya ke `@plastix/env`, perbarui tiga import web.** Test yang ada tetap hijau.
+- [x] **Step 5: Test gagal `tracker.test.ts`:**
   - `simulateWaybill('SIMDLV00000001', now)` → delivered, `deliveredAt = now`, 3 event.
   - `simulateWaybill('JX1234567890', now)` → tidak terkirim, 1 event.
   - `loadWorkerEnv` tanpa `RAJAONGKIR_API_KEY` di `NODE_ENV=production` tanpa flag melempar `EnvError`. Dengan `ALLOW_DEV_SIMULATORS=1` + `APP_URL` loopback, atau di luar produksi, `rajaongkir` = `undefined`. Dengan key: terisi.
   - `createTracker` memakai klien nyata bila `env.rajaongkir` ada (fetch stub), dan simulator bila tidak.
-- [ ] **Step 6: Implementasikan `tracker.ts` dan perluas `loadWorkerEnv`.**
-- [ ] **Step 7: `pnpm fix && pnpm check` hijau, lalu commit** `feat(core): track J&T waybills through RajaOngkir with a worker simulator`.
+- [x] **Step 6: Implementasikan `tracker.ts` dan perluas `loadWorkerEnv`.**
+- [x] **Step 7: `pnpm fix && pnpm check` hijau, lalu commit** `feat(core): track J&T waybills through RajaOngkir with a worker simulator`.
 
 ---
 
@@ -198,18 +198,18 @@ Pemilihan baris (satu query, batch, maksimum 50 batch seperti `purgeExpiredUploa
 
 Perilaku `trackShipments`: ambil shipment dengan `awb_number` terisi milik pesanan berstatus `shipped` (filter `orderId` bila ada). Per shipment, `tracker(awb)` di dalam `try`. Bila gagal: `errors += 1`, isi `tracking_checked_at`, lanjut ke shipment berikutnya. Bila berhasil: `tracking_checked_at = now`. Bila `status` atau jumlah event berbeda dari yang tersimpan: tulis `tracking_history_json`, `tracking_status`, `tracking_changed_at = now`, `changed += 1`. Bila `delivered`, satu transaksi: `update orders set status = 'completed', closed_at = now where id = … and status = 'shipped' returning`. Hanya bila baris kembali: `shipments.status = 'DELIVERED'`, `delivered_at = deliveredAt ?? now`, `audit_logs` (`actorId: null`, `order.auto_completed`, payload `{ awb, from: 'shipped', to: 'completed' }`), lalu email setelah commit (gagal email hanya di-log).
 
-- [ ] **Step 1: Test gagal `order-status-emails.test.ts`:** subjek/CTA ID dan EN persis seperti di atas, `orderUrl` ada di teks dan HTML, nama pelanggan di-escape.
-- [ ] **Step 2: Implementasikan `orderCompletedEmail` dengan `compose()` dan ekspor.**
-- [ ] **Step 3: Test gagal `track-shipments.integration.test.ts`:**
+- [x] **Step 1: Test gagal `order-status-emails.test.ts`:** subjek/CTA ID dan EN persis seperti di atas, `orderUrl` ada di teks dan HTML, nama pelanggan di-escape.
+- [x] **Step 2: Implementasikan `orderCompletedEmail` dengan `compose()` dan ekspor.**
+- [x] **Step 3: Test gagal `track-shipments.integration.test.ts`:**
   - `stores events and status for an in-transit waybill` (`changed: 1`, pesanan tetap `shipped`).
   - `does not count an unchanged answer as a change`.
   - `completes the order when delivered`: status `completed`, `closed_at`, `shipments.status = 'DELIVERED'`, `delivered_at` = `deliveredAt`, satu audit `order.auto_completed` aktor null, satu email Selesai di mailer stub.
   - `keeps going when one waybill fails` (Review Focus 2): tracker melempar untuk resi A, resi B tetap diproses, `errors: 1`, A tidak Selesai.
   - `skips an order completed by staff meanwhile` (Review Focus 3): pesanan diubah ke `completed` sebelum transaksi, sehingga tidak ada audit maupun email kedua.
   - `limits the run to one order when orderId is given`.
-- [ ] **Step 4: Implementasikan `trackShipments`, daftarkan scheduler, dan tambah handler `track-shipments` di worker** (`createTracker(env)` dibuat sekali saat start).
-- [ ] **Step 5: Test gagal di `admin-orders.integration.test.ts`:** `advanceOrder` `complete` mengirim `orderCompletedEmail` ke pelanggan. Implementasikan lewat `sendSafely` yang sudah ada.
-- [ ] **Step 6: `pnpm fix && pnpm check` hijau, lalu commit** `feat(worker): poll J&T tracking and complete delivered orders`.
+- [x] **Step 4: Implementasikan `trackShipments`, daftarkan scheduler, dan tambah handler `track-shipments` di worker** (`createTracker(env)` dibuat sekali saat start).
+- [x] **Step 5: Test gagal di `admin-orders.integration.test.ts`:** `advanceOrder` `complete` mengirim `orderCompletedEmail` ke pelanggan. Implementasikan lewat `sendSafely` yang sudah ada.
+- [x] **Step 6: `pnpm fix && pnpm check` hijau, lalu commit** `feat(worker): poll J&T tracking and complete delivered orders`.
 
 ---
 
@@ -228,13 +228,13 @@ Perilaku `trackShipments`: ambil shipment dengan `awb_number` terisi milik pesan
   - `POST /api/admin/orders/[orderNumber]/tracking` → 202, `requireStaffApi({ order: ['update'] })`.
   - Detail admin memuat `shipment.trackingStatus`, `trackingHistory: TrackingEvent[]`, `trackingCheckedAt`, `trackingStale: boolean`. Item daftar admin memuat `trackingStale`. Pesanan pelanggan memuat `shipment.trackingStatus` saja.
 
-- [ ] **Step 1: Test gagal integrasi:** `refreshTracking` menolak pesanan `packed` (409), menolak klik kedua dalam 10 menit (429), memanggil `trigger(orderId)` sekali, dan menulis audit. Daftar admin menandai `trackingStale` untuk shipment yang dikirim 15 hari lalu tanpa perubahan.
-- [ ] **Step 2: Implementasikan layanan, `triggerTrackingNow`, dan route.**
-- [ ] **Step 3: Test komponen gagal:**
+- [x] **Step 1: Test gagal integrasi:** `refreshTracking` menolak pesanan `packed` (409), menolak klik kedua dalam 10 menit (429), memanggil `trigger(orderId)` sekali, dan menulis audit. Daftar admin menandai `trackingStale` untuk shipment yang dikirim 15 hari lalu tanpa perubahan.
+- [x] **Step 2: Implementasikan layanan, `triggerTrackingNow`, dan route.**
+- [x] **Step 3: Test komponen gagal:**
   - Panel admin pesanan `shipped` menampilkan status kurir terakhir, daftar event (terbaru di atas), waktu cek terakhir, dan tombol "Perbarui". Setelah 202, panel menampilkan `adminOrders.trackingQueued` dan memuat ulang data (`router.refresh()`) setelah 3 detik. Badge `adminOrders.trackingStale` (`.sq-badge`) bila macet.
   - `order-payment-view` menampilkan `tracking.lastStatus` bila ada, tombol salin resi (`navigator.clipboard.writeText`, umpan balik `shipping.awbCopied`), dan tautan `https://jet.co.id/track` (`target="_blank" rel="noopener noreferrer"`) berlabel `shipping.trackOnJnt`.
-- [ ] **Step 4: Implementasikan UI + kunci i18n di kedua bahasa. QA 390/1440 px.**
-- [ ] **Step 5: `pnpm fix && pnpm check` hijau, lalu commit** `feat(web): refresh tracking from admin and show courier status to customers`.
+- [x] **Step 4: Implementasikan UI + kunci i18n di kedua bahasa. QA 390/1440 px.**
+- [x] **Step 5: `pnpm fix && pnpm check` hijau, lalu commit** `feat(web): refresh tracking from admin and show courier status to customers`.
 
 ---
 
@@ -254,12 +254,12 @@ Perilaku `trackShipments`: ambil shipment dengan `awb_number` terisi milik pesan
   - `listReviews` mengembalikan `suggestedUnitPriceIdr`, `suggestedWeightG`, `suggestedTimeSeconds` (nilai override lama atau null), dan form approve memakainya sebagai nilai awal.
   - Route: `POST /api/cart/items/[id]/review-request` (sesi pemilik keranjang, termasuk anonim) dan `POST /api/admin/reviews/[id]/extend` (`requireStaffApi({ review: ['decide'] })`).
 
-- [ ] **Step 1: Test gagal integrasi keranjang:** permintaan ulang pada baris kedaluwarsa membuat baris kembali menunggu review dan assessment muncul lagi di `listReviews` dengan saran harga lama. Panggilan kedua = no-op (Review Focus 5). Pemilik anonim boleh. Keranjang lain → 404. Baris belum kedaluwarsa → 409.
-- [ ] **Step 2: Test gagal integrasi admin:** `listExpiredReviews` hanya memuat yang kedaluwarsa dan masih di keranjang. `extendReview` menggeser `override_expires_at`, menulis audit, mengirim email, dan menolak review yang masih berlaku (409).
-- [ ] **Step 3: Implementasikan layanan + route.**
-- [ ] **Step 4: Test komponen gagal:** keranjang menampilkan tombol "Minta review ulang" (`cart.requestReview`) hanya untuk baris `priceOverridden && quoteExpired`, dan setelah sukses baris berganti ke status menunggu review. `/admin/reviews` punya segmented `Menunggu | Kedaluwarsa` (`?tab=expired`), dengan baris kedaluwarsa memakai tombol "Perpanjang".
-- [ ] **Step 5: Implementasikan UI + i18n. QA 390/1440 px.**
-- [ ] **Step 6: `pnpm fix && pnpm check` hijau, lalu commit** `feat(web): let customers re-request and staff extend expired review prices`.
+- [x] **Step 1: Test gagal integrasi keranjang:** permintaan ulang pada baris kedaluwarsa membuat baris kembali menunggu review dan assessment muncul lagi di `listReviews` dengan saran harga lama. Panggilan kedua = no-op (Review Focus 5). Pemilik anonim boleh. Keranjang lain → 404. Baris belum kedaluwarsa → 409.
+- [x] **Step 2: Test gagal integrasi admin:** `listExpiredReviews` hanya memuat yang kedaluwarsa dan masih di keranjang. `extendReview` menggeser `override_expires_at`, menulis audit, mengirim email, dan menolak review yang masih berlaku (409).
+- [x] **Step 3: Implementasikan layanan + route.**
+- [x] **Step 4: Test komponen gagal:** keranjang menampilkan tombol "Minta review ulang" (`cart.requestReview`) hanya untuk baris `priceOverridden && quoteExpired`, dan setelah sukses baris berganti ke status menunggu review. `/admin/reviews` punya segmented `Menunggu | Kedaluwarsa` (`?tab=expired`), dengan baris kedaluwarsa memakai tombol "Perpanjang".
+- [x] **Step 5: Implementasikan UI + i18n. QA 390/1440 px.**
+- [x] **Step 6: `pnpm fix && pnpm check` hijau, lalu commit** `feat(web): let customers re-request and staff extend expired review prices`.
 
 ---
 
@@ -276,12 +276,12 @@ Perilaku `trackShipments`: ambil shipment dengan `awb_number` terisi milik pesan
   - `type CalibrationReason = { code: 'no_runs' } | { code: 'too_few_runs'; runs: number; min: number } | { code: 'weight_over'; pct: number; limit: number } | { code: 'time_over'; pct: number; limit: number } | { code: 'combo_failed'; combo: string }`. `CalibrationReport.reasons: CalibrationReason[]`. `pct` dibulatkan 2 desimal.
   - Kunci `adminReports.gateReasons.{no_runs,too_few_runs,weight_over,time_over,combo_failed}` (ICU dengan `{runs}`, `{min}`, `{pct}`, `{limit}`, `{combo}`).
 
-- [ ] **Step 1: Test gagal:** `ADMIN_ORDER_FILTERS` memuat setiap nilai `ORDER_STATUSES` (termasuk `paid`) serta `active` dan `all`. Halaman memakai konstanta ini, sehingga tile "Dibayar" di `/admin` (`?status=paid`) tidak lagi jatuh ke `active`.
-- [ ] **Step 2: Test gagal `cart-view.test.tsx`:** baris dengan `printTimeSeconds: 3600, quantity: 3` menampilkan durasi 3 jam (format `cart.duration` yang ada). Ubah ke `splitDuration(item.printTimeSeconds * item.quantity)`.
-- [ ] **Step 3: Test gagal `report.test.ts`:** `reasons` berisi `{ code: 'too_few_runs', runs: 3, min: 5 }` (menggantikan assertion `'3 < 5'`), `{ code: 'no_runs' }` untuk data kosong, dan `weight_over`/`time_over`/`combo_failed` sesuai skenario yang sudah ada. Implementasikan, lalu halaman laporan menerjemahkan dengan `t(\`gateReasons.${r.code}\`, r)` (gabung `' · '`).
-- [ ] **Step 4: Test gagal `reorder.integration.test.ts`:** `reordering twice adds quantity to the same upload line` (satu baris, jumlah = 2 × jumlah awal, maksimum `MAX_QUANTITY` dari `price.ts`, `quoteExpiresAt` tetap lampau sehingga "Hitung ulang" masih diminta).
-- [ ] **Step 5: Di `reorderOrder`, cari baris `UPLOAD_PRINT` di keranjang yang sama dengan `modelFileId`, `sliceResultId`, `filamentId`, `presetId` sama dan `sameSlots` cocok, lalu tambah jumlahnya. Bila tidak ada, insert seperti sekarang.**
-- [ ] **Step 6: `pnpm fix && pnpm check` hijau, lalu commit** `fix(web): paid filter, cart duration per quantity, translated calibration reasons, reorder dedupe`.
+- [x] **Step 1: Test gagal:** `ADMIN_ORDER_FILTERS` memuat setiap nilai `ORDER_STATUSES` (termasuk `paid`) serta `active` dan `all`. Halaman memakai konstanta ini, sehingga tile "Dibayar" di `/admin` (`?status=paid`) tidak lagi jatuh ke `active`.
+- [x] **Step 2: Test gagal `cart-view.test.tsx`:** baris dengan `printTimeSeconds: 3600, quantity: 3` menampilkan durasi 3 jam (format `cart.duration` yang ada). Ubah ke `splitDuration(item.printTimeSeconds * item.quantity)`.
+- [x] **Step 3: Test gagal `report.test.ts`:** `reasons` berisi `{ code: 'too_few_runs', runs: 3, min: 5 }` (menggantikan assertion `'3 < 5'`), `{ code: 'no_runs' }` untuk data kosong, dan `weight_over`/`time_over`/`combo_failed` sesuai skenario yang sudah ada. Implementasikan, lalu halaman laporan menerjemahkan dengan `t(\`gateReasons.${r.code}\`, r)` (gabung `' · '`).
+- [x] **Step 4: Test gagal `reorder.integration.test.ts`:** `reordering twice adds quantity to the same upload line` (satu baris, jumlah = 2 × jumlah awal, maksimum `MAX_QUANTITY` dari `price.ts`, `quoteExpiresAt` tetap lampau sehingga "Hitung ulang" masih diminta).
+- [x] **Step 5: Di `reorderOrder`, cari baris `UPLOAD_PRINT` di keranjang yang sama dengan `modelFileId`, `sliceResultId`, `filamentId`, `presetId` sama dan `sameSlots` cocok, lalu tambah jumlahnya. Bila tidak ada, insert seperti sekarang.**
+- [x] **Step 6: `pnpm fix && pnpm check` hijau, lalu commit** `fix(web): paid filter, cart duration per quantity, translated calibration reasons, reorder dedupe`.
 
 ---
 
@@ -294,16 +294,16 @@ Perilaku `trackShipments`: ambil shipment dengan `awb_number` terisi milik pesan
 **Interfaces:**
 - Produces (di `fixtures.ts`): `loadRootEnv(): void`, `prepareBuyerFixture(): Promise<void>`, `checkoutAndPay(page: Page): Promise<{ orderNumber: string }>` (langkah checkout + webhook bertanda tangan yang sekarang ada di spec #3), `prepareOperatorFixture(request: APIRequestContext): Promise<{ email: string; password: string }>` (`e2e-operator@plastix.test`: daftar lewat `/api/auth/sign-up/email` bila belum ada, lalu `role = 'operator'` dan `email_verified = true` di DB; kata sandi uji ditulis di file fixture, bukan di chat).
 
-- [ ] **Step 1: Ekstrak fixture dari spec #3. Spec #3 tetap hijau lokal (`pnpm e2e -- checkout-to-paid`).**
-- [ ] **Step 2: Tulis `operations-flow.spec.ts` (viewport 390 × 844):**
+- [x] **Step 1: Ekstrak fixture dari spec #3. Spec #3 tetap hijau lokal (`pnpm e2e -- checkout-to-paid`).**
+- [x] **Step 2: Tulis `operations-flow.spec.ts` (viewport 390 × 844):**
   1. Buyer: `checkoutAndPay` → pesanan Antre.
   2. Operator masuk, buka `/admin/production`, lalu "Mulai cetak" → "Selesai" dengan berat dan waktu aktual. Pesanan menjadi QC.
   3. `/admin/orders/<no>`: QC lolos → Dikemas → Kirim dengan resi `SIMDLV` + 8 digit acak.
   4. Tekan "Perbarui" pelacakan, lalu `expect.poll` memuat ulang halaman sampai status `Selesai` (batas 30 detik).
   5. Mailpit memuat email `sudah diterima` untuk buyer.
   6. Buyer membuka `/pesanan/<no>`: status Selesai, status kurir terakhir tampil, tombol salin resi ada.
-- [ ] **Step 3: Jalankan lokal dengan stack aktif (`pnpm infra:up`, migrate, seed, worker) sampai hijau 3 kali berturut-turut.**
-- [ ] **Step 4: `pnpm fix && pnpm check` hijau, lalu commit** `test(e2e): operations flow from paid to auto-completed delivery`.
+- [x] **Step 3: Jalankan lokal dengan stack aktif (`pnpm infra:up`, migrate, seed, worker) sampai hijau 3 kali berturut-turut.**
+- [x] **Step 4: `pnpm fix && pnpm check` hijau, lalu commit** `test(e2e): operations flow from paid to auto-completed delivery`.
 
 ---
 
@@ -316,21 +316,21 @@ Perilaku `trackShipments`: ambil shipment dengan `awb_number` terisi milik pesan
 **Interfaces:**
 - Produces: `node scripts/check-workflows.mjs` keluar non-zero bila ada `uses:` tanpa SHA 40 hex, bila ada `actions/checkout` tanpa `persist-credentials: false`, atau bila `cancel-in-progress` bukan `${{ github.event_name == 'pull_request' }}`.
 
-- [ ] **Step 1: Tulis skrip guard dan jalankan pada `ci.yml` sekarang. Harus gagal dan menyebut setiap pelanggaran.**
-- [ ] **Step 2: Pin setiap action ke commit SHA tag yang sekarang dipakai** (resolve dengan `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`, dereferensi tag annotated lewat `git/tags/<sha>`), dengan komentar `# vX` di ujung baris. Tambah `with: persist-credentials: false` di setiap checkout, dan `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`.
-- [ ] **Step 3: Tambah langkah `node scripts/check-workflows.mjs` di job `check`. Skrip lulus lokal.**
-- [ ] **Step 4: `pnpm fix && pnpm check` hijau, lalu commit** `ci: pin actions to commit SHAs and keep main runs from being cancelled`.
+- [x] **Step 1: Tulis skrip guard dan jalankan pada `ci.yml` sekarang. Harus gagal dan menyebut setiap pelanggaran.**
+- [x] **Step 2: Pin setiap action ke commit SHA tag yang sekarang dipakai** (resolve dengan `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`, dereferensi tag annotated lewat `git/tags/<sha>`), dengan komentar `# vX` di ujung baris. Tambah `with: persist-credentials: false` di setiap checkout, dan `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`.
+- [x] **Step 3: Tambah langkah `node scripts/check-workflows.mjs` di job `check`. Skrip lulus lokal.**
+- [x] **Step 4: `pnpm fix && pnpm check` hijau, lalu commit** `ci: pin actions to commit SHAs and keep main runs from being cancelled`.
 
 ---
 
 ### Task 11: Penutup milestone
 
-- [ ] **Step 1: Dokumen:**
+- [x] **Step 1: Dokumen:**
   - `CLAUDE.md`: scheduler `track-shipments`, simulator `SIMDLV`, daftar spec `pnpm e2e`, retensi G-code.
   - `docs/plans/backlog.md`: hapus bagian "M10a — dipindah ke rencana", lalu catat temuan review yang ditunda.
   - README: fitur pelacakan dan retensi; tandai M10a.
   - Centang task di rencana ini.
-- [ ] **Step 2: `code-review` pada seluruh branch, perbaiki temuan, dan catat tindak lanjut yang ditunda di backlog.**
+- [x] **Step 2: `code-review` pada seluruh branch, perbaiki temuan, dan catat tindak lanjut yang ditunda di backlog.**
 - [ ] **Step 3: QA browser 390 px dan 1440 px: keranjang, `/pesanan/<no>`, `/admin/orders/<no>`, `/admin/production`, `/admin/reviews?tab=expired`.**
 - [ ] **Step 4: Push, buka PR, lalu `gh pr checks` hijau (check, sandbox, e2e dengan 4 spec). Saf yang merge.**
 - [ ] **Step 5: Commit** `docs: close M10a plan and record follow-ups`.

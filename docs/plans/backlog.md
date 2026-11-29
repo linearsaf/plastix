@@ -19,9 +19,17 @@ Sumber: review per task + review akhir M0 (PR #1).
 
 - Diselesaikan di M8 (`requireSession('/checkout', { verified: true })`, deduplikasi item saat merge keranjang, CTA keranjang di `/unggah`, ongkir J&T volumetrik, checkout & Duitku webhook, PDF invoice, serta scheduler kedaluwarsa 24 jam).
 
-## M10a — dipindah ke rencana
+## Dari review M10a (30 Nov 2026)
 
-- Tindak lanjut review M9, retensi G-code, E2E #4, pelacakan resi, dan hardening CI sekarang ada di `docs/plans/M10a-retensi-lacak.md` (keputusan Saf 29 Nov 2026). Butir "item library tanpa `sliceResultId`" ternyata usang: rantainya sudah utuh sejak M7, dan M10a hanya menambah test regresi + koreksi ADR 0003.
+- `addUploadItemToCart` menerima slice yang G-code-nya sudah di-purge; paksa `quoteExpiresAt = now` bila `gcode_purged_at` terisi supaya "Hitung ulang" mengisi ulang barisnya.
+- "Slice ulang" hanya muncul untuk job aktif (QUEUED/PRINTING); belum ada alur cetak ulang untuk pesanan yang sudah Selesai (premis R8). Fitur baru bila dibutuhkan.
+- Retensi G-code dan pelacakan resi: satu baris yang melempar error membatalkan seluruh run (dan `pruneStale` ikut terlewat); bungkus per baris dengan try/catch.
+- Audit `order.expired` masih memakai uuid pesanan sebagai `entityId`, jadi tidak tampil di riwayat admin; samakan dengan nomor pesanan.
+- "Pesan lagi" setelah "Hitung ulang" pindah ke slice baru membuat baris kedua (kunci dedupe memuat `sliceResultId`).
+- `order_items.title` masih menyimpan nama file asli setelah file dianonimkan; putuskan apakah termasuk data pribadi (UU PDP).
+- Kunci React event pelacakan bisa bentrok untuk baris kurir yang sama persis; tambahkan indeks.
+- Komentar `scripts/check-workflows.mjs` menyebut ref `docker://` di luar cakupan, padahal kodenya menolaknya.
+- E2E lokal memotong stok filamen nyata (±42,5 g per run) di DB dev.
 
 ## M10b — dari M5 (auth)
 
@@ -29,10 +37,12 @@ Sumber: review per task + review akhir M0 (PR #1).
 - Tanda "G" Google monokrom (aturan tanpa hex); cek pedoman merek Google sebelum peluncuran.
 - SMTP Zoho produksi + SPF/DKIM/DMARC untuk domain pengirim; rate limit auth aktif hanya di production (Better Auth default).
 - Sambungkan link Google: uji klik nyata oleh Saf (redirect URI dev sudah benar), lalu tambahkan origin produksi di Google Console.
+- Worker produksi wajib `NODE_ENV=production` (tanpa itu tracker bisa jatuh ke simulator); masukkan ke checklist deploy.
 
 ## M10b — hardening
 
 - Skrip migrasi storage `fs` → R2 dengan verifikasi SHA-256 (port `../plastix/packages/storage/src/migrate-to-s3.ts`).
+- Uji CI pertama untuk batas rate limit Better Auth produksi pada sign-up E2E.
 
 ## Edit PRD berikutnya
 
