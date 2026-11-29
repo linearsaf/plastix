@@ -33,6 +33,8 @@ export type AccountDataDeps = {
   now?: Date;
   /** Starts the worker's retention run now instead of waiting for 03:00 (best effort). */
   onFilesMarked?: () => Promise<void>;
+  /** Signs the user out everywhere through Better Auth (database and Valkey session cache). */
+  revokeSessions?: (userId: string) => Promise<void>;
 };
 
 /** From checkout until delivery an order still needs the customer's files and address. */
@@ -165,6 +167,20 @@ function prunedAddress(snapshot: unknown): Record<string, string> {
 export async function confirmAccountDeletion(db: Database, token: string, deps: AccountDataDeps) {
   const now = deps.now ?? new Date();
   if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) throw new AccountDataError('invalid_token', 400);
+
+  // Validate before revoking, so an invalid link never signs anyone out.
+  const [pending] = await db
+    .select()
+    .from(accountDeletionRequests)
+    .where(eq(accountDeletionRequests.tokenHash, hashToken(token)));
+  if (!pending || pending.usedAt) throw new AccountDataError('invalid_token', 400);
+  if (pending.expiresAt.getTime() <= now.getTime()) throw new AccountDataError('expired_token', 410);
+  await assertNoOpenOrders(db, pending.userId);
+  // Sessions also live in Valkey (secondary storage) with the old email in them: deleting the
+  // `session` rows alone leaves the browser signed in. Better Auth reads the session list from
+  // the database to revoke them, so this runs before the transaction removes those rows.
+  await deps.revokeSessions?.(pending.userId);
+
   const userId = await db.transaction(async (tx) => {
     const [request] = await tx
       .select()

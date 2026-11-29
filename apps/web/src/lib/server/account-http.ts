@@ -1,4 +1,4 @@
-import { getSession } from '@/lib/auth/server.ts';
+import { getAuth, getSession } from '@/lib/auth/server.ts';
 import { type AccountDataDeps, AccountDataError } from '@/lib/server/account-data.ts';
 import { getMailer } from '@/lib/server/mail.ts';
 import { triggerRetentionNow } from '@/lib/server/queue.ts';
@@ -15,6 +15,12 @@ export const accountDeps = (locale: 'id' | 'en' = 'id'): AccountDataDeps => ({
   appUrl: process.env.APP_URL ?? 'http://localhost:3000',
   locale,
   onFilesMarked: triggerRetentionNow,
+  // Context7 (Better Auth): internalAdapter.deleteUserSessions clears the database rows and the
+  // secondary-storage cache, which `delete from session` alone does not.
+  revokeSessions: async (userId) => {
+    const ctx = await getAuth().$context;
+    await ctx.internalAdapter.deleteUserSessions(userId);
+  },
 });
 
 export function accountError(error: unknown): Response {

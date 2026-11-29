@@ -101,6 +101,7 @@ describe.skipIf(!dockerAvailable)('self-service data deletion (M9-Q5)', () => {
     appUrl: 'http://localhost:3000',
     now,
     onFilesMarked: vi.fn(async () => {}),
+    revokeSessions: vi.fn(async (_userId: string) => {}),
   });
 
   it('refuses while an order is still open', async () => {
@@ -155,11 +156,15 @@ describe.skipIf(!dockerAvailable)('self-service data deletion (M9-Q5)', () => {
     const token =
       new URL(mailer.sent.at(-1)?.text.match(/https?:\/\/\S+/)?.[0] ?? '').searchParams.get('token') ?? '';
 
-    await expect(confirmAccountDeletion(ctx.db, 'salah', deps())).rejects.toMatchObject({
+    const refused = deps();
+    await expect(confirmAccountDeletion(ctx.db, 'salah', refused)).rejects.toMatchObject({
       code: 'invalid_token',
     });
     const d = deps();
+    expect(refused.revokeSessions).not.toHaveBeenCalled();
     await confirmAccountDeletion(ctx.db, token, d);
+    // Signed out everywhere, including the Valkey session cache.
+    expect(d.revokeSessions).toHaveBeenCalledExactlyOnceWith(c.id);
 
     const [u] = await ctx.db.select().from(user).where(eq(user.id, c.id));
     expect(u).toMatchObject({
@@ -193,7 +198,8 @@ describe.skipIf(!dockerAvailable)('self-service data deletion (M9-Q5)', () => {
     await requestAccountDeletion(ctx.db, c.id, deps(mailer, new Date(Date.now() - 2 * 3600 * 1000)));
     const old =
       new URL(mailer.sent.at(-1)?.text.match(/https?:\/\/\S+/)?.[0] ?? '').searchParams.get('token') ?? '';
-    await expect(confirmAccountDeletion(ctx.db, old, deps())).rejects.toMatchObject({
+    const expired = deps();
+    await expect(confirmAccountDeletion(ctx.db, old, expired)).rejects.toMatchObject({
       code: 'expired_token',
     });
 
@@ -201,7 +207,10 @@ describe.skipIf(!dockerAvailable)('self-service data deletion (M9-Q5)', () => {
     const fresh =
       new URL(mailer.sent.at(-1)?.text.match(/https?:\/\/\S+/)?.[0] ?? '').searchParams.get('token') ?? '';
     await ctx.db.update(orders).set({ status: 'queued' }).where(eq(orders.id, c.orderId));
-    await expect(confirmAccountDeletion(ctx.db, fresh, deps())).rejects.toBeInstanceOf(AccountDataError);
+    const blocked = deps();
+    await expect(confirmAccountDeletion(ctx.db, fresh, blocked)).rejects.toBeInstanceOf(AccountDataError);
+    expect(expired.revokeSessions).not.toHaveBeenCalled();
+    expect(blocked.revokeSessions).not.toHaveBeenCalled();
     const [u] = await ctx.db.select().from(user).where(eq(user.id, c.id));
     expect(u?.anonymizedAt).toBeNull();
   });
