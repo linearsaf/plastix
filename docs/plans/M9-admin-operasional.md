@@ -100,7 +100,7 @@
     - Anonimisasi dalam transaksi: nama → "Pelanggan terhapus", email → `deleted+<id>@invalid.plastix.id`, hapus sesi/akun login/alamat/keranjang, pangkas snapshot alamat pesanan ke kota/provinsi, `anonymized_at`. File dihapus dari storage setelah commit. Audit log tanpa PII.
     - ADR 0007 (alasan tidak memakai `deleteUser`). Test integrasi: blok pesanan aktif, token kedaluwarsa/sekali pakai, data terhapus, invoice tetap bisa dibuat owner.
 
-11. **[ ] Task 11 — "Pesan lagi"**
+11. **[x] Task 11 — "Pesan lagi"**
     - Tombol di `/pesanan/[orderNumber]` berstatus Selesai. Item library masuk keranjang dengan harga dan stok terkini (kombinasi yang sudah tidak ditawarkan dilewati dengan pesan). Item upload masuk dengan quote kedaluwarsa dan memicu re-slice dengan profil terbaru. Tambah tombol "Hitung ulang" di keranjang untuk hold `quote_expired`.
     - File yang sudah dihapus pelanggan → item tidak bisa dipesan lagi (pesan jelas).
     - Test integrasi + komponen.

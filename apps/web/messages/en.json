@@ -691,7 +691,7 @@
     "provisionalNote": "Prices remain provisional until final tariffs are enabled; J&T shipping is calculated at checkout.",
     "checkout": "Proceed to checkout",
     "blockedNeedsReview": "One or more items still need manual review before checkout.",
-    "blockedQuoteExpired": "One or more quotes have expired; re-quote them in the upload workspace before checkout.",
+    "blockedQuoteExpired": "An item has an expired quote; press Recalculate on it before checkout.",
     "needsReviewBadge": "Needs review",
     "expiredBadge": "Quote expired",
     "uploadLabel": "Uploaded file",
@@ -701,7 +701,10 @@
     "rejectedBadge": "Rejected",
     "rejectedReason": "Reason: {reason}",
     "rejectedPrice": "Cannot be printed",
-    "blockedRejected": "A file was rejected after review; remove it from the cart to check out."
+    "blockedRejected": "A file was rejected after review; remove it from the cart to check out.",
+    "requote": "Recalculate",
+    "requoteRunning": "Recalculating with the latest profile…",
+    "requoteFailed": "Could not recalculate. Try again or upload the file again."
   },
   "adminCatalog": {
     "title": "Library Catalog",
@@ -882,6 +885,22 @@
       "weights": "Actual {actual} g · Volumetric {volumetric} g",
       "awb": "J&T Tracking Number",
       "awbPending": "Tracking number will appear once the parcel is handed to J&T."
+    },
+    "reorder": {
+      "button": "Order again",
+      "added": "{count, plural, =0 {Nothing could be ordered again.} one {# item added to your cart.} other {# items added to your cart.}}",
+      "openCart": "Open cart",
+      "reasons": {
+        "file_deleted": "the file was deleted",
+        "unavailable": "no longer available",
+        "colour_unavailable": "colour sold out",
+        "needs_review": "needs a new review, upload the file again"
+      },
+      "errors": {
+        "generic": "Could not order again. Try again.",
+        "not_reorderable": "Only completed orders can be ordered again.",
+        "unauthenticated": "Sign in to order again."
+      }
     }
   },
   "track": {

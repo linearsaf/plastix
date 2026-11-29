@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, Box, LoaderCircle, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { AlertTriangle, Box, LoaderCircle, Minus, Plus, RefreshCw, ShoppingBag, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
@@ -18,6 +18,7 @@ export function CartView({ initialCart }: CartViewProps) {
   const locale = useLocale();
   const [cart, setCart] = useState<CartSnapshot | null>(initialCart ?? null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [requoting, setRequoting] = useState<Record<string, 'running' | 'failed'>>({});
 
   useEffect(() => {
     if (initialCart) return;
@@ -54,6 +55,35 @@ export function CartView({ initialCart }: CartViewProps) {
       active = false;
     };
   }, [initialCart]);
+
+  /**
+   * "Hitung ulang": re-slices an expired upload line on today's profile. The job is queued once,
+   * then polled; the price appears when the worker is done (usually within a minute).
+   */
+  async function requote(id: string) {
+    setRequoting((r) => ({ ...r, [id]: 'running' }));
+    const fail = () => setRequoting((r) => ({ ...r, [id]: 'failed' }));
+    try {
+      const start = await fetch(`/api/cart/items/${id}/requote`, { method: 'POST' });
+      const { jobId } = (await start.json().catch(() => ({}))) as { jobId?: string };
+      if (!start.ok || !jobId) return fail();
+      for (let i = 0; i < 90; i += 1) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const res = await fetch(`/api/cart/items/${id}/requote?jobId=${encodeURIComponent(jobId)}`);
+        if (!res.ok) return fail();
+        const data = (await res.json()) as { state: 'pending' } | { state: 'done'; cart: CartSnapshot };
+        if (data.state === 'done') {
+          setCart(data.cart);
+          notifyCartChanged(data.cart.itemCount);
+          setRequoting(({ [id]: _, ...rest }) => rest);
+          return;
+        }
+      }
+      fail();
+    } catch {
+      fail();
+    }
+  }
 
   async function updateQty(id: string, quantity: number) {
     setBusyId(id);
@@ -210,6 +240,26 @@ export function CartView({ initialCart }: CartViewProps) {
                       <div className="mt-1.5 flex flex-wrap items-center gap-3 font-mono text-[12px] text-ink-soft">
                         <span>{t('weight', { weight: Math.round(item.weightG * item.quantity) })}</span>
                         <span>{t('duration', dur)}</span>
+                      </div>
+                    )}
+
+                    {item.quoteExpired && item.itemType === 'UPLOAD_PRINT' && !item.priceOverridden && (
+                      <div className="mt-2 flex flex-wrap items-center gap-3">
+                        <Button
+                          variant="secondary"
+                          loading={requoting[item.id] === 'running'}
+                          onClick={() => void requote(item.id)}
+                        >
+                          <RefreshCw aria-hidden="true" />
+                          {t('requote')}
+                        </Button>
+                        <span role="status" className="text-[12.5px] text-ink-soft">
+                          {requoting[item.id] === 'running'
+                            ? t('requoteRunning')
+                            : requoting[item.id] === 'failed'
+                              ? t('requoteFailed')
+                              : ''}
+                        </span>
                       </div>
                     )}
                   </div>

@@ -691,7 +691,7 @@
     "provisionalNote": "Harga bersifat sementara sebelum tarif final diaktifkan; ongkir J&T dihitung di checkout.",
     "checkout": "Lanjut ke checkout",
     "blockedNeedsReview": "Ada item yang masih perlu ditinjau admin sebelum checkout dibuka.",
-    "blockedQuoteExpired": "Ada item dengan quote kedaluwarsa; hitung ulang di halaman unggah sebelum checkout.",
+    "blockedQuoteExpired": "Ada item dengan quote kedaluwarsa; tekan Hitung ulang pada item itu sebelum checkout.",
     "needsReviewBadge": "Perlu ditinjau",
     "expiredBadge": "Quote kedaluwarsa",
     "uploadLabel": "File unggahan",
@@ -701,7 +701,10 @@
     "rejectedBadge": "Ditolak",
     "rejectedReason": "Alasan: {reason}",
     "rejectedPrice": "Tidak dapat dicetak",
-    "blockedRejected": "Ada file yang ditolak setelah ditinjau; hapus dari keranjang untuk lanjut checkout."
+    "blockedRejected": "Ada file yang ditolak setelah ditinjau; hapus dari keranjang untuk lanjut checkout.",
+    "requote": "Hitung ulang",
+    "requoteRunning": "Menghitung ulang dengan profil terbaru…",
+    "requoteFailed": "Gagal menghitung ulang. Coba lagi atau unggah ulang file."
   },
   "adminCatalog": {
     "title": "Katalog Library",
@@ -882,6 +885,22 @@
       "weights": "Berat aktual {actual} g · Volumetrik {volumetric} g",
       "awb": "Nomor Resi J&T",
       "awbPending": "Nomor resi akan muncul setelah paket diserahkan ke J&T."
+    },
+    "reorder": {
+      "button": "Pesan lagi",
+      "added": "{count, plural, =0 {Tidak ada item yang bisa dipesan lagi.} other {# item masuk keranjang.}}",
+      "openCart": "Buka keranjang",
+      "reasons": {
+        "file_deleted": "file sudah dihapus",
+        "unavailable": "tidak tersedia lagi",
+        "colour_unavailable": "warna sedang habis",
+        "needs_review": "perlu ditinjau ulang, unggah lagi file-nya"
+      },
+      "errors": {
+        "generic": "Gagal memesan lagi. Coba lagi.",
+        "not_reorderable": "Hanya pesanan yang sudah selesai yang bisa dipesan lagi.",
+        "unauthenticated": "Masuk dulu untuk memesan lagi."
+      }
     }
   },
   "track": {

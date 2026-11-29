@@ -20,6 +20,7 @@ import { cx } from '@/lib/cx.ts';
 import { formatIdr } from '@/lib/library-format.ts';
 import { type SerializedCustomerOrder, serializeCustomerOrder } from '@/lib/orders-types.ts';
 import { qrToSvgPath } from '@/lib/qr-svg.ts';
+import { ReorderButton } from './reorder-button.tsx';
 
 const TRACKER_STEPS: readonly OrderStatus[] = [
   'awaiting_payment',
@@ -158,6 +159,7 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
           </p>
         </div>
 
+        {order.status === 'completed' && <ReorderButton orderNumber={order.orderNumber} />}
         {isPaidOrFurther && (
           <a
             href={`/api/orders/${encodeURIComponent(order.orderNumber)}/invoice`}
