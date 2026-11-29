@@ -1,29 +1,17 @@
 // @vitest-environment node
 import {
   auditLogs,
-  filaments,
-  materials,
   modelFiles,
   orderItems,
   orders,
   payments,
-  printerNozzles,
-  printers,
   productionJobs,
-  qualityPresets,
   refunds,
-  seed,
   shipments,
-  sliceResults,
-  user,
 } from '@plastix/db';
 import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
-import { sign } from '@plastix/duitku';
-import type { Mailer, MailMessage } from '@plastix/mail';
 import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { getDuitkuRuntime } from '../duitku.ts';
-import { processDuitkuWebhook } from '../orders.ts';
 import {
   AdminOrderError,
   advanceOrder,
@@ -33,158 +21,26 @@ import {
   recordRefund,
 } from './admin-orders.ts';
 import { syncOrderProgress } from './production-sync.ts';
-
-class RecordingMailer implements Mailer {
-  sent: MailMessage[] = [];
-  async send(msg: MailMessage) {
-    this.sent.push(msg);
-  }
-}
-
-const duitku = getDuitkuRuntime({ NODE_ENV: 'test' });
-const STAFF = 'adm-operator';
-const OWNER = 'adm-owner';
+import { adminFixtures, OWNER, RecordingMailer, STAFF } from './test-fixtures.ts';
 
 describe.skipIf(!dockerAvailable)('admin orders & paid webhook (M9 Task 3)', () => {
   let ctx: Awaited<ReturnType<typeof startMigratedDb>>;
+  let fx: Awaited<ReturnType<typeof adminFixtures>>;
   let hijauId = '';
   let merahId = '';
-  let seq = 0;
 
   beforeAll(async () => {
     ctx = await startMigratedDb();
-    await seed(ctx.db);
-    await ctx.db.insert(user).values([
-      { id: 'adm-cust', name: 'Pelanggan Admin', email: 'cust-admin@example.test', emailVerified: true },
-      { id: STAFF, name: 'Operator', email: 'op@example.test', emailVerified: true, role: 'operator' },
-      { id: OWNER, name: 'Owner', email: 'owner@example.test', emailVerified: true, role: 'owner' },
-    ]);
-    const fils = await ctx.db
-      .select()
-      .from(filaments)
-      .where(inArray(filaments.slug, ['pla-hijau', 'pla-merah']));
-    hijauId = fils.find((f) => f.slug === 'pla-hijau')?.id ?? '';
-    merahId = fils.find((f) => f.slug === 'pla-merah')?.id ?? '';
+    fx = await adminFixtures(ctx.db);
+    ({ hijauId, merahId } = fx);
   }, 180_000);
 
   afterAll(async () => ctx?.stop());
 
-  const reserved = async (id: string) =>
-    (await ctx.db.select().from(filaments).where(eq(filaments.id, id)))[0]?.reservedGrams ?? -1;
-
-  /** An awaiting-payment order with a two-colour upload line (2 units) and a single-colour line. */
-  async function createUnpaidOrder() {
-    seq += 1;
-    const [printer] = await ctx.db.select().from(printers).limit(1);
-    const [nozzle] = await ctx.db.select().from(printerNozzles).where(eq(printerNozzles.diameterMm, 0.4));
-    const [pla] = await ctx.db.select().from(materials).where(eq(materials.code, 'PLA'));
-    const [standar] = await ctx.db.select().from(qualityPresets).where(eq(qualityPresets.code, 'standar'));
-    if (!printer || !nozzle || !pla || !standar) throw new Error('seed incomplete');
-    const [model] = await ctx.db
-      .insert(modelFiles)
-      .values({
-        ownerId: 'adm-cust',
-        originalFilename: `bracket-${seq}.stl`,
-        sha256: String(seq).padStart(64, 'a'),
-        format: 'stl',
-        sizeBytes: 1000,
-        storageKey: `uploads/${seq}.stl`,
-        sourceType: 'UPLOAD',
-        expiresAt: new Date(Date.now() + 86_400_000),
-      })
-      .returning();
-    if (!model) throw new Error('model');
-    const [slice] = await ctx.db
-      .insert(sliceResults)
-      .values({
-        modelFileId: model.id,
-        printerId: printer.id,
-        nozzleId: nozzle.id,
-        presetId: standar.id,
-        materialId: pla.id,
-        slotCount: 2,
-        slotWeightsJson: [20, 5],
-        filamentWeightG: 25,
-        printTimeSeconds: 3600,
-      })
-      .returning();
-    const orderNumber = `PLX-TEST-${seq}`;
-    const [order] = await ctx.db
-      .insert(orders)
-      .values({
-        orderNumber,
-        userId: 'adm-cust',
-        subtotalIdr: 90_000,
-        shippingCostIdr: 10_000,
-        totalIdr: 100_000,
-        shippingAddressSnapshotJson: { cityName: 'Tuban' },
-        paymentExpiresAt: new Date(Date.now() + 86_400_000),
-      })
-      .returning();
-    if (!order || !slice) throw new Error('order');
-    await ctx.db.insert(orderItems).values([
-      {
-        orderId: order.id,
-        itemType: 'UPLOAD_PRINT',
-        title: 'Bracket',
-        modelFileId: model.id,
-        sliceResultId: slice.id,
-        filamentId: hijauId,
-        presetId: standar.id,
-        nozzleDiameterMm: 0.4,
-        quantity: 2,
-        estimatedWeightG: 50,
-        estimatedTimeSeconds: 7200,
-        lockedUnitPriceIdr: 30_000,
-        lockedLineTotalIdr: 60_000,
-        pricingSnapshotJson: { slotFilamentIds: [hijauId, merahId] },
-      },
-      {
-        orderId: order.id,
-        itemType: 'LIBRARY_PRINT',
-        title: 'Stand',
-        filamentId: merahId,
-        nozzleDiameterMm: 0.4,
-        quantity: 1,
-        estimatedWeightG: 12.3,
-        estimatedTimeSeconds: 1800,
-        lockedUnitPriceIdr: 30_000,
-        lockedLineTotalIdr: 30_000,
-        pricingSnapshotJson: {},
-      },
-    ]);
-    await ctx.db.insert(payments).values({ orderId: order.id, amountIdr: 100_000, paymentMethod: 'SP' });
-    await ctx.db
-      .insert(shipments)
-      .values({ orderId: order.id, serviceCode: 'EZ', weightGrams: 200, shippingCostIdr: 10_000 });
-    return { order, model };
-  }
-
-  const webhook = (orderNumber: string, amount = 100_000) =>
-    processDuitkuWebhook(
-      ctx.db,
-      new Request('http://localhost:3000/api/webhooks/duitku', {
-        method: 'POST',
-        headers: { 'content-type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          merchantCode: duitku.merchantCode,
-          amount: String(amount),
-          merchantOrderId: orderNumber,
-          paymentCode: 'SP',
-          resultCode: '00',
-          reference: `REF-${orderNumber}`,
-          signature: sign.callback(duitku.merchantCode, String(amount), orderNumber, duitku.apiKey),
-        }).toString(),
-      }),
-      { duitku, mailer: null, clientIp: '127.0.0.1' },
-    );
-
-  async function createPaidOrder() {
-    const created = await createUnpaidOrder();
-    const res = await webhook(created.order.orderNumber);
-    expect(res.status).toBe(200);
-    return created;
-  }
+  const reserved = (id: string) => fx.reserved(id);
+  const createUnpaidOrder = () => fx.createUnpaidOrder();
+  const createPaidOrder = () => fx.createPaidOrder();
+  const webhook = (orderNumber: string) => fx.webhook(orderNumber);
 
   it('moves a paid order to the queue, reserves stock per AMS slot and keeps the upload file', async () => {
     const hijauBefore = await reserved(hijauId);

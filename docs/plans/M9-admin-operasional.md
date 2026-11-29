@@ -61,7 +61,7 @@
    - Webhook lunas: setelah job dibuat → `enqueue` (Dibayar → Antre), reservasi stok, `model_files.expires_at = null` untuk file yang dipesan.
    - API `/api/admin/orders/**`. Test integrasi untuk transisi, RBAC (customer/curator ditolak), idempotensi, refund.
 
-4. **[ ] Task 4 — Layanan antrean produksi (`admin-production.ts`)**
+4. **[x] Task 4 — Layanan antrean produksi (`admin-production.ts`)**
    - Daftar job aktif diurutkan `priority_due_at`, dikelompokkan nozzle × material × filamen (slot AMS ditampilkan).
    - Unduh `.gcode.3mf` (part per part) dan model asli lewat route staff-only `/api/admin/production/[jobId]/files/[kind]` (stream dari `@plastix/storage`, tanpa membuka key ke klien).
    - Aksi: Mulai cetak (opsional: slice ulang di PC + estimasi PC), Selesai (berat & waktu aktual wajib), Gagal (alasan + berat terbuang → job attempt baru di Antre, tanpa biaya pelanggan). Setiap aksi memotong stok/melepas reservasi dan menggerakkan status pesanan lewat `deriveOrderProgress` dalam satu transaksi.
