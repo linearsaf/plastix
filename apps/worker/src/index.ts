@@ -6,6 +6,7 @@ import { createStorage } from '@plastix/storage';
 import { Queue, Worker } from 'bullmq';
 import { and, eq } from 'drizzle-orm';
 import { loadWorkerEnv, type WorkerEnv } from './env.ts';
+import { purgeOrderGcode } from './maintenance/gcode-retention.ts';
 import { purgeExpiredUploads } from './maintenance/retention.ts';
 import { expireUnpaidOrders } from './orders/expire-orders.ts';
 import { processSlice, type SliceOutcome } from './slice/processor.ts';
@@ -83,12 +84,20 @@ export function startWorker(env: WorkerEnv) {
       }
       if (job.name === 'retention-uploads') {
         const uploads = await purgeExpiredUploads(db, storage);
+        // G-code of closed orders (M10-Q2), after uploads so deleted files' slices are already gone.
+        const gcode = await purgeOrderGcode(db, storage);
         // Scratch dirs left by crashed slices; a live slice never runs for 24 h (timeout 300 s).
         const scratchDirs = await jobsDir.pruneStale(24 * 3600 * 1000);
         console.log(
-          `[worker] retention: ${uploads.files} uploads, ${uploads.objects} objects, ${scratchDirs.length} scratch dirs`,
+          `[worker] retention: ${uploads.files} uploads, ${uploads.objects} objects, ${gcode.slices} G-code slices (${gcode.objects} objects), ${scratchDirs.length} scratch dirs`,
         );
-        return { ...uploads, scratchDirs: scratchDirs.length };
+        return {
+          ...uploads,
+          gcodeSlices: gcode.slices,
+          gcodeObjects: gcode.objects,
+          errors: [...uploads.errors, ...gcode.errors],
+          scratchDirs: scratchDirs.length,
+        };
       }
       return null;
     },

@@ -9,7 +9,7 @@ import {
   sliceResults,
 } from '@plastix/db';
 import type { SliceJobData } from '@plastix/queue';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 
 export interface Combination {
   printerId: string;
@@ -81,8 +81,15 @@ const keyWhere = (k: SliceKey) =>
     eq(sliceResults.profileVersion, k.profileVersion),
   );
 
-export async function findSliceResult(db: Database, key: SliceKey) {
-  const [row] = await db.select({ id: sliceResults.id }).from(sliceResults).where(keyWhere(key));
+/** The cached row for this key; `gcodePurgedAt` set means its G-code is gone and must be re-sliced. */
+export async function findSliceResult(
+  db: Database,
+  key: SliceKey,
+): Promise<{ id: string; gcodePurgedAt: Date | null } | undefined> {
+  const [row] = await db
+    .select({ id: sliceResults.id, gcodePurgedAt: sliceResults.gcodePurgedAt })
+    .from(sliceResults)
+    .where(keyWhere(key));
   return row;
 }
 
@@ -115,6 +122,8 @@ export interface SlicedPart {
 /**
  * Stores the assessment and the aggregated slice in one transaction. Identical concurrent work
  * collides on the cache key's unique index: the loser keeps the winner's row and returns its id.
+ * A row whose G-code retention purged is re-filled in place (same id, so orders and carts that
+ * point at it get their G-code back) and counts as new; a live row is never rewritten.
  */
 export async function saveSliceResult(
   db: Database,
@@ -157,7 +166,7 @@ export async function saveSliceResult(
           outputStorageKey,
         })),
       })
-      .onConflictDoNothing({
+      .onConflictDoUpdate({
         target: [
           sliceResults.modelFileId,
           sliceResults.printerId,
@@ -168,6 +177,15 @@ export async function saveSliceResult(
           sliceResults.orientationHash,
           sliceResults.profileVersion,
         ],
+        set: {
+          outputStorageKey: sql.raw(`excluded.${sliceResults.outputStorageKey.name}`),
+          partsJson: sql.raw(`excluded.${sliceResults.partsJson.name}`),
+          gcodePurgedAt: null,
+          // A refill is a fresh slice: G-code retention counts its 30 days from here. The value is
+          // the insert's now(), the same instant as the assessment above (quotes.ts pairs them).
+          createdAt: sql.raw(`excluded.${sliceResults.createdAt.name}`),
+        },
+        setWhere: isNotNull(sliceResults.gcodePurgedAt),
       });
     const [row] = await tx.select({ id: sliceResults.id }).from(sliceResults).where(keyWhere(key));
     if (!row) throw new Error('slice_results row missing after insert');
