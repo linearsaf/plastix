@@ -33,6 +33,7 @@ export const routing = defineRouting({
     '/admin/printers': '/admin/printers',
     '/admin/materials': '/admin/materials',
     '/admin/pricing': '/admin/pricing',
+    '/admin/reports': '/admin/reports',
     '/dev/primitives': '/dev/primitives',
   },
 });

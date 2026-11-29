@@ -11,7 +11,7 @@ const SECTIONS: ReadonlyArray<{ key: string; needs: Permission; href?: StaticPat
   { key: 'printers', needs: { printer: ['write'] }, href: '/admin/printers' },
   { key: 'materials', needs: { stock: ['write'] }, href: '/admin/materials' },
   { key: 'pricing', needs: { pricing: ['read'] }, href: '/admin/pricing' },
-  { key: 'reports', needs: { report: ['read'] } },
+  { key: 'reports', needs: { report: ['read'] }, href: '/admin/reports' },
 ];
 
 /** The admin areas this role may open (PRD §9). */

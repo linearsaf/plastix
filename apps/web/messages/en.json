@@ -300,7 +300,7 @@
   },
   "admin": {
     "title": "Admin",
-    "lede": "Frame of the internal panel. The sections below arrive in M9 and only show for your role.",
+    "lede": "Plastix's internal panel. You see the areas your role allows.",
     "role": "Role",
     "roles": {
       "owner": "Owner",
@@ -319,6 +319,24 @@
       "materials": "Materials & stock",
       "pricing": "Pricing & operations",
       "reports": "Reports"
+    },
+    "overview": {
+      "title": "Today",
+      "work": "To do",
+      "reviews": "Manual reviews waiting",
+      "slicing": "Slicing queue",
+      "slicingCounts": "{waiting} waiting · {active} running",
+      "slicingFailed": "{count} slicing jobs failed; check the worker log.",
+      "unknown": "unreachable",
+      "printers": "Printers",
+      "printerStatus": {
+        "ACTIVE": "Active",
+        "MAINTENANCE": "Maintenance",
+        "INACTIVE": "Inactive"
+      },
+      "lowStock": "Low stock ({count})",
+      "stockOk": "Every colour is above its threshold.",
+      "openMaterials": "Open materials & stock →"
     }
   },
   "workspace": {
@@ -1223,6 +1241,85 @@
       "forbidden": "Your role cannot change this.",
       "not_found": "Not found. Reload the page.",
       "email_invalid": "An allowlist email is invalid."
+    }
+  },
+  "adminReports": {
+    "title": "Reports",
+    "back": "← Admin",
+    "lede": "Sales and operations for a date range (Jakarta calendar). Calibration uses every real print, with no date limit.",
+    "rangeLabel": "Report range",
+    "range": {
+      "from": "From",
+      "to": "To"
+    },
+    "apply": "Apply",
+    "rangeDays": "{days} days",
+    "salesTitle": "Sales",
+    "revenue": "Revenue",
+    "revenueSub": "including shipping",
+    "orders": "Orders",
+    "ordersCount": "{count, plural, one {# order} other {# orders}}",
+    "aov": "Average order",
+    "refunds": "Refunds",
+    "net": "Net",
+    "revenueChart": "Paid revenue per day",
+    "revenueChartLabel": "Bar chart of paid revenue per day over {days} days",
+    "peak": "peak {amount}",
+    "asTable": "Show as table",
+    "day": "Date",
+    "byItemType": "By item type",
+    "byMaterial": "By material",
+    "segment": "Segment",
+    "units": "Units",
+    "noData": "No data yet.",
+    "itemType": {
+      "UPLOAD_PRINT": "Upload",
+      "LIBRARY_PRINT": "Library",
+      "DIGITAL": "Digital file"
+    },
+    "funnelTitle": "Funnel",
+    "funnelHint": "Unique sessions per stage in this range (not a cohort). Visits count once per browser session, bots excluded. Library orders skip upload and quote, so later stages can be larger.",
+    "stages": {
+      "visit": "Visit",
+      "upload_created": "Upload",
+      "quote_created": "Quote",
+      "cart_added": "Cart",
+      "checkout_started": "Checkout",
+      "order_paid": "Paid"
+    },
+    "fromPrevious": "{pct} of previous",
+    "opsTitle": "Operations",
+    "completedJobs": "Prints finished",
+    "failureRate": "Failed prints",
+    "failedJobs": "{count} failed",
+    "printHours": "Print hours",
+    "shippedOrders": "Orders shipped",
+    "leadTime": "Median paid → shipped",
+    "hours": "{h} h",
+    "calibrationTitle": "Calibration",
+    "gatePass": "Accuracy gate passed: weight ≤ 5%, time ≤ 15% on real prints.",
+    "gateFail": "Accuracy gate not passed yet.",
+    "runs": "Measured prints",
+    "weightError": "Weight error",
+    "weightTarget": "target ≤ 5%",
+    "timeErrorRaw": "Time error (raw)",
+    "timeErrorCorrected": "Time error (corrected)",
+    "timeTarget": "target ≤ 15%",
+    "factorTitle": "Time correction factor per printer",
+    "printer": "Printer",
+    "prints": "Prints",
+    "currentFactor": "In force",
+    "suggestedFactor": "Suggested",
+    "applyFactor": "Apply to printer",
+    "combos": "By material / nozzle / preset",
+    "combo": "Combination",
+    "missesTitle": "Searches without results",
+    "noMisses": "No empty searches yet.",
+    "errors": {
+      "generic": "Could not save. Try again.",
+      "network": "Connection lost. Check the network and try again.",
+      "factor_invalid": "The factor must be between 0.5 and 2.",
+      "forbidden": "Only the owner can apply a factor."
     }
   }
 }

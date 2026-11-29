@@ -14,6 +14,7 @@ import {
 import type { StorageDriver } from '@plastix/storage';
 import { and, desc, eq, isNull, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { recordFunnelEvent } from './funnel.ts';
 import { latestPricingConfig, MAX_QUANTITY, pickFilament, quotePrice } from './price.ts';
 import type { RateLimiter } from './rate-limit.ts';
 import { canAccessModel, type UploadSession } from './uploads.ts';
@@ -139,6 +140,11 @@ export async function createQuote(deps: CreateQuoteDeps, input: unknown): Promis
   if (!(await deps.storage.headObject(file.storageKey)).exists) return fail(409, 'upload_incomplete');
 
   const jobId = await enqueueSlice(deps.queue, { ...parsed.data, source: 'upload' });
+  await recordFunnelEvent(deps.db, 'quote_created', {
+    sessionId: session.user.id,
+    userId: session.user.id,
+    refId: parsed.data.modelFileId,
+  });
   return Response.json({ jobId }, { status: 202 });
 }
 

@@ -85,7 +85,7 @@
    - Harga berversi (riwayat, toggle `isConfigured`) + `shop_settings` (jam cetak/hari, hari kerja, libur, `dailyOrderCap`, `softLaunch`, allowlist email dengan validasi).
    - Test integrasi RBAC owner-only + penyembunyian warna.
 
-8. **[ ] Task 8 — Laporan & ringkasan (`/admin/reports`, `/admin`)**
+8. **[x] Task 8 — Laporan & ringkasan (`/admin/reports`, `/admin`)**
    - Beacon `visit` (`/api/events/visit`, sekali per sesi via `sessionStorage`, filter bot) + `upload_created` di `/api/uploads`.
    - Laporan: penjualan (omzet lunas, jumlah pesanan, AOV, refund, per jenis item & material, per hari), operasional (lead time Dibayar → Dikirim, tingkat gagal cetak, job selesai), kalibrasi (`calibrationReport` + gerbang PRD yang **gagal** tanpa data nyata + tombol "Terapkan ke printer"), pencarian nihil, funnel 6 tahap. Rentang tanggal tersinkron URL. Grafik mengikuti skill `dataviz` dengan token `DESIGN.md`.
    - Ringkasan `/admin`: pesanan aktif per status, antrean slicing (`getJobCounts`), status printer, stok kritis, review menunggu.

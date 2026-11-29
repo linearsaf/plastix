@@ -300,7 +300,7 @@
   },
   "admin": {
     "title": "Admin",
-    "lede": "Kerangka panel internal. Bagian di bawah dibangun di M9 dan hanya tampil sesuai peranmu.",
+    "lede": "Panel internal Plastix. Bagian yang tampil mengikuti peranmu.",
     "role": "Peran",
     "roles": {
       "owner": "Owner",
@@ -319,6 +319,24 @@
       "materials": "Material & stok",
       "pricing": "Harga & operasional",
       "reports": "Laporan"
+    },
+    "overview": {
+      "title": "Hari ini",
+      "work": "Perlu dikerjakan",
+      "reviews": "Review manual menunggu",
+      "slicing": "Antrean slicing",
+      "slicingCounts": "{waiting} antre · {active} jalan",
+      "slicingFailed": "{count} job slicing gagal; cek log worker.",
+      "unknown": "tidak terjangkau",
+      "printers": "Printer",
+      "printerStatus": {
+        "ACTIVE": "Aktif",
+        "MAINTENANCE": "Maintenance",
+        "INACTIVE": "Nonaktif"
+      },
+      "lowStock": "Stok kritis ({count})",
+      "stockOk": "Semua warna di atas ambang.",
+      "openMaterials": "Buka material & stok →"
     }
   },
   "workspace": {
@@ -1223,6 +1241,85 @@
       "forbidden": "Peranmu tidak boleh mengubah ini.",
       "not_found": "Data tidak ditemukan. Muat ulang halaman.",
       "email_invalid": "Ada email allowlist yang tidak valid."
+    }
+  },
+  "adminReports": {
+    "title": "Laporan",
+    "back": "← Admin",
+    "lede": "Penjualan dan operasional dalam rentang tanggal (kalender Jakarta). Kalibrasi memakai semua cetakan nyata, tanpa batas tanggal.",
+    "rangeLabel": "Rentang laporan",
+    "range": {
+      "from": "Dari",
+      "to": "Sampai"
+    },
+    "apply": "Terapkan",
+    "rangeDays": "{days} hari",
+    "salesTitle": "Penjualan",
+    "revenue": "Pendapatan",
+    "revenueSub": "termasuk ongkir",
+    "orders": "Pesanan",
+    "ordersCount": "{count} pesanan",
+    "aov": "Rata-rata pesanan",
+    "refunds": "Refund",
+    "net": "Bersih",
+    "revenueChart": "Pendapatan lunas per hari",
+    "revenueChartLabel": "Grafik batang pendapatan lunas per hari selama {days} hari",
+    "peak": "puncak {amount}",
+    "asTable": "Lihat sebagai tabel",
+    "day": "Tanggal",
+    "byItemType": "Per jenis item",
+    "byMaterial": "Per material",
+    "segment": "Segmen",
+    "units": "Unit",
+    "noData": "Belum ada data.",
+    "itemType": {
+      "UPLOAD_PRINT": "Upload",
+      "LIBRARY_PRINT": "Library",
+      "DIGITAL": "File digital"
+    },
+    "funnelTitle": "Funnel",
+    "funnelHint": "Sesi unik per tahap dalam rentang ini (bukan kohort). Kunjungan dihitung sekali per sesi browser, tanpa bot. Pesanan library melewati tahap upload dan quote, jadi tahap berikutnya bisa lebih besar.",
+    "stages": {
+      "visit": "Kunjungan",
+      "upload_created": "Upload",
+      "quote_created": "Quote",
+      "cart_added": "Keranjang",
+      "checkout_started": "Checkout",
+      "order_paid": "Dibayar"
+    },
+    "fromPrevious": "{pct} dari sebelumnya",
+    "opsTitle": "Operasional",
+    "completedJobs": "Cetak selesai",
+    "failureRate": "Gagal cetak",
+    "failedJobs": "{count} gagal",
+    "printHours": "Jam cetak",
+    "shippedOrders": "Pesanan dikirim",
+    "leadTime": "Median lunas → kirim",
+    "hours": "{h} jam",
+    "calibrationTitle": "Kalibrasi",
+    "gatePass": "Gerbang akurasi lolos: berat ≤ 5%, waktu ≤ 15% dari cetakan nyata.",
+    "gateFail": "Gerbang akurasi belum lolos.",
+    "runs": "Cetakan terukur",
+    "weightError": "Selisih berat",
+    "weightTarget": "target ≤ 5%",
+    "timeErrorRaw": "Selisih waktu (mentah)",
+    "timeErrorCorrected": "Selisih waktu (terkoreksi)",
+    "timeTarget": "target ≤ 15%",
+    "factorTitle": "Faktor koreksi waktu per printer",
+    "printer": "Printer",
+    "prints": "Cetakan",
+    "currentFactor": "Berlaku",
+    "suggestedFactor": "Saran",
+    "applyFactor": "Terapkan ke printer",
+    "combos": "Per kombinasi material / nozzle / preset",
+    "combo": "Kombinasi",
+    "missesTitle": "Pencarian tanpa hasil",
+    "noMisses": "Belum ada pencarian tanpa hasil.",
+    "errors": {
+      "generic": "Gagal menyimpan. Coba lagi.",
+      "network": "Koneksi terputus. Periksa jaringan lalu coba lagi.",
+      "factor_invalid": "Faktor harus antara 0,5 dan 2.",
+      "forbidden": "Hanya owner yang boleh menerapkan faktor."
     }
   }
 }

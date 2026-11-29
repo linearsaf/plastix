@@ -11,6 +11,7 @@ import {
 } from '@plastix/storage';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { recordFunnelEvent } from './funnel.ts';
 import type { RateLimiter } from './rate-limit.ts';
 
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -121,6 +122,11 @@ export async function createUpload(deps: CreateUploadDeps, input: unknown): Prom
     storageKey,
     sourceType: 'UPLOAD',
     expiresAt: new Date(now.getTime() + UPLOAD_TTL_DAYS * 24 * 3600 * 1000),
+  });
+  await recordFunnelEvent(deps.db, 'upload_created', {
+    sessionId: session.user.id,
+    userId: session.user.id,
+    refId: id,
   });
   const upload = await deps.storage.getUploadTarget({
     key: storageKey,

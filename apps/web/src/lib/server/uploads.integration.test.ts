@@ -2,7 +2,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { modelFiles, user } from '@plastix/db';
+import { funnelEvents, modelFiles, user } from '@plastix/db';
 import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
 import { FsStorageDriver, signFsToken, type UploadTarget } from '@plastix/storage';
 import { eq } from 'drizzle-orm';
@@ -114,6 +114,8 @@ describe.skipIf(!dockerAvailable)('uploads', () => {
     const thirtyDays = 30 * 24 * 3600 * 1000;
     expect(row?.expiresAt?.getTime()).toBeGreaterThanOrEqual(before + thirtyDays - 1000);
     expect(row?.expiresAt?.getTime()).toBeLessThanOrEqual(Date.now() + thirtyDays + 1000);
+    const events = await ctx.db.select().from(funnelEvents).where(eq(funnelEvents.refId, modelFileId));
+    expect(events.map((e) => [e.event, e.sessionId])).toEqual([['upload_created', session.user.id]]);
 
     expect((await put(upload, 'solid')).status).toBe(200);
     const done = await completeUpload(deps(session), modelFileId);

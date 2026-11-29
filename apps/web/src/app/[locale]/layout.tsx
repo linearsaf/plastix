@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { SiteHeader } from '@/components/home/site-header.tsx';
 import { SiteFooter } from '@/components/shell/site-footer.tsx';
 import { SquircleProvider } from '@/components/ui/squircle-provider.tsx';
+import { VisitBeacon } from '@/components/visit-beacon.tsx';
 import { routing } from '@/i18n/routing.ts';
 import { archivo, fragmentMono } from '@/lib/fonts.ts';
 import '@/styles/globals.css';
@@ -60,6 +61,7 @@ export default async function LocaleLayout({
       <body className="flex min-h-dvh flex-col">
         <NextIntlClientProvider>
           <SquircleProvider />
+          <VisitBeacon />
           <a
             href="#main"
             data-squircle={12}
