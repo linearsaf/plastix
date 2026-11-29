@@ -137,7 +137,10 @@ describe.skipIf(!dockerAvailable)('admin orders & paid webhook (M9 Task 3)', () 
       .where(inArray(productionJobs.orderItemId, itemIds));
     expect(await ctx.db.transaction((tx) => syncOrderProgress(tx, order.id, STAFF))).toBe('qc');
 
+    const closedAtOf = async () =>
+      (await ctx.db.select({ c: orders.closedAt }).from(orders).where(eq(orders.id, order.id)))[0]?.c;
     expect(await advanceOrder(ctx.db, STAFF, order.orderNumber, { step: 'qc_pass' }, deps)).toBe('packed');
+    expect(await closedAtOf()).toBeNull();
     await expect(
       advanceOrder(ctx.db, STAFF, order.orderNumber, { step: 'ship', awb: 'JP-12' }, deps),
     ).rejects.toMatchObject({ code: 'awb_invalid' });
@@ -147,11 +150,20 @@ describe.skipIf(!dockerAvailable)('admin orders & paid webhook (M9 Task 3)', () 
     const [ship] = await ctx.db.select().from(shipments).where(eq(shipments.orderId, order.id));
     expect(ship?.awbNumber).toBe('JP1234567890');
     expect(ship?.shippedAt).toBeInstanceOf(Date);
+    expect(await closedAtOf()).toBeNull();
     expect(mailer.sent.at(-1)?.text).toContain('JP1234567890');
 
-    expect(await advanceOrder(ctx.db, STAFF, order.orderNumber, { step: 'complete' }, deps)).toBe(
-      'completed',
-    );
+    const completedAt = new Date('2026-12-01T08:00:00.000Z');
+    expect(
+      await advanceOrder(
+        ctx.db,
+        STAFF,
+        order.orderNumber,
+        { step: 'complete' },
+        { ...deps, now: completedAt },
+      ),
+    ).toBe('completed');
+    expect((await closedAtOf())?.toISOString()).toBe(completedAt.toISOString());
     const steps = await ctx.db
       .select()
       .from(auditLogs)
@@ -173,16 +185,18 @@ describe.skipIf(!dockerAvailable)('admin orders & paid webhook (M9 Task 3)', () 
     await expect(
       cancelOrder(ctx.db, OWNER, order.orderNumber, { reason: '  ' }, { mailer, appUrl: 'http://x' }),
     ).rejects.toMatchObject({ code: 'reason_required' });
+    const cancelledAt = new Date('2026-12-02T09:00:00.000Z');
     await cancelOrder(
       ctx.db,
       OWNER,
       order.orderNumber,
       { reason: 'Stok habis' },
-      { mailer, appUrl: 'http://x' },
+      { mailer, appUrl: 'http://x', now: cancelledAt },
     );
 
     const detail = await getAdminOrder(ctx.db, order.orderNumber);
     expect(detail?.order.status).toBe('cancelled');
+    expect(detail?.order.closedAt?.toISOString()).toBe(cancelledAt.toISOString());
     expect(detail?.jobs).toHaveLength(0);
     expect(detail?.refundableIdr).toBe(100_000);
     expect(await reserved(hijauId)).toBe(hijauBefore);

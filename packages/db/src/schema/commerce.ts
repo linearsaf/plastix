@@ -120,6 +120,8 @@ export const orders = pgTable(
     paymentExpiresAt: timestamp('payment_expires_at').notNull(),
     customerNotes: text('customer_notes'),
     paidAt: timestamp('paid_at'),
+    /** Set once when the order enters a closed status (completed or cancelled); drives retention. */
+    closedAt: timestamp('closed_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at')
       .defaultNow()
@@ -204,7 +206,14 @@ export const shipments = pgTable('shipments', {
   shippingCostIdr: integer('shipping_cost_idr').notNull(),
   awbNumber: text('awb_number'),
   status: text('status').default('PENDING').notNull(),
-  trackingHistoryJson: jsonb('tracking_history_json').default([]).notNull(),
+  trackingHistoryJson: jsonb('tracking_history_json')
+    .$type<Array<{ at: string; description: string; city: string }>>()
+    .default([])
+    .notNull(),
+  /** Latest courier status text, set by the tracking poller. */
+  trackingStatus: text('tracking_status'),
+  trackingCheckedAt: timestamp('tracking_checked_at'),
+  trackingChangedAt: timestamp('tracking_changed_at'),
   shippedAt: timestamp('shipped_at'),
   deliveredAt: timestamp('delivered_at'),
   updatedAt: timestamp('updated_at')

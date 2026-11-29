@@ -122,6 +122,8 @@ export const sliceResults = pgTable(
     layerCount: integer('layer_count').default(0).notNull(),
     supportRequired: boolean('support_required').default(false).notNull(),
     outputStorageKey: text('output_storage_key'),
+    /** Set when the retention job deleted the G-code at `outputStorageKey`. */
+    gcodePurgedAt: timestamp('gcode_purged_at'),
     slicerWarningsJson: jsonb('slicer_warnings_json').default([]).notNull(),
     /** One entry per printed part (multi-object 3MF); weight and time above are the sums. */
     partsJson: jsonb('parts_json')

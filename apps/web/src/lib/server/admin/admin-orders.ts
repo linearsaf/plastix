@@ -253,7 +253,10 @@ export async function advanceOrder(
       throw new AdminOrderError('step_not_allowed', 409);
     if (step === 'ship' && !awb) throw new AdminOrderError('awb_invalid');
     const to = transition(order.status, step).status;
-    await tx.update(orders).set({ status: to }).where(eq(orders.id, order.id));
+    await tx
+      .update(orders)
+      .set({ status: to, ...(to === 'completed' ? { closedAt: deps.now ?? new Date() } : {}) })
+      .where(eq(orders.id, order.id));
     if (step === 'ship' && awb) {
       await tx
         .update(shipments)
@@ -331,7 +334,10 @@ export async function cancelOrder(
       );
     }
     const { status, refundRequired } = transition(order.status, 'cancel');
-    await tx.update(orders).set({ status }).where(eq(orders.id, order.id));
+    await tx
+      .update(orders)
+      .set({ status, closedAt: deps.now ?? new Date() })
+      .where(eq(orders.id, order.id));
     if (!refundRequired) {
       await tx
         .update(payments)
