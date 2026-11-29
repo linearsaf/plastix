@@ -42,7 +42,7 @@ test.describe('operations flow: paid -> production -> QC -> shipped -> auto-comp
     });
     try {
       const operator = await operatorContext.newPage();
-      const credentials = await prepareOperatorFixture(operator.request);
+      const credentials = await prepareOperatorFixture(operator);
       await signIn(operator, credentials.email, credentials.password);
 
       // 2. Production: start the print, then finish it with the actual weight and time.

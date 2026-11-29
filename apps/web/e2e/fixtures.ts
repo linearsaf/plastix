@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addresses, cartItems, carts, createDb, orders, shopSettings, user } from '@plastix/db';
 import { sign } from '@plastix/duitku';
-import { type APIRequestContext, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { eq } from 'drizzle-orm';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -100,6 +100,8 @@ export async function ensureBuyerAccount(page: Page): Promise<void> {
 
 export async function signIn(page: Page, email: string, password: string): Promise<void> {
   await page.goto('/masuk');
+  // A leftover session redirects away from /masuk; fail here instead of waiting on the field.
+  await expect(page.getByLabel('Email')).toBeVisible({ timeout: 15_000 });
   await page.getByLabel('Email').fill(email);
   await page.getByRole('textbox', { name: 'Kata sandi' }).fill(password);
   await page.getByRole('button', { name: 'Masuk', exact: true }).click();
@@ -110,16 +112,16 @@ export const signInAsBuyer = (page: Page) => signIn(page, E2E_BUYER_EMAIL, E2E_B
 
 /**
  * Registers the operator when missing (Better Auth sign-up), then makes it a verified `operator`
- * directly in the database. The request context is left without cookies.
+ * directly in the database. The page's browser context is left without cookies.
  */
-export async function prepareOperatorFixture(
-  request: APIRequestContext,
-): Promise<{ email: string; password: string }> {
-  await request.post('/api/auth/sign-up/email', {
+export async function prepareOperatorFixture(page: Page): Promise<{ email: string; password: string }> {
+  await page.request.post('/api/auth/sign-up/email', {
     data: { name: E2E_OPERATOR_NAME, email: E2E_OPERATOR_EMAIL, password: E2E_OPERATOR_PASSWORD },
   });
-  // Sign-up opens a session; drop it so the caller starts signed out (/masuk redirects signed-in users).
-  await request.post('/api/auth/sign-out', { data: {} });
+  // A fresh sign-up opens a session and /masuk redirects signed-in users. Clear the cookies rather
+  // than calling sign-out: the production build rejects a cookie-bearing POST without an Origin
+  // header, so an API sign-out silently keeps the session (CI starts from an empty database).
+  await page.context().clearCookies();
   const { db, close } = createDb(databaseUrl());
   try {
     const updated = await db
