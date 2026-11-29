@@ -26,6 +26,7 @@ import {
   type Mailer,
   type OrderEmailLocale,
   orderCancelledEmail,
+  orderCompletedEmail,
   orderRefundedEmail,
   orderShippedEmail,
 } from '@plastix/mail';
@@ -290,6 +291,20 @@ export async function advanceOrder(
             orderUrl: orderUrl(deps, orderNumber),
             awbNumber: awb,
             serviceCode: shipment?.serviceCode ?? null,
+          })
+        : null,
+    );
+  }
+  if (step === 'complete') {
+    const customer = await customerOf(db, result.order.userId);
+    await sendSafely(deps, () =>
+      customer
+        ? orderCompletedEmail({
+            to: customer.email,
+            locale: deps.locale ?? 'id',
+            customerName: customer.name,
+            orderNumber,
+            orderUrl: orderUrl(deps, orderNumber),
           })
         : null,
     );

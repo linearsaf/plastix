@@ -53,6 +53,25 @@ export function orderShippedEmail(
   );
 }
 
+export function orderCompletedEmail(input: Base): MailMessage {
+  const en = input.locale === 'en';
+  return compose(
+    input,
+    en
+      ? `Your Plastix order ${input.orderNumber} was delivered`
+      : `Pesanan Plastix ${input.orderNumber} sudah diterima`,
+    [
+      en
+        ? `Order ${input.orderNumber} has been delivered. Thank you for printing with Plastix.`
+        : `Pesanan ${input.orderNumber} sudah diterima. Terima kasih sudah mencetak di Plastix.`,
+      en
+        ? 'You can download the invoice and tap "Order again" on the order page.'
+        : 'Invoice bisa diunduh dan tombol "Pesan lagi" tersedia di halaman pesanan.',
+    ],
+    en ? 'View order' : 'Lihat pesanan',
+  );
+}
+
 export function orderCancelledEmail(input: Base & { reason: string; refundPending: boolean }): MailMessage {
   const en = input.locale === 'en';
   return compose(
