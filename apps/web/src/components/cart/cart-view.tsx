@@ -180,7 +180,7 @@ export function CartView({ initialCart }: CartViewProps) {
           <ul className="flex flex-col gap-4">
             {cart.items.map((item) => {
               const title = locale === 'en' && item.titleEn ? item.titleEn : item.title;
-              const dur = splitDuration(item.printTimeSeconds);
+              const dur = splitDuration(item.printTimeSeconds * item.quantity);
               const disabled = busyId === item.id;
               return (
                 <li

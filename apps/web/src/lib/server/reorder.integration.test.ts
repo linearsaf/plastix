@@ -1,5 +1,6 @@
 // @vitest-environment node
 import {
+  assessments,
   cartItems,
   carts,
   catalogItems,
@@ -21,6 +22,7 @@ import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { adminFixtures, CUSTOMER } from './admin/test-fixtures.ts';
 import { getCartSnapshot } from './cart.ts';
+import { MAX_QUANTITY } from './price.ts';
 import { finishRequote, ReorderError, reorderOrder, startRequote } from './reorder.ts';
 
 describe.skipIf(!dockerAvailable)('Pesan lagi and requote (M9 Task 11)', () => {
@@ -145,6 +147,53 @@ describe.skipIf(!dockerAvailable)('Pesan lagi and requote (M9 Task 11)', () => {
     expect(snap.checkoutBlockedReasons).toContain('quote_expired');
     const [row] = await ctx.db.select().from(cartItems).where(eq(cartItems.sliceResultId, slice.id));
     expect(row).toBeDefined();
+  });
+
+  it('reordering twice adds quantity to the same upload line', async () => {
+    await clearCart();
+    const { order, model } = await completedOrder();
+    await reorderOrder(ctx.db, CUSTOMER, order.orderNumber);
+    await reorderOrder(ctx.db, CUSTOMER, order.orderNumber);
+    const lines = await ctx.db.select().from(cartItems).where(eq(cartItems.modelFileId, model.id));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.quantity).toBe(Math.min(MAX_QUANTITY, 4));
+    expect(lines[0]?.quoteExpiresAt?.getTime() ?? 0).toBeLessThanOrEqual(Date.now());
+    const snap = await getCartSnapshot(ctx.db, CUSTOMER);
+    expect(snap.checkoutBlockedReasons).toContain('quote_expired');
+  });
+
+  it('keeps a reviewed line (assessment) and a different-colour line separate from the reorder', async () => {
+    await clearCart();
+    const { order, model } = await completedOrder();
+    await reorderOrder(ctx.db, CUSTOMER, order.orderNumber);
+    const [printer] = await ctx.db.select().from(printers).limit(1);
+    if (!printer) throw new Error('printer fixture missing');
+    const [assessment] = await ctx.db
+      .insert(assessments)
+      .values({
+        modelFileId: model.id,
+        printerId: printer.id,
+        nozzleDiameterMm: 0.4,
+        materialCode: 'PLA',
+        scaleFactor: 1,
+        status: 'MANUAL_REVIEW',
+        checksJson: { checks: [], parts: [] },
+      })
+      .returning();
+    if (!assessment) throw new Error('assessment insert failed');
+    const where = eq(cartItems.modelFileId, model.id);
+    await ctx.db.update(cartItems).set({ assessmentId: assessment.id }).where(where);
+    await reorderOrder(ctx.db, CUSTOMER, order.orderNumber);
+    let lines = await ctx.db.select().from(cartItems).where(where);
+    expect(lines).toHaveLength(2);
+    expect(lines.filter((l) => l.assessmentId === null)).toHaveLength(1);
+
+    // A line in another colour is not merged either.
+    await ctx.db.delete(cartItems).where(and(where, eq(cartItems.assessmentId, assessment.id)));
+    await ctx.db.update(cartItems).set({ filamentId: fx.merahId, slotFilamentIds: [] }).where(where);
+    await reorderOrder(ctx.db, CUSTOMER, order.orderNumber);
+    lines = await ctx.db.select().from(cartItems).where(where);
+    expect(lines).toHaveLength(2);
   });
 
   it('only reorders the customer’s own finished orders', async () => {

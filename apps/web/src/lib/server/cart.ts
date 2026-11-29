@@ -106,7 +106,7 @@ export const updateCartItemSchema = z.object({
   quantity: z.coerce.number().int().min(1).max(MAX_QUANTITY),
 });
 
-function sameSlots(a: readonly string[], b: readonly string[]): boolean {
+export function sameSlots(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((v, idx) => v === b[idx]);
 }
 

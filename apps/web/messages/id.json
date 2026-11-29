@@ -1407,6 +1407,13 @@
     "leadTime": "Median lunas → kirim",
     "hours": "{h} jam",
     "calibrationTitle": "Kalibrasi",
+    "gateReasons": {
+      "no_runs": "Belum ada data cetak nyata",
+      "too_few_runs": "Cetakan uji {runs} < {min}",
+      "weight_over": "Selisih berat {pct}% > {limit}%",
+      "time_over": "Selisih waktu {pct}% > {limit}%",
+      "combo_failed": "Kombinasi {combo} belum lolos"
+    },
     "gatePass": "Gerbang akurasi lolos: berat ≤ 5%, waktu ≤ 15% dari cetakan nyata.",
     "gateFail": "Gerbang akurasi belum lolos.",
     "runs": "Cetakan terukur",

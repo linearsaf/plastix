@@ -28,6 +28,14 @@ export type ComboReport = {
   pass: boolean;
 };
 
+/** Gate failure as a code plus params, so the UI can translate it. */
+export type CalibrationReason =
+  | { code: 'no_runs' }
+  | { code: 'too_few_runs'; runs: number; min: number }
+  | { code: 'weight_over'; pct: number; limit: number }
+  | { code: 'time_over'; pct: number; limit: number }
+  | { code: 'combo_failed'; combo: string };
+
 export type CalibrationReport = {
   runs: number;
   weightMapePct: number;
@@ -36,7 +44,7 @@ export type CalibrationReport = {
   timeFactorByPrinter: Record<string, number>;
   byCombo: ComboReport[];
   gatePass: boolean;
-  reasons: string[];
+  reasons: CalibrationReason[];
 };
 
 const pctError = (actual: number, estimate: number) => (Math.abs(actual - estimate) / actual) * 100;
@@ -98,15 +106,17 @@ export function calibrationReport(runs: CalibrationRun[], t: Thresholds = ACCURA
   const timeMapeRawPct = mean(scored.map((s) => s.timeErrRaw));
   const timeMapeCorrectedPct = mean(scored.map((s) => s.timeErrCorrected));
 
-  const reasons: string[] = [];
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  const reasons: CalibrationReason[] = [];
   // Never "pass" on no evidence: the old spike reported LOLOS without a single real print.
-  if (scored.length === 0) reasons.push('belum ada data cetak nyata');
-  else if (scored.length < t.minRuns) reasons.push(`cetakan uji ${scored.length} < ${t.minRuns}`);
+  if (scored.length === 0) reasons.push({ code: 'no_runs' });
+  else if (scored.length < t.minRuns)
+    reasons.push({ code: 'too_few_runs', runs: scored.length, min: t.minRuns });
   if (weightMapePct > t.weightPct)
-    reasons.push(`selisih berat ${weightMapePct.toFixed(2)}% > ${t.weightPct}%`);
+    reasons.push({ code: 'weight_over', pct: round2(weightMapePct), limit: t.weightPct });
   if (timeMapeCorrectedPct > t.timePct)
-    reasons.push(`selisih waktu ${timeMapeCorrectedPct.toFixed(2)}% > ${t.timePct}%`);
-  for (const c of byCombo) if (!c.pass) reasons.push(`kombinasi ${c.combo} belum lolos`);
+    reasons.push({ code: 'time_over', pct: round2(timeMapeCorrectedPct), limit: t.timePct });
+  for (const c of byCombo) if (!c.pass) reasons.push({ code: 'combo_failed', combo: c.combo });
 
   return {
     runs: scored.length,

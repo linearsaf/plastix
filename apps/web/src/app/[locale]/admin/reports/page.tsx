@@ -218,7 +218,9 @@ export default async function AdminReportsPage({ params, searchParams }: PagePro
           <span>
             {report.gatePass ? t('gatePass') : t('gateFail')}
             {!report.gatePass && report.reasons.length > 0 && (
-              <span className="mt-1 block font-normal">{report.reasons.join(' · ')}</span>
+              <span className="mt-1 block font-normal">
+                {report.reasons.map((r) => t(`gateReasons.${r.code}`, r)).join(' · ')}
+              </span>
             )}
           </span>
         </p>

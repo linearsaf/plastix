@@ -169,6 +169,17 @@ describe('CartView', () => {
     expect(screen.queryByRole('button', { name: 'Minta review ulang' })).toBeNull();
   });
 
+  it('shows the print duration for the whole quantity', () => {
+    const base = POPULATED.items[0];
+    if (!base) throw new Error('fixture item missing');
+    render(
+      <NextIntlClientProvider locale="id" messages={id}>
+        <CartView initialCart={{ ...POPULATED, items: [{ ...base, printTimeSeconds: 3600, quantity: 3 }] }} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText('3 j 0 m')).toBeTruthy();
+  });
+
   it('shows empty state with library and upload links', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(

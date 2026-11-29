@@ -32,7 +32,7 @@ it('computes weight and time errors with a prospective time factor', () => {
 it('fails the gate with too few runs', () => {
   const r = calibrationReport(runs, ACCURACY_GATE);
   expect(r.gatePass).toBe(false);
-  expect(r.reasons.join(' ')).toContain('3 < 5');
+  expect(r.reasons).toContainEqual({ code: 'too_few_runs', runs: 3, min: 5 });
 });
 
 it('does not depend on input order', () =>
@@ -42,6 +42,8 @@ it('fails a combo whose weight is off', () => {
   const r = calibrationReport([...runs, run('2026-12-04', 100, 3_600, 120, 3_960)], { ...small, minRuns: 4 });
   expect(r.byCombo[0]?.pass).toBe(false);
   expect(r.gatePass).toBe(false);
+  expect(r.reasons).toContainEqual({ code: 'weight_over', pct: expect.any(Number), limit: 5 });
+  expect(r.reasons).toContainEqual({ code: 'combo_failed', combo: 'pla/0.4/std' });
 });
 
 it('returns zeros, not NaN, for no runs', () => {
@@ -53,10 +55,15 @@ it('returns zeros, not NaN, for no runs', () => {
 it('never passes without real print data and says why', () => {
   const r = calibrationReport([]);
   expect(r.gatePass).toBe(false);
-  expect(r.reasons[0]).toBe('belum ada data cetak nyata');
+  expect(r.reasons[0]).toEqual({ code: 'no_runs' });
 });
 
 it('rejects a run with non-positive actual or estimated values', () => {
   expect(() => calibrationReport([run('2026-12-01', 100, 3_600, 0, 3_960)])).toThrow(RangeError);
   expect(() => calibrationReport([run('2026-12-01', 100, 0, 100, 3_960)])).toThrow(RangeError);
+});
+
+it('reports time_over with a 2-decimal percentage', () => {
+  const r = calibrationReport([run('2026-12-01', 100, 3_600, 100, 7_200)], { ...small, minRuns: 1 });
+  expect(r.reasons).toContainEqual({ code: 'time_over', pct: 50, limit: 15 });
 });

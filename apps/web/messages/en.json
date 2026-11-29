@@ -1407,6 +1407,13 @@
     "leadTime": "Median paid → shipped",
     "hours": "{h} h",
     "calibrationTitle": "Calibration",
+    "gateReasons": {
+      "no_runs": "No real print data yet",
+      "too_few_runs": "Test prints {runs} < {min}",
+      "weight_over": "Weight error {pct}% > {limit}%",
+      "time_over": "Time error {pct}% > {limit}%",
+      "combo_failed": "Combination {combo} has not passed yet"
+    },
     "gatePass": "Accuracy gate passed: weight ≤ 5%, time ≤ 15% on real prints.",
     "gateFail": "Accuracy gate not passed yet.",
     "runs": "Measured prints",

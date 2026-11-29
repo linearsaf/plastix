@@ -9,17 +9,18 @@ import {
   sliceResults,
 } from '@plastix/db';
 import type { SliceJobData } from '@plastix/queue';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import {
   addLibraryItemToCart,
   CartInputError,
   CartNotFoundError,
   type CartSnapshot,
   getCartSnapshot,
+  sameSlots,
 } from './cart.ts';
 import { filamentOffered } from './filament-stock.ts';
 import { recordFunnelEvent } from './funnel.ts';
-import { latestPricingConfig } from './price.ts';
+import { latestPricingConfig, MAX_QUANTITY } from './price.ts';
 import { sliceJobDataFor } from './slice-job-data.ts';
 
 export class ReorderError extends Error {
@@ -129,14 +130,40 @@ export async function reorderOrder(
       await tx.insert(carts).values({ userId }).onConflictDoNothing({ target: carts.userId });
       const [cart] = await tx.select({ id: carts.id }).from(carts).where(eq(carts.userId, userId));
       if (!cart) throw new Error('cart row missing');
+      const filamentId = line.filamentId ?? wanted[0] ?? null;
+      const presetId = line.presetId ?? slice.presetId;
+      const slotFilamentIds = slots.length > 1 ? slots : [];
+      const existing = await tx
+        .select()
+        .from(cartItems)
+        .where(
+          and(
+            eq(cartItems.cartId, cart.id),
+            eq(cartItems.itemType, 'UPLOAD_PRINT'),
+            eq(cartItems.modelFileId, file.id),
+            eq(cartItems.sliceResultId, slice.id),
+            filamentId ? eq(cartItems.filamentId, filamentId) : isNull(cartItems.filamentId),
+            eq(cartItems.presetId, presetId),
+            // Reorder lines carry no assessment: a reviewed line is a different line.
+            isNull(cartItems.assessmentId),
+          ),
+        );
+      const duplicate = existing.find((row) => sameSlots(row.slotFilamentIds, slotFilamentIds));
+      if (duplicate) {
+        await tx
+          .update(cartItems)
+          .set({ quantity: Math.min(MAX_QUANTITY, duplicate.quantity + line.quantity) })
+          .where(eq(cartItems.id, duplicate.id));
+        return;
+      }
       await tx.insert(cartItems).values({
         cartId: cart.id,
         itemType: 'UPLOAD_PRINT',
         modelFileId: file.id,
         sliceResultId: slice.id,
-        filamentId: line.filamentId ?? wanted[0] ?? null,
-        slotFilamentIds: slots.length > 1 ? slots : [],
-        presetId: line.presetId ?? slice.presetId,
+        filamentId,
+        slotFilamentIds,
+        presetId,
         quantity: line.quantity,
         scaleFactor: slice.scaleFactorBp / 10_000,
         // Held until re-sliced on today's profile.
