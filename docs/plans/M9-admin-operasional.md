@@ -67,7 +67,7 @@
    - Aksi: Mulai cetak (opsional: slice ulang di PC + estimasi PC), Selesai (berat & waktu aktual wajib), Gagal (alasan + berat terbuang → job attempt baru di Antre, tanpa biaya pelanggan). Setiap aksi memotong stok/melepas reservasi dan menggerakkan status pesanan lewat `deriveOrderProgress` dalam satu transaksi.
    - Test integrasi alur lengkap: lunas → Antre → Dicetak → gagal → attempt 2 → QC, plus stok.
 
-5. **[ ] Task 5 — UI `/admin/orders` & `/admin/production` (mobile-first)**
+5. **[x] Task 5 — UI `/admin/orders` & `/admin/production` (mobile-first)**
    - Daftar pesanan berupa kartu dengan chip status (segmented filter), detail dengan pelacak 8 tahap, aksi berikutnya sebagai satu CTA primer, form resi, dialog batal + refund (`.sq-dialog`).
    - Antrean produksi: grup nozzle×material×filamen, kartu job dengan tombol unduh, "Mulai cetak" / "Selesai" / "Gagal" sebagai bottom sheet berisi input angka mono `tabular-nums`.
    - Route i18n + `AdminSections` mengaktifkan tautan. Test komponen + QA visual 390/1440.

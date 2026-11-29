@@ -26,9 +26,15 @@ export const routing = defineRouting({
     '/akun': { id: '/akun', en: '/account' },
     '/admin': '/admin',
     '/admin/catalog': '/admin/catalog',
+    '/admin/orders': '/admin/orders',
+    '/admin/orders/[orderNumber]': '/admin/orders/[orderNumber]',
+    '/admin/production': '/admin/production',
     '/dev/primitives': '/dev/primitives',
   },
 });
 
 export type AppPathname = keyof typeof routing.pathnames;
-export type StaticPathname = Exclude<AppPathname, '/library/[slug]' | '/pesanan/[orderNumber]'>;
+export type StaticPathname = Exclude<
+  AppPathname,
+  '/library/[slug]' | '/pesanan/[orderNumber]' | '/admin/orders/[orderNumber]'
+>;

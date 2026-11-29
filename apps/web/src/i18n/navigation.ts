@@ -20,5 +20,8 @@ export function resolveCurrentHref(
   if (pathname === '/pesanan/[orderNumber]') {
     return orderNumber ? { pathname, params: { orderNumber } } : '/lacak';
   }
+  if (pathname === '/admin/orders/[orderNumber]') {
+    return orderNumber ? { pathname, params: { orderNumber } } : '/admin/orders';
+  }
   return pathname satisfies StaticPathname;
 }

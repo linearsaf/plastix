@@ -139,6 +139,7 @@ export async function getAdminOrder(db: Database, orderNumber: string) {
     db.select().from(refunds).where(eq(refunds.orderId, order.id)).orderBy(refunds.refundedAt),
     db
       .select({
+        id: auditLogs.id,
         action: auditLogs.action,
         actorId: auditLogs.actorId,
         payload: auditLogs.payloadJson,
@@ -146,7 +147,8 @@ export async function getAdminOrder(db: Database, orderNumber: string) {
       })
       .from(auditLogs)
       .where(and(eq(auditLogs.entityType, 'order'), eq(auditLogs.entityId, order.orderNumber)))
-      .orderBy(auditLogs.createdAt),
+      // Rows written in one transaction share a timestamp; uuidv7 ids keep their order.
+      .orderBy(auditLogs.createdAt, auditLogs.id),
   ]);
 
   const filamentIds = new Set<string>();

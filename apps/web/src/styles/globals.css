@@ -94,9 +94,16 @@
     outline-offset: 2px;
   }
 
+  /* Keep the page still behind a modal: scroll inside the dialog or over the backdrop must not chain. */
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
   dialog::backdrop {
     background: rgba(24, 28, 32, 0.42);
     backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
   }
 
   .font-mono {
