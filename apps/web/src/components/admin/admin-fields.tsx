@@ -67,10 +67,13 @@ export function DurationFields({
   idPrefix,
   legend,
   required,
+  defaultSeconds,
 }: {
   idPrefix: string;
   legend: string;
   required?: boolean;
+  /** Pre-fills hours and minutes (a reviewer's earlier estimate). */
+  defaultSeconds?: number | null;
 }) {
   const t = useTranslations('adminShared');
   return (
@@ -91,6 +94,15 @@ export function DurationFields({
               autoComplete="off"
               enterKeyHint="next"
               required={required}
+              defaultValue={
+                defaultSeconds
+                  ? String(
+                      part === 'hours'
+                        ? Math.floor(defaultSeconds / 3600)
+                        : Math.round((defaultSeconds % 3600) / 60),
+                    )
+                  : undefined
+              }
               data-squircle={12}
               className={cx(inputClass, 'pr-14 text-right font-mono')}
             />

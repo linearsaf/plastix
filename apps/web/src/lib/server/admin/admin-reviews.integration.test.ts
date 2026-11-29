@@ -18,7 +18,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getCartSnapshot } from '../cart.ts';
 import { getDuitkuRuntime } from '../duitku.ts';
 import { createCheckoutOrder } from '../orders.ts';
-import { approveReview, listReviews, rejectReview, reviewModelFile } from './admin-reviews.ts';
+import {
+  approveReview,
+  extendReview,
+  listExpiredReviews,
+  listReviews,
+  rejectReview,
+  reviewModelFile,
+} from './admin-reviews.ts';
 import { adminFixtures, CUSTOMER, RecordingMailer, STAFF } from './test-fixtures.ts';
 
 describe.skipIf(!dockerAvailable)('manual review (M9 Task 6)', () => {
@@ -212,6 +219,49 @@ describe.skipIf(!dockerAvailable)('manual review (M9 Task 6)', () => {
     const { snap, item } = await cartItemFor(CUSTOMER, assessment.id);
     expect(item).toMatchObject({ quoteExpired: true, priceOverridden: true });
     expect(snap.checkoutBlockedReasons).toContain('quote_expired');
+  });
+
+  it('lists expired approvals still in a cart and extends them', async () => {
+    const mailer = new RecordingMailer();
+    const approveAt = new Date('2026-11-01T00:00:00Z');
+    const now = new Date('2026-12-01T03:00:00Z');
+    const { assessment: expired } = await reviewInCart();
+    const { assessment: fresh } = await reviewInCart();
+    const { assessment: gone } = await reviewInCart(CUSTOMER, false);
+    const input = { unitPriceIdr: 60_000, weightG: 50, timeSeconds: 7200 };
+    await approveReview(ctx.db, STAFF, expired.id, input, deps(null, approveAt));
+    await approveReview(ctx.db, STAFF, fresh.id, input, deps(null, new Date(now.getTime() - 1000)));
+    await approveReview(ctx.db, STAFF, gone.id, input, deps(null, approveAt));
+
+    const list = await listExpiredReviews(ctx.db, now);
+    expect(list.some((r) => r.assessmentId === expired.id)).toBe(true);
+    expect(list.some((r) => r.assessmentId === fresh.id)).toBe(false);
+    expect(list.some((r) => r.assessmentId === gone.id)).toBe(false);
+    expect(list.find((r) => r.assessmentId === expired.id)).toMatchObject({
+      fileName: expect.stringMatching(/^besar-/),
+      overrideExpiresAt: new Date('2026-11-08T00:00:00Z'),
+    });
+
+    await expect(extendReview(ctx.db, STAFF, fresh.id, deps(mailer, now))).rejects.toMatchObject({
+      code: 'not_expired',
+      status: 409,
+    });
+    const { expiresAt } = await extendReview(ctx.db, STAFF, expired.id, deps(mailer, now));
+    expect(expiresAt.toISOString()).toBe('2026-12-08T03:00:00.000Z');
+    const [row] = await ctx.db.select().from(assessments).where(eq(assessments.id, expired.id));
+    expect(row?.overrideExpiresAt?.toISOString()).toBe('2026-12-08T03:00:00.000Z');
+    expect(mailer.sent.at(-1)?.to).toBe('cust-admin@example.test');
+    const audits = await ctx.db
+      .select()
+      .from(auditLogs)
+      .where(and(eq(auditLogs.entityId, expired.id), eq(auditLogs.action, 'review.extend')));
+    expect(audits).toHaveLength(1);
+    expect((await listExpiredReviews(ctx.db, now)).some((r) => r.assessmentId === expired.id)).toBe(false);
+    // Never approved: nothing to extend.
+    const { assessment: undecided } = await reviewInCart();
+    await expect(extendReview(ctx.db, STAFF, undecided.id, deps(mailer, now))).rejects.toMatchObject({
+      code: 'not_expired',
+    });
   });
 
   it('rejects with a reason the customer sees in the cart and by email; anonymous carts get no email', async () => {

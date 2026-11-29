@@ -691,7 +691,7 @@
     "provisionalNote": "Prices remain provisional until final tariffs are enabled; J&T shipping is calculated at checkout.",
     "checkout": "Proceed to checkout",
     "blockedNeedsReview": "One or more items still need manual review before checkout.",
-    "blockedQuoteExpired": "An item has an expired quote; press Recalculate on it before checkout.",
+    "blockedQuoteExpired": "Some items have an expired quote; press Recalculate or Request a new review on that item before checkout.",
     "needsReviewBadge": "Needs review",
     "expiredBadge": "Quote expired",
     "uploadLabel": "Uploaded file",
@@ -706,7 +706,10 @@
     "requoteRunning": "Recalculating with the latest profile…",
     "requoteFailed": "Could not recalculate. Try again or upload the file again.",
     "colourUnavailableBadge": "Colour sold out",
-    "blockedColourUnavailable": "A colour just sold out; remove that item and pick another colour before checkout."
+    "blockedColourUnavailable": "A colour just sold out; remove that item and pick another colour before checkout.",
+    "requestReview": "Request a new review",
+    "requestReviewHint": "The reviewed price has expired. Ask the team to look again; the old price is their starting point.",
+    "requestReviewFailed": "Could not send the request. Try again."
   },
   "adminCatalog": {
     "title": "Library Catalog",
@@ -1167,7 +1170,8 @@
       "not_reviewable": "This file is no longer waiting for review.",
       "not_found": "Review not found.",
       "forbidden": "Your role cannot decide reviews.",
-      "invalid_request": "Some fields are missing."
+      "invalid_request": "Some fields are missing.",
+      "not_expired": "This price has not expired or was never approved."
     },
     "sheet": {
       "approve": {
@@ -1177,7 +1181,8 @@
         "weight": "Weight estimate per unit",
         "time": "Print time estimate per unit",
         "notes": "Internal note (optional)",
-        "confirm": "Approve & send email"
+        "confirm": "Approve & send email",
+        "suggested": "The previous review's price and estimate are filled in as a starting point; change them if needed."
       },
       "reject": {
         "title": "Reject file",
@@ -1185,7 +1190,17 @@
         "reason": "Reason",
         "confirm": "Reject & send email"
       }
-    }
+    },
+    "tabsLabel": "View",
+    "tabs": {
+      "pending": "Waiting",
+      "expired": "Expired"
+    },
+    "expiredTitle": "Expired prices ({count})",
+    "expiredHint": "Approved prices whose validity ran out while still in a customer's cart. Extend to give the same price a new validity window; customers can also request a new review themselves.",
+    "expiredEmpty": "No expired review prices in carts.",
+    "expiredAt": "Expired {date}",
+    "extend": "Extend"
   },
   "adminPrinters": {
     "title": "Printers & nozzles",

@@ -159,6 +159,7 @@ export async function getCartSnapshot(db: Database, userId: string): Promise<Car
       assessmentOverrideWeightG: assessments.overrideWeightG,
       assessmentOverrideTimeSeconds: assessments.overrideTimeSeconds,
       assessmentOverrideExpiresAt: assessments.overrideExpiresAt,
+      assessmentReviewedAt: assessments.reviewedAt,
       assessmentRejectionReason: assessments.rejectionReason,
     })
     .from(cartItems)
@@ -191,7 +192,10 @@ export async function getCartSnapshot(db: Database, userId: string): Promise<Car
       r.sliceResultId === null &&
       (r.assessmentStatus === 'MANUAL_REVIEW' || r.assessmentStatus === 'REJECT');
     const rejected = isReviewItem && r.assessmentStatus === 'REJECT';
-    const overridePrice = isReviewItem ? r.assessmentOverridePriceIdr : null;
+    // A line sent back to review (reviewed_at cleared) keeps its old override price only as the
+    // reviewer's suggestion; the customer sees it as awaiting review until it is decided again.
+    const awaitingReview = isReviewItem && !rejected && r.assessmentReviewedAt === null;
+    const overridePrice = isReviewItem && !awaitingReview ? r.assessmentOverridePriceIdr : null;
 
     if (
       !isReviewItem &&
@@ -329,6 +333,64 @@ export async function getCartSnapshot(db: Database, userId: string): Promise<Car
     provisional,
     checkoutBlockedReasons,
   };
+}
+
+/**
+ * "Minta review ulang": the customer asks for a fresh decision on an approved review price that
+ * has expired. The old price stays on the assessment as the reviewer's suggestion; the line
+ * waits for review again. A line that is already waiting is a no-op.
+ */
+export async function requestReReview(
+  db: Database,
+  userId: string,
+  cartItemId: string,
+  deps: { now?: Date } = {},
+): Promise<CartSnapshot> {
+  const now = deps.now ?? new Date();
+  const [cart] = await db.select({ id: carts.id }).from(carts).where(eq(carts.userId, userId)).limit(1);
+  if (!cart) throw new CartNotFoundError('Item keranjang tidak ditemukan.');
+  const [line] = await db
+    .select({
+      itemType: cartItems.itemType,
+      sliceResultId: cartItems.sliceResultId,
+      assessmentId: cartItems.assessmentId,
+    })
+    .from(cartItems)
+    .where(and(eq(cartItems.id, cartItemId), eq(cartItems.cartId, cart.id)))
+    .limit(1);
+  if (!line) throw new CartNotFoundError('Item keranjang tidak ditemukan.');
+  if (line.itemType !== 'UPLOAD_PRINT' || line.sliceResultId !== null || line.assessmentId === null) {
+    throw new CartInputError('not_expired_review');
+  }
+  const assessmentId = line.assessmentId;
+
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({
+        status: assessments.status,
+        reviewedAt: assessments.reviewedAt,
+        overridePriceIdr: assessments.overridePriceIdr,
+        overrideExpiresAt: assessments.overrideExpiresAt,
+      })
+      .from(assessments)
+      .where(eq(assessments.id, assessmentId))
+      .for('update');
+    if (!row || row.status !== 'MANUAL_REVIEW') throw new CartInputError('not_expired_review');
+    if (row.reviewedAt === null) return; // already waiting for a decision
+    if (
+      row.overridePriceIdr === null ||
+      row.overrideExpiresAt === null ||
+      row.overrideExpiresAt.getTime() > now.getTime()
+    ) {
+      throw new CartInputError('not_expired_review');
+    }
+    await tx
+      .update(assessments)
+      .set({ reviewedAt: null, overrideExpiresAt: null })
+      .where(eq(assessments.id, assessmentId));
+  });
+
+  return getCartSnapshot(db, userId);
 }
 
 export async function addLibraryItemToCart(

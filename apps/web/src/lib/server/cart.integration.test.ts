@@ -1,6 +1,8 @@
 // @vitest-environment node
 import {
   assessments,
+  cartItems,
+  carts,
   catalogItems,
   categories,
   filaments,
@@ -18,6 +20,7 @@ import {
 import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { listReviews } from './admin/admin-reviews.ts';
 import {
   addLibraryItemToCart,
   addUploadItemToCart,
@@ -25,6 +28,7 @@ import {
   CartNotFoundError,
   deleteCartItem,
   getCartSnapshot,
+  requestReReview,
   updateCartItem,
 } from './cart.ts';
 
@@ -290,5 +294,120 @@ describe.skipIf(!dockerAvailable)('cart service', () => {
     );
     expect(expired.items).toHaveLength(3);
     expect(expired.checkoutBlockedReasons).toEqual(expect.arrayContaining(['needs_review', 'quote_expired']));
+  });
+
+  describe('re-requesting an expired review price', () => {
+    let seq = 0;
+    const NOW = new Date('2026-12-01T00:00:00Z');
+
+    /** An approved review line in `owner`'s cart whose price expires at `expiresAt`. */
+    async function approvedReview(owner: string, expiresAt: Date, anonymous = false) {
+      seq += 1;
+      await ctx.db
+        .insert(user)
+        .values({ id: owner, name: owner, email: `${owner}@example.test`, isAnonymous: anonymous })
+        .onConflictDoNothing();
+      const [printer] = await ctx.db.select().from(printers).limit(1);
+      const [standar] = await ctx.db.select().from(qualityPresets).where(eq(qualityPresets.code, 'standar'));
+      const [hijau] = await ctx.db.select().from(filaments).where(eq(filaments.slug, 'pla-hijau'));
+      if (!printer || !standar || !hijau) throw new Error('seed incomplete');
+      const [model] = await ctx.db
+        .insert(modelFiles)
+        .values({
+          ownerId: owner,
+          originalFilename: `rr-${seq}.stl`,
+          sha256: String(seq).padStart(64, 'e'),
+          format: 'stl',
+          sizeBytes: 900,
+          storageKey: `uploads/rr-${seq}.stl`,
+          sourceType: 'UPLOAD',
+        })
+        .returning();
+      if (!model) throw new Error('model');
+      const [assessment] = await ctx.db
+        .insert(assessments)
+        .values({
+          modelFileId: model.id,
+          printerId: printer.id,
+          nozzleDiameterMm: 0.4,
+          materialCode: 'PLA',
+          status: 'MANUAL_REVIEW',
+          checksJson: { checks: [], parts: [] },
+          overridePriceIdr: 85_000,
+          overrideWeightG: 80,
+          overrideTimeSeconds: 14_400,
+          overrideExpiresAt: expiresAt,
+          reviewedAt: new Date('2026-11-20T00:00:00Z'),
+        })
+        .returning();
+      if (!assessment) throw new Error('assessment');
+      await ctx.db.insert(carts).values({ userId: owner }).onConflictDoNothing({ target: carts.userId });
+      const [cart] = await ctx.db.select().from(carts).where(eq(carts.userId, owner));
+      if (!cart) throw new Error('cart');
+      const [line] = await ctx.db
+        .insert(cartItems)
+        .values({
+          cartId: cart.id,
+          itemType: 'UPLOAD_PRINT',
+          modelFileId: model.id,
+          assessmentId: assessment.id,
+          filamentId: hijau.id,
+          presetId: standar.id,
+          quantity: 2,
+        })
+        .returning();
+      if (!line) throw new Error('line');
+      return { assessment, line };
+    }
+
+    it('puts an expired line back in review and keeps the old price as a suggestion', async () => {
+      const { assessment, line } = await approvedReview('rr-a', new Date(NOW.getTime() - 5 * 86_400_000));
+      const snap = await requestReReview(ctx.db, 'rr-a', line.id, { now: NOW });
+      expect(snap.items[0]).toMatchObject({
+        needsReview: true,
+        quoteExpired: false,
+        priceOverridden: false,
+        linePriceIdr: 0,
+      });
+      expect(snap.checkoutBlockedReasons).toEqual(['needs_review']);
+
+      const [row] = await ctx.db.select().from(assessments).where(eq(assessments.id, assessment.id));
+      expect(row).toMatchObject({ reviewedAt: null, overrideExpiresAt: null, overridePriceIdr: 85_000 });
+
+      const entry = (await listReviews(ctx.db)).pending.find((r) => r.assessmentId === assessment.id);
+      expect(entry).toMatchObject({
+        suggestedUnitPriceIdr: 85_000,
+        suggestedWeightG: 80,
+        suggestedTimeSeconds: 14_400,
+      });
+
+      // A second request while waiting changes nothing.
+      const again = await requestReReview(ctx.db, 'rr-a', line.id, { now: NOW });
+      expect(again.items[0]).toMatchObject({ needsReview: true });
+    });
+
+    it('lets an anonymous owner re-request', async () => {
+      const { line } = await approvedReview('rr-anon', new Date(NOW.getTime() - 86_400_000), true);
+      const snap = await requestReReview(ctx.db, 'rr-anon', line.id, { now: NOW });
+      expect(snap.items[0]).toMatchObject({ needsReview: true });
+    });
+
+    it('treats another customer’s line as not found', async () => {
+      const { line } = await approvedReview('rr-b', new Date(NOW.getTime() - 86_400_000));
+      await ctx.db
+        .insert(user)
+        .values({ id: 'rr-thief', name: 'Thief', email: 'rr-thief@example.test' })
+        .onConflictDoNothing();
+      await expect(requestReReview(ctx.db, 'rr-thief', line.id, { now: NOW })).rejects.toBeInstanceOf(
+        CartNotFoundError,
+      );
+    });
+
+    it('refuses a price that is still valid', async () => {
+      const { line } = await approvedReview('rr-c', new Date(NOW.getTime() + 4 * 86_400_000));
+      const error = await requestReReview(ctx.db, 'rr-c', line.id, { now: NOW }).catch((e) => e);
+      expect(error).toBeInstanceOf(CartInputError);
+      expect(error.message).toBe('not_expired_review');
+    });
   });
 });

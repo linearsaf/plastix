@@ -1,7 +1,7 @@
 import { quoteExpiresAt } from '@plastix/core';
 import { assessments, cartItems, carts, type Database, modelFiles, user } from '@plastix/db';
 import { type Mailer, type OrderEmailLocale, reviewApprovedEmail, reviewRejectedEmail } from '@plastix/mail';
-import { and, desc, eq, isNotNull, isNull, min, sql } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull, lte, min, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { latestPricingConfig } from '../price.ts';
 import { audit } from './audit.ts';
@@ -32,11 +32,8 @@ const issuesOf = (checksJson: unknown) =>
 const dims = (x: number | null, y: number | null, z: number | null): [number, number, number] | null =>
   x !== null && y !== null && z !== null ? [x, y, z] : null;
 
-/**
- * Manual reviews (PRD §5, §9): undecided MANUAL_REVIEW assessments a customer put in a cart, oldest
- * request first, plus the latest decisions for reference.
- */
-export async function listReviews(db: Database) {
+/** Review rows (file, customer, cart demand) for the assessments matching `where`. */
+async function reviewRows(db: Database, where: SQL | undefined) {
   const requested = db
     .select({
       assessmentId: cartItems.assessmentId,
@@ -75,8 +72,45 @@ export async function listReviews(db: Database) {
     .innerJoin(modelFiles, eq(modelFiles.id, assessments.modelFileId))
     .innerJoin(requested, eq(requested.assessmentId, assessments.id))
     .leftJoin(user, eq(user.id, requested.userId))
-    .where(and(eq(assessments.status, 'MANUAL_REVIEW'), isNull(assessments.reviewedAt)))
+    .where(where)
     .orderBy(requested.firstAt);
+
+  return rows.map((r) => ({
+    assessmentId: r.assessment.id,
+    fileName: r.file.name,
+    format: r.file.format,
+    sizeBytes: r.file.sizeBytes,
+    fileAvailable: r.file.deletedAt === null,
+    dimsMm: dims(r.file.x, r.file.y, r.file.z),
+    volumeCm3: r.file.volumeCm3,
+    materialCode: r.assessment.materialCode,
+    nozzleMm: r.assessment.nozzleDiameterMm,
+    scaleFactor: r.assessment.scaleFactor,
+    issues: issuesOf(r.assessment.checksJson),
+    requests: r.requests,
+    quantity: r.quantity,
+    requestedAt: r.firstAt,
+    customer:
+      r.customerName && r.customerEmail && !r.customerAnonymous
+        ? { name: r.customerName, email: r.customerEmail }
+        : null,
+    // The previous decision of a review sent back by the customer (null for a first request).
+    suggestedUnitPriceIdr: r.assessment.overridePriceIdr,
+    suggestedWeightG: r.assessment.overrideWeightG,
+    suggestedTimeSeconds: r.assessment.overrideTimeSeconds,
+    overrideExpiresAt: r.assessment.overrideExpiresAt,
+  }));
+}
+
+/**
+ * Manual reviews (PRD §5, §9): undecided MANUAL_REVIEW assessments a customer put in a cart, oldest
+ * request first, plus the latest decisions for reference.
+ */
+export async function listReviews(db: Database) {
+  const pending = await reviewRows(
+    db,
+    and(eq(assessments.status, 'MANUAL_REVIEW'), isNull(assessments.reviewedAt)),
+  );
 
   const recent = await db
     .select({
@@ -97,31 +131,31 @@ export async function listReviews(db: Database) {
     .limit(20);
 
   return {
-    pending: rows.map((r) => ({
-      assessmentId: r.assessment.id,
-      fileName: r.file.name,
-      format: r.file.format,
-      sizeBytes: r.file.sizeBytes,
-      fileAvailable: r.file.deletedAt === null,
-      dimsMm: dims(r.file.x, r.file.y, r.file.z),
-      volumeCm3: r.file.volumeCm3,
-      materialCode: r.assessment.materialCode,
-      nozzleMm: r.assessment.nozzleDiameterMm,
-      scaleFactor: r.assessment.scaleFactor,
-      issues: issuesOf(r.assessment.checksJson),
-      requests: r.requests,
-      quantity: r.quantity,
-      requestedAt: r.firstAt,
-      customer:
-        r.customerName && r.customerEmail && !r.customerAnonymous
-          ? { name: r.customerName, email: r.customerEmail }
-          : null,
-    })),
+    pending: pending.map(({ overrideExpiresAt: _expires, ...review }) => review),
     recent,
   };
 }
 
 export type ReviewList = Awaited<ReturnType<typeof listReviews>>;
+
+/**
+ * Approved reviews whose price ran out while a customer still holds them in a cart, oldest
+ * expiry first. Staff can extend them or leave them for the customer to re-request.
+ */
+export async function listExpiredReviews(db: Database, now = new Date()) {
+  const rows = await reviewRows(
+    db,
+    and(
+      eq(assessments.status, 'MANUAL_REVIEW'),
+      isNotNull(assessments.reviewedAt),
+      isNotNull(assessments.overridePriceIdr),
+      lte(assessments.overrideExpiresAt, now),
+    ),
+  );
+  return rows.sort((x, y) => (x.overrideExpiresAt?.getTime() ?? 0) - (y.overrideExpiresAt?.getTime() ?? 0));
+}
+
+export type ExpiredReviewList = Awaited<ReturnType<typeof listExpiredReviews>>;
 
 /** The customer's original upload, for opening in Bambu Studio before deciding. */
 export async function reviewModelFile(db: Database, assessmentId: string) {
@@ -254,6 +288,64 @@ export async function approveReview(
       customerName: person.name,
       fileName,
       unitPriceIdr: data.unitPriceIdr,
+      expiresAt,
+      cartUrl: localized(deps, '/keranjang', '/en/cart'),
+    }),
+  );
+  return { expiresAt };
+}
+
+/** Gives an expired approved price a fresh validity window without changing the price. */
+export async function extendReview(
+  db: Database,
+  actorId: string,
+  assessmentId: string,
+  deps: ReviewDeps,
+): Promise<{ expiresAt: Date }> {
+  const now = deps.now ?? new Date();
+  const config = await latestPricingConfig(db);
+  const expiresAt = quoteExpiresAt(now, config.quoteValidityDays);
+
+  const unitPriceIdr = await db.transaction(async (tx) => {
+    await lockAssessment(tx, assessmentId);
+    const [row] = await tx
+      .select({
+        reviewedAt: assessments.reviewedAt,
+        price: assessments.overridePriceIdr,
+        expires: assessments.overrideExpiresAt,
+      })
+      .from(assessments)
+      .where(eq(assessments.id, assessmentId));
+    if (
+      !row ||
+      row.reviewedAt === null ||
+      row.price === null ||
+      row.expires === null ||
+      row.expires.getTime() > now.getTime()
+    ) {
+      throw new ReviewError('not_expired', 409);
+    }
+    await tx
+      .update(assessments)
+      .set({ overrideExpiresAt: expiresAt })
+      .where(eq(assessments.id, assessmentId));
+    await audit(tx, {
+      actorId,
+      action: 'review.extend',
+      entityType: 'assessment',
+      entityId: assessmentId,
+      payload: { expiresAt: expiresAt.toISOString() },
+    });
+    return row.price;
+  });
+
+  await notify(db, deps, assessmentId, (person, fileName) =>
+    reviewApprovedEmail({
+      to: person.email,
+      locale: deps.locale ?? 'id',
+      customerName: person.name,
+      fileName,
+      unitPriceIdr,
       expiresAt,
       cartUrl: localized(deps, '/keranjang', '/en/cart'),
     }),
