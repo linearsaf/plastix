@@ -10,7 +10,7 @@ import { purgeOrderGcode } from './maintenance/gcode-retention.ts';
 import { purgeExpiredUploads } from './maintenance/retention.ts';
 import { expireUnpaidOrders } from './orders/expire-orders.ts';
 import { parseTrackShipmentsJob, trackShipments } from './shipping/track-shipments.ts';
-import { createTracker } from './shipping/tracker.ts';
+import { createTracker, describeTracker } from './shipping/tracker.ts';
 import { processSlice, type SliceOutcome } from './slice/processor.ts';
 import { createJobsDirFromEnv, createSlicerTransport } from './slicer/create-transport.ts';
 
@@ -65,6 +65,7 @@ export function startWorker(env: WorkerEnv) {
     connection: connectionFromUrl(env.valkey.VALKEY_URL),
   });
   const tracker = createTracker(env);
+  console.log(`[worker] shipment tracker: ${describeTracker(env)}`);
   const schedules = [
     // Unpaid orders lapse 24 h after checkout.
     { id: 'expire-unpaid-orders', pattern: '*/5 * * * *' },

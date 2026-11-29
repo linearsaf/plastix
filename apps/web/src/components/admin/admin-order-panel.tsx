@@ -70,6 +70,8 @@ export function AdminOrderPanel({ detail, canUpdate, canRefund }: AdminOrderPane
   const steps = detail.manualSteps;
   const canCancel = canUpdate && steps.includes('cancel') && (!paid || canRefund);
   const canRecordRefund = canRefund && paid && detail.refundableIdr > 0;
+  // Admin is the only place to read the courier timeline (complaints), so it outlives delivery.
+  const showTrackingHistory = status === 'completed' && (detail.shipment?.trackingHistory.length ?? 0) > 0;
   const base = `/api/admin/orders/${encodeURIComponent(order.orderNumber)}`;
 
   const errorText = (reason: string) =>
@@ -422,7 +424,7 @@ export function AdminOrderPanel({ detail, canUpdate, canRefund }: AdminOrderPane
         </Panel>
       </div>
 
-      {status === 'shipped' && detail.shipment?.awbNumber && (
+      {detail.shipment?.awbNumber && (status === 'shipped' || showTrackingHistory) && (
         <section
           data-squircle={28}
           aria-labelledby="tracking-title"
@@ -436,7 +438,7 @@ export function AdminOrderPanel({ detail, canUpdate, canRefund }: AdminOrderPane
               >
                 {t('trackingTitle')}
               </h2>
-              {detail.shipment.trackingStale && (
+              {status === 'shipped' && detail.shipment.trackingStale && (
                 <span
                   data-squircle={8}
                   title={t('trackingStaleHint')}
@@ -446,7 +448,7 @@ export function AdminOrderPanel({ detail, canUpdate, canRefund }: AdminOrderPane
                 </span>
               )}
             </div>
-            {canUpdate && (
+            {status === 'shipped' && canUpdate && (
               <Button variant="secondary" loading={trackingBusy} onClick={() => void refreshTracking()}>
                 <RefreshCw aria-hidden="true" />
                 {t('trackingRefresh')}

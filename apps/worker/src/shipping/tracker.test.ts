@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { EnvError } from '@plastix/env';
 import { describe, expect, it } from 'vitest';
 import { loadWorkerEnv } from '../env.ts';
-import { createTracker, simulateWaybill } from './tracker.ts';
+import { createTracker, describeTracker, simulateWaybill } from './tracker.ts';
 
 const now = new Date('2026-12-03T02:26:13.000Z');
 
@@ -81,5 +81,14 @@ describe('createTracker', () => {
   it('falls back to the simulator without credentials', async () => {
     const track = createTracker(loadWorkerEnv(base), () => now);
     expect((await track('SIMDLV00000002')).deliveredAt).toEqual(now);
+  });
+});
+
+describe('describeTracker', () => {
+  it('names the active tracker without leaking the key', () => {
+    const real = describeTracker(loadWorkerEnv({ ...base, RAJAONGKIR_API_KEY: apiKey }));
+    expect(real).toBe('real RajaOngkir');
+    expect(real).not.toContain(apiKey);
+    expect(describeTracker(loadWorkerEnv(base))).toBe('simulator');
   });
 });

@@ -181,6 +181,23 @@ describe('AdminOrderPanel', () => {
       expect(refresh).not.toHaveBeenCalled();
     });
 
+    it('keeps the courier timeline read-only once the order is completed', () => {
+      const shipped = shippedDetail({ trackingStale: true });
+      renderPanel({
+        detail: { ...shipped, order: { ...shipped.order, status: 'completed' }, manualSteps: [] },
+      });
+      const section = screen.getByRole('region', { name: 'Pelacakan J&T' });
+      expect(section).toHaveTextContent('Status kurir terakhir');
+      expect(section).toHaveTextContent(/Dicek terakhir/);
+      expect(screen.getAllByTestId('tracking-event')).toHaveLength(2);
+      expect(screen.queryByRole('button', { name: 'Perbarui' })).toBeNull();
+      expect(screen.queryByText('Resi macet')).toBeNull();
+      cleanup();
+      const empty = shippedDetail({ trackingHistory: [] });
+      renderPanel({ detail: { ...empty, order: { ...empty.order, status: 'completed' } } });
+      expect(screen.queryByRole('region', { name: 'Pelacakan J&T' })).toBeNull();
+    });
+
     it('flags a stuck parcel with a badge and has no refresh button before shipping', () => {
       renderPanel({ detail: shippedDetail({ trackingStale: true }) });
       expect(screen.getByText('Resi macet')).toHaveClass('sq-badge');

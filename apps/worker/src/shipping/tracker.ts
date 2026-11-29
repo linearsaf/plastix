@@ -44,3 +44,8 @@ export function createTracker(
   }
   return async (awb) => simulateWaybill(awb, now());
 }
+
+/** Which tracker `createTracker` picks, for the startup log (never includes the key). */
+export function describeTracker(env: Pick<WorkerEnv, 'rajaongkir'>): 'real RajaOngkir' | 'simulator' {
+  return env.rajaongkir ? 'real RajaOngkir' : 'simulator';
+}
