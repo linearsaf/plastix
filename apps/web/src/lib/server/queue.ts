@@ -38,19 +38,28 @@ export function getSliceQueueEvents(): SliceQueueEvents {
   return cache.plastixSliceEvents;
 }
 
+const maintenanceQueue = (): Queue => {
+  cache.plastixMaintenanceQueue ??= new Queue(QUEUE_MAINTENANCE, {
+    connection: connectionFromUrl(valkeyUrl()),
+  });
+  return cache.plastixMaintenanceQueue;
+};
+
 /**
  * Asks the worker for a retention run now (self-service data deletion, M9-Q5). The nightly 03:00
  * run would get there anyway; this only makes "hapus" feel immediate.
  */
 export async function triggerRetentionNow(): Promise<void> {
-  cache.plastixMaintenanceQueue ??= new Queue(QUEUE_MAINTENANCE, {
-    connection: connectionFromUrl(valkeyUrl()),
-  });
-  await cache.plastixMaintenanceQueue.add(
-    'retention-uploads',
-    {},
-    { removeOnComplete: 100, removeOnFail: 100 },
-  );
+  await maintenanceQueue().add('retention-uploads', {}, { removeOnComplete: 100, removeOnFail: 100 });
+}
+
+/**
+ * Asks the worker to re-check one order's J&T tracking now. No fixed jobId on purpose: a retained
+ * completed job with the same id would turn later adds into silent no-ops, so de-duplication is the
+ * `tracking_checked_at` throttle in refreshTracking.
+ */
+export async function triggerTrackingNow(orderId: string): Promise<void> {
+  await maintenanceQueue().add('track-shipments', { orderId }, { removeOnComplete: 100, removeOnFail: 100 });
 }
 
 /** Reads a slice job without touching it: enqueueSlice would restart a finished job, polling must not. */

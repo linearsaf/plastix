@@ -889,7 +889,10 @@
       "service": "{courier} · Layanan {service}",
       "weights": "Berat aktual {actual} g · Volumetrik {volumetric} g",
       "awb": "Nomor Resi J&T",
-      "awbPending": "Nomor resi akan muncul setelah paket diserahkan ke J&T."
+      "awbPending": "Nomor resi akan muncul setelah paket diserahkan ke J&T.",
+      "copyAwb": "Salin resi",
+      "awbCopied": "Resi tersalin",
+      "trackOnJnt": "Lacak di situs J&T"
     },
     "reorder": {
       "button": "Pesan lagi",
@@ -906,6 +909,9 @@
         "not_reorderable": "Hanya pesanan yang sudah selesai yang bisa dipesan lagi.",
         "unauthenticated": "Masuk dulu untuk memesan lagi."
       }
+    },
+    "tracking": {
+      "lastStatus": "Status kurir terakhir"
     }
   },
   "track": {
@@ -982,7 +988,9 @@
       "nothing_refundable": "Pesanan ini sudah direfund penuh.",
       "transfer_date_invalid": "Tanggal transfer tidak valid.",
       "transfer_date_in_future": "Tanggal transfer tidak boleh setelah hari ini.",
-      "not_paid": "Pesanan belum dibayar, jadi tidak ada yang direfund."
+      "not_paid": "Pesanan belum dibayar, jadi tidak ada yang direfund.",
+      "not_shipped": "Pesanan belum dikirim atau belum punya resi.",
+      "tracking_throttled": "Baru saja dicek. Coba lagi dalam 10 menit."
     },
     "refund": {
       "open": "Catat refund",
@@ -1049,8 +1057,18 @@
       "order_paid_after_cancel": "Pembayaran masuk setelah dibatalkan",
       "production_start": "Cetak dimulai",
       "production_complete": "Cetak selesai",
-      "production_fail": "Gagal cetak, masuk antrean lagi"
-    }
+      "production_fail": "Gagal cetak, masuk antrean lagi",
+      "order_tracking_refresh": "Cek resi diminta"
+    },
+    "trackingTitle": "Pelacakan J&T",
+    "trackingLastStatus": "Status kurir terakhir",
+    "trackingNone": "Belum ada data dari kurir.",
+    "trackingCheckedAt": "Dicek terakhir {when}",
+    "trackingNeverChecked": "Belum pernah dicek",
+    "trackingRefresh": "Perbarui",
+    "trackingQueued": "Permintaan cek dikirim ke J&T. Halaman dimuat ulang sebentar lagi.",
+    "trackingStale": "Resi macet",
+    "trackingStaleHint": "Tidak ada perubahan status kurir selama 14 hari atau lebih."
   },
   "adminProduction": {
     "title": "Antrean produksi",

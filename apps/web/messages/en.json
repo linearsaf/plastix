@@ -889,7 +889,10 @@
       "service": "{courier} · Service {service}",
       "weights": "Actual {actual} g · Volumetric {volumetric} g",
       "awb": "J&T Tracking Number",
-      "awbPending": "Tracking number will appear once the parcel is handed to J&T."
+      "awbPending": "Tracking number will appear once the parcel is handed to J&T.",
+      "copyAwb": "Copy waybill",
+      "awbCopied": "Waybill copied",
+      "trackOnJnt": "Track on the J&T site"
     },
     "reorder": {
       "button": "Order again",
@@ -906,6 +909,9 @@
         "not_reorderable": "Only completed orders can be ordered again.",
         "unauthenticated": "Sign in to order again."
       }
+    },
+    "tracking": {
+      "lastStatus": "Last courier status"
     }
   },
   "track": {
@@ -982,7 +988,9 @@
       "nothing_refundable": "This order is already fully refunded.",
       "transfer_date_invalid": "Invalid transfer date.",
       "transfer_date_in_future": "The transfer date cannot be after today.",
-      "not_paid": "The order was never paid, so there is nothing to refund."
+      "not_paid": "The order was never paid, so there is nothing to refund.",
+      "not_shipped": "The order is not shipped or has no waybill yet.",
+      "tracking_throttled": "Just checked. Try again in 10 minutes."
     },
     "refund": {
       "open": "Record refund",
@@ -1049,8 +1057,18 @@
       "order_paid_after_cancel": "Payment arrived after cancellation",
       "production_start": "Print started",
       "production_complete": "Print finished",
-      "production_fail": "Print failed, queued again"
-    }
+      "production_fail": "Print failed, queued again",
+      "order_tracking_refresh": "Tracking check requested"
+    },
+    "trackingTitle": "J&T tracking",
+    "trackingLastStatus": "Last courier status",
+    "trackingNone": "No courier data yet.",
+    "trackingCheckedAt": "Last checked {when}",
+    "trackingNeverChecked": "Never checked",
+    "trackingRefresh": "Refresh",
+    "trackingQueued": "Check requested from J&T. The page reloads in a moment.",
+    "trackingStale": "Tracking stuck",
+    "trackingStaleHint": "No courier status change for 14 days or more."
   },
   "adminProduction": {
     "title": "Production queue",

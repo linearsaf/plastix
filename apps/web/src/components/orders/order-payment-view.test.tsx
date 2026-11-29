@@ -68,6 +68,7 @@ function makeOrder(overrides: Partial<SerializedCustomerOrder> = {}): Serialized
       shippingCostIdr: 14_000,
       awbNumber: null,
       status: 'PENDING',
+      trackingStatus: null,
     },
     ...overrides,
   };
@@ -145,5 +146,61 @@ describe('OrderPaymentView', () => {
     const invoiceLink = await screen.findByRole('link', { name: 'Unduh Invoice PDF' });
     expect(invoiceLink.getAttribute('href')).toBe('/api/orders/PLX-20261129-112233/invoice');
     expect(screen.getByTestId('order-status-badge').textContent).toBe('Dibayar');
+  });
+  it('shows the courier status with a copyable waybill and a J&T link once shipped', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 200 })),
+    );
+    const base = makeOrder();
+    render(
+      <NextIntlClientProvider locale="id" messages={messages}>
+        <OrderPaymentView
+          initialOrder={makeOrder({
+            status: 'shipped',
+            paidAt: '2026-11-29T06:00:00.000Z',
+            ...(base.shipment
+              ? {
+                  shipment: {
+                    ...base.shipment,
+                    awbNumber: 'JP1234567890',
+                    trackingStatus: 'Paket dalam perjalanan',
+                  },
+                }
+              : {}),
+          })}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText('Status kurir terakhir')).toBeInTheDocument();
+    expect(screen.getByText('Paket dalam perjalanan')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: /Lacak di situs J&T/ });
+    expect(link).toHaveAttribute('href', 'https://jet.co.id/track');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Salin resi' }));
+    });
+    expect(writeText).toHaveBeenCalledWith('JP1234567890');
+    expect(screen.getByText('Resi tersalin')).toBeInTheDocument();
+  });
+
+  it('hides the courier block while there is no waybill', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 200 })),
+    );
+    render(
+      <NextIntlClientProvider locale="id" messages={messages}>
+        <OrderPaymentView
+          initialOrder={makeOrder({ status: 'packed', paidAt: '2026-11-29T06:00:00.000Z' })}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByRole('button', { name: 'Salin resi' })).toBeNull();
+    expect(screen.queryByText('Status kurir terakhir')).toBeNull();
   });
 });

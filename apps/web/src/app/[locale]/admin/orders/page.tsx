@@ -164,7 +164,17 @@ export default async function AdminOrdersPage({ params, searchParams }: PageProp
                   focusRing.paper,
                 )}
               >
-                <span className="font-mono text-[14px] font-semibold text-ink">{o.orderNumber}</span>
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-mono text-[14px] font-semibold text-ink">{o.orderNumber}</span>
+                  {o.trackingStale && (
+                    <span
+                      data-squircle={8}
+                      className="sq-badge inline-flex h-6 items-center border border-fail/30 bg-fail/10 px-2 text-[12px] font-semibold text-fail"
+                    >
+                      {t('trackingStale')}
+                    </span>
+                  )}
+                </span>
                 <OrderStatusBadge status={o.status as OrderStatus} className="justify-self-end sm:order-3" />
                 <span className="min-w-0 truncate text-[14px] text-ink-soft sm:order-2">
                   {o.customerName} · {t('items', { count: o.itemCount })}

@@ -14,6 +14,7 @@ import {
   productionJobs,
   qualityPresets,
   seed,
+  shipments,
   shopSettings,
   sliceResults,
   user,
@@ -25,7 +26,14 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addLibraryItemToCart } from './cart.ts';
 import { getDuitkuRuntime } from './duitku.ts';
-import { buildCustomerInvoicePdf, createCheckoutOrder, OrderError, processDuitkuWebhook } from './orders.ts';
+import {
+  buildCustomerInvoicePdf,
+  createCheckoutOrder,
+  getCustomerOrder,
+  listCustomerOrders,
+  OrderError,
+  processDuitkuWebhook,
+} from './orders.ts';
 
 class RecordingMailer implements Mailer {
   sent: MailMessage[] = [];
@@ -307,5 +315,35 @@ describe.skipIf(!dockerAvailable)('orders & duitku webhook integration', () => {
       .from(funnelEvents)
       .where(eq(funnelEvents.refId, order.orderNumber));
     expect(paidEvents.map((e) => e.event)).toEqual(['checkout_started', 'order_paid']);
+
+    // M10-Q6: customers see the courier's last status only; the full timeline stays in the admin.
+    await ctx.db
+      .update(shipments)
+      .set({
+        trackingStatus: 'Paket dalam perjalanan',
+        trackingChangedAt: new Date(),
+        trackingCheckedAt: new Date(),
+        trackingHistoryJson: [
+          { at: '2026-12-05 07:30:00', description: 'Paket dibawa kurir', city: 'JAKARTA' },
+        ],
+      })
+      .where(eq(shipments.orderId, order.id));
+    const expectedKeys = [
+      'awbNumber',
+      'courier',
+      'id',
+      'serviceCode',
+      'shippingCostIdr',
+      'status',
+      'trackingStatus',
+      'volumetricWeightGrams',
+      'weightGrams',
+    ];
+    const single = await getCustomerOrder(ctx.db, 'ord-u1', order.orderNumber);
+    expect(single?.shipment?.trackingStatus).toBe('Paket dalam perjalanan');
+    expect(Object.keys(single?.shipment ?? {}).sort()).toEqual(expectedKeys);
+    const listed = (await listCustomerOrders(ctx.db, 'ord-u1')).find((o) => o.id === order.id);
+    expect(Object.keys(listed?.shipment ?? {}).sort()).toEqual(expectedKeys);
+    expect(JSON.stringify([single, listed])).not.toContain('trackingHistoryJson');
   });
 });
