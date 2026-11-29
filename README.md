@@ -24,6 +24,8 @@ Customers upload their own 3D models (`STL`, `3MF`, `OBJ`) or configure ready-to
   - Seamless anonymous-to-authenticated session flow via Better Auth (`anonymous` plugin with `onLinkAccount` cart/upload deduplication & merge), email verification, Google OAuth support, and `Ctrl+K` command palette.
   - Mixed cart (`/keranjang`) combining upload quotes and curated library items with `needs_review` / `quote_expired` holds, volumetric J&T shipping calculation + destination search (`/checkout`), direct Duitku QRIS SVG / Virtual Account / e-wallet checkout, verified HMAC-SHA256 webhooks that enqueue `productionJobs`, live order tracking (`/lacak`, `/pesanan/[orderNumber]`), bilingual transactional emails + generated PDF invoices, and an automated 24-hour expiry scheduler.
   - Staff RBAC (`owner`, `operator`, `curator`) guarding `/admin` and `/admin/catalog` (CRUD, publish gates for IP clearance & license provenance, ZIP+CSV bulk import, pre-slice triggering, and search-miss review).
+  - Shop-floor admin: mobile-first `/admin/orders` and `/admin/production` (jobs grouped by nozzle × material × filament, G-code download, start / done / failed with actual weight & time, manual QC → packed → shipped → completed steps), manual review price overrides, printers, materials & AMS-aware stock reservations, versioned pricing, sales / calibration / search-miss / funnel reports, manual refunds, and an audit log on every change.
+  - Privacy: nightly 03:00 WIB retention of unordered uploads, self-service file and account deletion with anonymisation (`/akun`), and "Pesan lagi" re-quotes on today's profile.
 
 ---
 
@@ -53,7 +55,7 @@ Plastix is structured as a `pnpm` workspace orchestrated with Turborepo. Interna
 | Path | Package / Service | Responsibility |
 |---|---|---|
 | [`apps/web`](apps/web) | `@plastix/web` | Next.js 16.4 storefront, API routes, SSE quote stream, admin UI, Playwright E2E |
-| [`apps/worker`](apps/worker) | `@plastix/worker` | BullMQ worker (`slice`, `preslice`, GLB preview export, Meilisearch sync, 24h unpaid-order expiry maintenance) |
+| [`apps/worker`](apps/worker) | `@plastix/worker` | BullMQ worker (`slice`, `preslice`, GLB preview export, Meilisearch sync, 24h unpaid-order expiry, nightly upload retention) |
 | [`services/slicer-sandbox`](services/slicer-sandbox) | `plastix-slicer-sandbox` | Hardened Ubuntu container wrapping Python mesh checks, GLB preview export, and Bambu Studio CLI |
 | [`packages/core`](packages/core) | `@plastix/core` | Domain logic: pricing (`ceil` rounding), volumetric shipping weight, PDF invoice generator, order state machine, ETA, bulk CSV parser, license gates, calibration report, RajaOngkir client |
 | [`packages/db`](packages/db) | `@plastix/db` | Drizzle ORM schema, generated SQL migrations, and idempotent seed script |
@@ -186,7 +188,7 @@ This creates the initial `owner` user and sends a password-reset email to Mailpi
 - [x] **M6 & M6b** — Upload workspace (`/unggah`), R3F P1S build plate, 6 printability checks, multi-colour AMS slicing & E2E #1
 - [x] **M7** — Public 3D Library (`/library`), Meilisearch full-text search, product detail + GLB viewer, `/keranjang`, `/admin/catalog` CRUD + bulk ZIP/CSV & E2E #2
 - [x] **M8** — Mixed cart checkout, J&T volumetric RajaOngkir shipping, Duitku direct QR/VA/e-wallet payment & webhook, bilingual order emails, 24h expiry scheduler & PDF invoices (E2E #3)
-- [ ] **M9** — Mobile-first `/admin/orders` & `/admin/production`, manual review price override, stock management, funnel & calibration reports, retention jobs, self-service data deletion
+- [x] **M9** — Mobile-first `/admin/orders` & `/admin/production`, manual review price override, stock management, funnel & calibration reports, retention jobs, self-service data deletion
 - [ ] **M10** — Production hardening, Nginx + R2 migration, physical P1S print calibration gate, soft launch
 
 ---
