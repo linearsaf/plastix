@@ -21,7 +21,13 @@ Sumber: review per task + review akhir M0 (PR #1).
 
 ## M9 — admin & operasional
 
-- Job retensi hapus upload yang tidak dipesan setelah 30 hari (`model_files.expires_at` sudah diset saat upload di M6).
+- Retensi upload 30 hari dipindah ke `docs/plans/M9-admin-operasional.md` (Task 9).
+
+## M10 — ditunda dari M9 (keputusan Saf 29 Nov 2026)
+
+- Retensi G-code pesanan: hapus 30 hari setelah Selesai (PRD §10), sebagai scheduler di `QUEUE_MAINTENANCE`.
+- E2E #4 operasional: lunas → Antre → Mulai cetak → aktual → Dikemas → resi → Selesai di 390 px.
+- Pelacakan resi RajaOngkir (lacak resi Komerce v1, simpan ke `shipments.tracking_history_json`, auto-Selesai saat terkirim).
 
 ## M10 — dari M5 (auth)
 
