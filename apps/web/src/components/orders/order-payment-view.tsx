@@ -294,7 +294,15 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
           className="sq-tile flex items-center gap-3 border border-ok/30 bg-ok/5 p-4 text-[14.5px] font-medium text-ok-ink"
         >
           <CheckCircle2 className="size-5 shrink-0 text-ok" aria-hidden="true" />
-          <span>{t('payment.paidBanner')}</span>
+          <span>
+            {order.status === 'completed'
+              ? t('payment.completedBanner')
+              : order.status === 'shipped'
+                ? t('payment.shippedBanner', { awb: order.shipment?.awbNumber ?? '—' })
+                : order.status === 'printing' || order.status === 'qc' || order.status === 'packed'
+                  ? t('payment.productionBanner')
+                  : t('payment.paidBanner')}
+          </span>
         </div>
       )}
 

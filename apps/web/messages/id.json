@@ -867,7 +867,10 @@
       "openDuitku": "Buka halaman pembayaran Duitku",
       "pollingHint": "Halaman ini otomatis memperbarui status setelah pembayaran terkonfirmasi.",
       "paidBanner": "Pembayaran diterima! Pesananmu sudah masuk antrean cetak Bambu Lab P1S.",
-      "cancelledBanner": "Pesanan dibatalkan atau batas waktu pembayaran 24 jam telah berakhir."
+      "cancelledBanner": "Pesanan dibatalkan atau batas waktu pembayaran 24 jam telah berakhir.",
+      "productionBanner": "Pesananmu sedang diproduksi di Bambu Lab P1S.",
+      "shippedBanner": "Pesananmu sudah dikirim lewat J&T. Nomor resi: {awb}.",
+      "completedBanner": "Pesanan selesai. Terima kasih sudah mencetak di Plastix!"
     },
     "tracker": {
       "title": "Progres produksi & pengiriman"

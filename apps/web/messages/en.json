@@ -867,7 +867,10 @@
       "openDuitku": "Open Duitku payment page",
       "pollingHint": "This page refreshes automatically once payment is confirmed.",
       "paidBanner": "Payment confirmed! Your order is now queued for printing on our Bambu Lab P1S.",
-      "cancelledBanner": "This order was cancelled or its 24-hour payment window expired."
+      "cancelledBanner": "This order was cancelled or its 24-hour payment window expired.",
+      "productionBanner": "Your order is being produced on our Bambu Lab P1S.",
+      "shippedBanner": "Your order is on its way with J&T. Receipt number: {awb}.",
+      "completedBanner": "Order completed. Thank you for printing with Plastix!"
     },
     "tracker": {
       "title": "Production & delivery progress"
