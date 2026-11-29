@@ -38,7 +38,7 @@
 
 ## Tasks
 
-1. **[ ] Task 1 — Domain produksi & operasional (`packages/core`)**
+1. **[x] Task 1 — Domain produksi & operasional (`packages/core`)**
    - `orders/production-flow.ts`: `deriveOrderProgress(orderStatus, jobs[])` → event state machine berikutnya (`enqueue`, `start_print`, `print_failed`, `print_done`) atau `null`. Aturan M9-Q1: pesanan Dicetak bila ada job `PRINTING`; QC bila semua job aktif (attempt terakhir per item) `COMPLETED`; kembali ke Antre bila job gagal dan tidak ada job lain yang sedang dicetak.
    - `orders/manual-steps.ts`: langkah manual yang diizinkan per status (`qc_pass`, `ship` wajib AWB valid J&T, `complete`, `cancel` → `refundRequired`).
    - `stock/availability.ts`: `availableGrams`, `isFilamentAvailable` (stok − reservasi > 0), `isStockCritical`, `reservationsFor(item)` (per slot AMS dari `slotWeightsJson`, atau berat estimasi override untuk item review).
