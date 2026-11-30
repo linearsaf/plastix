@@ -4,7 +4,7 @@ Target: `apps/web/src/app/[locale]/page.tsx`.
 
 ## Scope & mode
 
-Beranda Plastix (`/`, ID; `/en` EN). Mode: **Persuade**. Surface pertama tempat visual world Plastix dibangun (M1); listing library (M7) dan workspace upload (M6) mewarisi world ini.
+Beranda Taktils (`/`, ID; `/en` EN). Mode: **Persuade**. Surface pertama tempat visual world Taktils dibangun (M1); listing library (M7) dan workspace upload (M6) mewarisi world ini.
 
 ## Audience, job, action, proof, constraints
 
@@ -24,9 +24,9 @@ THESIS: Beranda adalah slicer yang sudah menyala — pelat P1S menunggu file dan
 
 OWN-WORLD: mengikuti `DESIGN.md` (Clean Industrial-Tech 60-30-10): kanvas Polar White `paper`/`raised`, panel konfigurator Glacier Blue (`surface-glacier`, teks `glacier-ink`), Racing Red hanya untuk logo, aksen `pelat P1S.`, CTA primer, dan badge keranjang; stage Light Studio / Cool Dark dengan pelat Carbon-Slate PEI dan garis ukur Glacier; squircle konsentris `.sq-*`. Archivo (display melebar 120 %, 800) dan Fragment Mono untuk setiap angka dan satuan. Palet draf lama (forest/plum/chartreuse/cobalt/coral) sudah dibatalkan.
 
-STORY: Pengunjung paham bahwa harga Plastix berasal dari slicing nyata, percaya karena berat, waktu, dan ukuran file mereka sendiri muncul dalam hitungan detik, lalu menjatuhkan file ke pelat (atau "Coba file contoh"), memilih material dan preset, dan melanjutkan ke pemesanan; yang belum punya file menuju library lewat band kategori.
+STORY: Pengunjung paham bahwa harga Taktils berasal dari slicing nyata, percaya karena berat, waktu, dan ukuran file mereka sendiri muncul dalam hitungan detik, lalu menjatuhkan file ke pelat (atau "Coba file contoh"), memilih material dan preset, dan melanjutkan ke pemesanan; yang belum punya file menuju library lewat band kategori.
 
-FIRST VIEWPORT: Desktop 1440×900 — topbar 60 px (mark + "Plastix", pencarian Ctrl K, Library, Lacak pesanan, Masuk, Keranjang). Kiri 500 px: headline "Taruh modelmu di pelat P1S." dengan "pelat P1S." bersorot chartreuse, lede, panel forest (swatch material, segmented preset Detail/Standar/Cepat/Kuat, sel berat · waktu · harga, progres cobalt, tombol "Pilih file"). Kanan ±800×690: panggung plum dengan pelat 3D P1S 256×256 + margin 6 mm, model contoh duduk di pelat dengan garis ukur, label printer, petunjuk drop, enam pemeriksaan di dasar. Bawah 96 px: "Belum punya file?" + tile kategori + "Buka library". Aksi utama: "Pilih file" dan seluruh panggung sebagai drop target. HP 390: headline → panggung persegi → panel → band.
+FIRST VIEWPORT: Desktop 1440×900 — topbar 60 px (mark + "Taktils", pencarian Ctrl K, Library, Lacak pesanan, Masuk, Keranjang). Kiri 500 px: headline "Taruh modelmu di pelat P1S." dengan "pelat P1S." bersorot chartreuse, lede, panel forest (swatch material, segmented preset Detail/Standar/Cepat/Kuat, sel berat · waktu · harga, progres cobalt, tombol "Pilih file"). Kanan ±800×690: panggung plum dengan pelat 3D P1S 256×256 + margin 6 mm, model contoh duduk di pelat dengan garis ukur, label printer, petunjuk drop, enam pemeriksaan di dasar. Bawah 96 px: "Belum punya file?" + tile kategori + "Buka library". Aksi utama: "Pilih file" dan seluruh panggung sebagai drop target. HP 390: headline → panggung persegi → panel → band.
 
 FORM: Pelat Cetak — struktur #4 dari tujuh kandidat, dipilih Saf; arah UI dari https://createwithaihub.com/ + palet Saf. Interaksi khas: file jatuh ke pelat → model mendarat singkat → garis ukur menggambar diri → angka menghitung naik saat progres cobalt berjalan, satu momen terorkestrasi. Grammar motion: satu kurva ease-out eksponensial; sapuan cahaya pada tombol, outline aksen pada sel saat hover, putaran pelan pelat saat idle, reveal saat scroll — semuanya berhenti pada reduced-motion.
 

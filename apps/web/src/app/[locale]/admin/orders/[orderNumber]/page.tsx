@@ -14,7 +14,7 @@ type Props = { params: Promise<{ locale: string; orderNumber: string }> };
 export async function generateMetadata({ params }: Props) {
   const { locale, orderNumber } = await params;
   const t = await getTranslations({ locale, namespace: 'adminOrders' });
-  return { title: `${t('detailTitle', { orderNumber })} · Plastix`, robots: { index: false, follow: false } };
+  return { title: `${t('detailTitle', { orderNumber })} · Taktils`, robots: { index: false, follow: false } };
 }
 
 export default async function AdminOrderPage({ params }: Props) {

@@ -24,13 +24,13 @@ describe.skipIf(!dockerAvailable)('mailer against Mailpit', () => {
       SMTP_HOST: mailpit.getHost(),
       SMTP_PORT: mailpit.getMappedPort(1025),
       SMTP_SECURE: false,
-      MAIL_FROM: 'Plastix <halo@plastix.id>',
+      MAIL_FROM: 'Taktils <halo@taktils.com>',
     });
     await mailer.send({
       to: 'pelanggan@example.com',
-      subject: 'Verifikasi email Plastix',
-      text: 'Buka tautan ini: https://plastix.id/v?t=1',
-      html: '<p>Buka <a href="https://plastix.id/v?t=1">tautan ini</a></p>',
+      subject: 'Verifikasi email Taktils',
+      text: 'Buka tautan ini: https://taktils.com/v?t=1',
+      html: '<p>Buka <a href="https://taktils.com/v?t=1">tautan ini</a></p>',
     });
     const list = (await (await fetch(`${api}/api/v1/messages`)).json()) as {
       messages: Array<{
@@ -41,14 +41,14 @@ describe.skipIf(!dockerAvailable)('mailer against Mailpit', () => {
       }>;
     };
     const msg = list.messages[0];
-    expect(msg?.Subject).toBe('Verifikasi email Plastix');
+    expect(msg?.Subject).toBe('Verifikasi email Taktils');
     expect(msg?.To[0]?.Address).toBe('pelanggan@example.com');
-    expect(msg?.From.Address).toBe('halo@plastix.id');
+    expect(msg?.From.Address).toBe('halo@taktils.com');
     const full = (await (await fetch(`${api}/api/v1/message/${msg?.ID}`)).json()) as {
       Text: string;
       HTML: string;
     };
-    expect(full.Text).toContain('https://plastix.id/v?t=1');
-    expect(full.HTML).toContain('<a href="https://plastix.id/v?t=1">');
+    expect(full.Text).toContain('https://taktils.com/v?t=1');
+    expect(full.HTML).toContain('<a href="https://taktils.com/v?t=1">');
   });
 });

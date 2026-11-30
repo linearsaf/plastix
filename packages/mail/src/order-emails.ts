@@ -32,8 +32,8 @@ export function orderAwaitingPaymentEmail(input: {
   const total = formatIdr(input.totalIdr);
   const exp = formatWib(input.expiresAt, input.locale);
   const subject = en
-    ? `Complete payment for Plastix order ${input.orderNumber}`
-    : `Selesaikan pembayaran pesanan Plastix ${input.orderNumber}`;
+    ? `Complete payment for Taktils order ${input.orderNumber}`
+    : `Selesaikan pembayaran pesanan Taktils ${input.orderNumber}`;
   const greeting = en ? `Hi ${input.customerName},` : `Halo ${input.customerName},`;
   const lead = en
     ? `Order ${input.orderNumber} (${total}) has been created. Complete payment before ${exp} WIB.`
@@ -69,8 +69,8 @@ export function orderPaidEmail(input: {
   const en = input.locale === 'en';
   const total = formatIdr(input.totalIdr);
   const subject = en
-    ? `Payment received — Plastix order ${input.orderNumber}`
-    : `Pembayaran diterima — Pesanan Plastix ${input.orderNumber}`;
+    ? `Payment received — Taktils order ${input.orderNumber}`
+    : `Pembayaran diterima — Pesanan Taktils ${input.orderNumber}`;
   const greeting = en ? `Hi ${input.customerName},` : `Halo ${input.customerName},`;
   const lead = en
     ? `Thank you! Payment of ${total} for order ${input.orderNumber} is confirmed and queued for printing on Bambu Lab P1S.`
@@ -112,8 +112,8 @@ export function orderExpiredEmail(input: {
   const en = input.locale === 'en';
   const total = formatIdr(input.totalIdr);
   const subject = en
-    ? `Order expired — Plastix ${input.orderNumber}`
-    : `Pesanan dibatalkan otomatis — Plastix ${input.orderNumber}`;
+    ? `Order expired — Taktils ${input.orderNumber}`
+    : `Pesanan dibatalkan otomatis — Taktils ${input.orderNumber}`;
   const greeting = en ? `Hi ${input.customerName},` : `Halo ${input.customerName},`;
   const body = en
     ? `Payment time (24 hours) for order ${input.orderNumber} (${total}) has expired, so the order has been cancelled automatically.`

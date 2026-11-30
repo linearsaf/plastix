@@ -22,8 +22,8 @@ describe('devSimulatorsAllowed', () => {
   });
 
   it('keeps refusing them on any other host, even when flagged', () => {
-    expect(devSimulatorsAllowed({ ...prodLocal, APP_URL: 'https://plastix.id' })).toBe(false);
-    expect(devSimulatorsAllowed({ ...prodLocal, APP_URL: 'https://localhost.plastix.id' })).toBe(false);
+    expect(devSimulatorsAllowed({ ...prodLocal, APP_URL: 'https://taktils.com' })).toBe(false);
+    expect(devSimulatorsAllowed({ ...prodLocal, APP_URL: 'https://localhost.taktils.com' })).toBe(false);
     expect(devSimulatorsAllowed({ ...prodLocal, APP_URL: 'not a url' })).toBe(false);
     expect(devSimulatorsAllowed({ NODE_ENV: 'production', ALLOW_DEV_SIMULATORS: '1' })).toBe(false);
   });

@@ -12,7 +12,7 @@ export interface CreateAuthOptions {
   db: Database;
   mailer: Mailer;
   secret: string;
-  /** Public origin, e.g. https://plastix.id; auth lives under /api/auth. */
+  /** Public origin, e.g. https://taktils.com; auth lives under /api/auth. */
   baseURL: string;
   /** Valkey-backed store for rate limits; without it limits stay in memory. */
   secondaryStorage?: SecondaryStorage;
@@ -71,7 +71,7 @@ export function createAuth(options: CreateAuthOptions) {
     },
     plugins: [
       anonymous({
-        emailDomainName: 'anon.plastix.id',
+        emailDomainName: 'anon.taktils.com',
         onLinkAccount: async ({ anonymousUser, newUser }) =>
           mergeAnonymousData(db, anonymousUser.user.id, newUser.user.id),
       }),

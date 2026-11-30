@@ -150,7 +150,7 @@ describeWithDocker('trackShipments integration', () => {
     expect(auto[0]?.payloadJson).toEqual({ awb: 'JP-DELIVERED-1', from: 'shipped', to: 'completed' });
 
     expect(sent).toHaveLength(1);
-    expect(sent[0]?.subject).toBe(`Pesanan Plastix ${order.orderNumber} sudah diterima`);
+    expect(sent[0]?.subject).toBe(`Pesanan Taktils ${order.orderNumber} sudah diterima`);
     expect(sent[0]?.text).toContain(`${appUrl}/pesanan/${order.orderNumber}`);
   });
 

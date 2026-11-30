@@ -38,7 +38,7 @@ describe('simulateWaybill', () => {
 
 describe('loadWorkerEnv rajaongkir', () => {
   it('fails closed in production without a key or the simulator flag', () => {
-    expect(() => loadWorkerEnv({ ...base, NODE_ENV: 'production', APP_URL: 'https://plastix.id' })).toThrow(
+    expect(() => loadWorkerEnv({ ...base, NODE_ENV: 'production', APP_URL: 'https://taktils.com' })).toThrow(
       EnvError,
     );
   });

@@ -265,7 +265,7 @@ export function PrimitivesShowcase() {
     <main className="mx-auto max-w-[1440px] px-4 pt-10 pb-24 sm:px-10 lg:pt-16">
       <header className="flex max-w-[760px] flex-col gap-5 pb-10 lg:pb-14">
         <h1 className="display text-[44px] leading-[0.94] text-ink sm:text-[60px] lg:text-[72px]">
-          Primitif <span className="text-racing">Plastix.</span>
+          Primitif <span className="text-racing">Taktils.</span>
         </h1>
         <p className="max-w-[60ch] text-[16px] leading-[1.6] text-ink-soft">
           Kosakata kontrol squircle 60-30-10 untuk beranda, panggung pelat, library, dan workspace upload.

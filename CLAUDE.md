@@ -1,6 +1,6 @@
-# Plastix
+# Taktils
 
-Toko jasa cetak 3D (FDM) di `plastix.id`: upload file atau pilih dari library, harga dari hasil slicing nyata, bayar, produksi, kirim J&T. Monorepo pnpm + Turborepo, dibangun per milestone (M0–M10).
+Toko jasa cetak 3D (FDM) di `taktils.com`: upload file atau pilih dari library, harga dari hasil slicing nyata, bayar, produksi, kirim J&T. Monorepo pnpm + Turborepo, dibangun per milestone (M0–M10).
 
 ## Sumber kebenaran
 

@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'library' });
   return {
-    title: `${t('title')} · Plastix`,
+    title: `${t('title')} · Taktils`,
     description: t('lede'),
     alternates: {
       languages: {

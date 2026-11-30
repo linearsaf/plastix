@@ -45,7 +45,7 @@ export async function generateInvoicePdf(invoice: InvoiceData): Promise<Uint8Arr
   page.drawText('INVOICE / KWITANSI', { x: 390, y: y + 4, size: 13, font: bold, color: accent });
 
   y -= 20;
-  page.drawText('plastix.id - Layanan Cetak 3D FDM', { x: 48, y, size: 10, font: regular, color: soft });
+  page.drawText('taktils.com - Layanan Cetak 3D FDM', { x: 48, y, size: 10, font: regular, color: soft });
   page.drawText(safeText(`No: ${invoice.orderNumber}`), {
     x: 390,
     y,
@@ -120,7 +120,7 @@ export async function generateInvoicePdf(invoice: InvoiceData): Promise<Uint8Arr
   page.drawText('TOTAL LUNAS', { x: 340, y, size: 11.5, font: bold, color: ink });
   page.drawText(formatIdr(invoice.totalIdr), { x: 478, y, size: 11.5, font: bold, color: accent });
 
-  page.drawText('Dokumen sah dibuat otomatis oleh sistem Plastix (plastix.id).', {
+  page.drawText('Dokumen sah dibuat otomatis oleh sistem Taktils (taktils.com).', {
     x: 48,
     y: 48,
     size: 8.5,

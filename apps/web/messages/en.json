@@ -1,7 +1,7 @@
 {
   "home": {
     "header": {
-      "homeLink": "Plastix, home",
+      "homeLink": "Taktils, home",
       "nav": "Main navigation",
       "menu": "Menu",
       "menuNav": "Navigation menu",
@@ -252,7 +252,7 @@
     "pets": "Pets"
   },
   "meta": {
-    "title": "Plastix — 3D printing service with prices from real slicing",
+    "title": "Taktils — 3D printing service with prices from real slicing",
     "description": "Upload an STL, 3MF or OBJ and see your model on a Bambu Lab P1S plate. Prices come from real slicing, printed in Indonesia, shipped with J&T.",
     "ogLocale": "en_US"
   },
@@ -377,7 +377,7 @@
       }
     },
     "confirm": {
-      "title": "Delete your Plastix account",
+      "title": "Delete your Taktils account",
       "lede": "You opened the confirmation link from your email. Nothing is deleted until you press the button below.",
       "noToken": "This link is incomplete. Request a new one from your Account page.",
       "p1": "Files, addresses, cart and sign-in are deleted.",
@@ -401,7 +401,7 @@
     "how": "How it works",
     "track": "Track order",
     "tagline": "FDM 3D printing on a Bambu Lab P1S. Prices come from real slicing.",
-    "copyright": "© {year} Plastix"
+    "copyright": "© {year} Taktils"
   },
   "placeholder": {
     "back": "Back to home",
@@ -432,7 +432,7 @@
   },
   "admin": {
     "title": "Admin",
-    "lede": "Plastix's internal panel. You see the areas your role allows.",
+    "lede": "Taktils's internal panel. You see the areas your role allows.",
     "role": "Role",
     "roles": {
       "owner": "Owner",
@@ -984,7 +984,7 @@
       "cancelledBanner": "This order was cancelled or its 24-hour payment window expired.",
       "productionBanner": "Your order is being produced on our Bambu Lab P1S.",
       "shippedBanner": "Your order is on its way with J&T. Receipt number: {awb}.",
-      "completedBanner": "Order completed. Thank you for printing with Plastix!"
+      "completedBanner": "Order completed. Thank you for printing with Taktils!"
     },
     "tracker": {
       "title": "Production & delivery progress"

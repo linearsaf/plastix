@@ -38,7 +38,7 @@ describe.skipIf(!dockerAvailable)('manual review (M9 Task 6)', () => {
     fx = await adminFixtures(ctx.db);
     await ctx.db
       .insert(user)
-      .values({ id: 'rev-anon', name: 'Anon', email: 'x@anon.plastix.id', isAnonymous: true });
+      .values({ id: 'rev-anon', name: 'Anon', email: 'x@anon.taktils.com', isAnonymous: true });
     await ctx.db
       .insert(shopSettings)
       .values({ id: 1, softLaunch: false })

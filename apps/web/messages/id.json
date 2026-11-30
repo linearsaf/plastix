@@ -1,7 +1,7 @@
 {
   "home": {
     "header": {
-      "homeLink": "Plastix, ke beranda",
+      "homeLink": "Taktils, ke beranda",
       "nav": "Navigasi utama",
       "menu": "Menu",
       "menuNav": "Menu navigasi",
@@ -252,7 +252,7 @@
     "pets": "Hewan Peliharaan"
   },
   "meta": {
-    "title": "Plastix — jasa cetak 3D FDM dengan harga dari slicing nyata",
+    "title": "Taktils — jasa cetak 3D FDM dengan harga dari slicing nyata",
     "description": "Upload STL, 3MF, atau OBJ dan lihat modelmu di pelat Bambu Lab P1S. Harga dari slicing sungguhan, produksi di Indonesia, kirim J&T.",
     "ogLocale": "id_ID"
   },
@@ -377,7 +377,7 @@
       }
     },
     "confirm": {
-      "title": "Hapus akun Plastix",
+      "title": "Hapus akun Taktils",
       "lede": "Kamu membuka tautan konfirmasi dari email. Akun belum dihapus sampai kamu menekan tombol di bawah.",
       "noToken": "Tautan ini tidak lengkap. Minta tautan baru dari halaman Akun.",
       "p1": "File, alamat, keranjang, dan akses masuk dihapus.",
@@ -401,7 +401,7 @@
     "how": "Cara kerja",
     "track": "Lacak pesanan",
     "tagline": "Jasa cetak 3D FDM di Bambu Lab P1S. Harga dari hasil slicing nyata.",
-    "copyright": "© {year} Plastix"
+    "copyright": "© {year} Taktils"
   },
   "placeholder": {
     "back": "Kembali ke beranda",
@@ -432,7 +432,7 @@
   },
   "admin": {
     "title": "Admin",
-    "lede": "Panel internal Plastix. Bagian yang tampil mengikuti peranmu.",
+    "lede": "Panel internal Taktils. Bagian yang tampil mengikuti peranmu.",
     "role": "Peran",
     "roles": {
       "owner": "Owner",
@@ -984,7 +984,7 @@
       "cancelledBanner": "Pesanan dibatalkan atau batas waktu pembayaran 24 jam telah berakhir.",
       "productionBanner": "Pesananmu sedang diproduksi di Bambu Lab P1S.",
       "shippedBanner": "Pesananmu sudah dikirim lewat J&T. Nomor resi: {awb}.",
-      "completedBanner": "Pesanan selesai. Terima kasih sudah mencetak di Plastix!"
+      "completedBanner": "Pesanan selesai. Terima kasih sudah mencetak di Taktils!"
     },
     "tracker": {
       "title": "Progres produksi & pengiriman"

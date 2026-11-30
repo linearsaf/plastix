@@ -10,12 +10,12 @@ describe('manual review emails (M9-Q4)', () => {
       locale: 'id',
       unitPriceIdr: 85_000,
       expiresAt: new Date('2026-12-06T03:00:00Z'),
-      cartUrl: 'https://plastix.id/keranjang',
+      cartUrl: 'https://taktils.com/keranjang',
     });
     expect(msg.subject).toContain('disetujui');
     expect(msg.text).toContain('Rp 85.000');
     expect(msg.text).toContain('6 Des 2026');
-    expect(msg.text).toContain('https://plastix.id/keranjang');
+    expect(msg.text).toContain('https://taktils.com/keranjang');
     expect(msg.html).toContain('bracket &lt;besar&gt;.stl');
   });
 
@@ -24,10 +24,10 @@ describe('manual review emails (M9-Q4)', () => {
       ...base,
       locale: 'en',
       reason: 'Walls thinner than the nozzle',
-      uploadUrl: 'https://plastix.id/en/upload',
+      uploadUrl: 'https://taktils.com/en/upload',
     });
     expect(msg.subject).toContain('could not');
     expect(msg.text).toContain('Walls thinner than the nozzle');
-    expect(msg.text).toContain('https://plastix.id/en/upload');
+    expect(msg.text).toContain('https://taktils.com/en/upload');
   });
 });

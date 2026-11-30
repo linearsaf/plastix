@@ -171,7 +171,7 @@ export async function createCheckoutOrder(
     merchantOrderId: orderNumber,
     paymentAmount: totalIdr,
     paymentMethod: input.paymentMethod,
-    productDetails: `Plastix 3D Print ${orderNumber}`,
+    productDetails: `Taktils 3D Print ${orderNumber}`,
     email: customer.email,
     customerVaName: resolvedAddress.recipientName.slice(0, 60),
     itemDetails: [
@@ -342,7 +342,7 @@ export async function buildOrderInvoiceData(db: Database, orderNumber: string) {
   const pdfBytes = await generateInvoicePdf({
     orderNumber: order.orderNumber,
     paidAt: order.paidAt ?? order.createdAt,
-    customerName: customer?.name ?? 'Pelanggan Plastix',
+    customerName: customer?.name ?? 'Pelanggan Taktils',
     customerEmail: customer?.email ?? '',
     shippingAddress: formatShippingAddress(order.shippingAddressSnapshotJson),
     shippingService: `J&T ${shipment?.serviceCode ?? 'EZ'}`,
@@ -505,7 +505,7 @@ export async function processDuitkuWebhook(
           orderPaidEmail({
             to: invoiceBundle.customer.email,
             locale,
-            customerName: invoiceBundle.customer.name || 'Pelanggan Plastix',
+            customerName: invoiceBundle.customer.name || 'Pelanggan Taktils',
             orderNumber: order.orderNumber,
             totalIdr: order.totalIdr,
             estimatedShipDate: etaDate,

@@ -1,5 +1,5 @@
 ---
-name: Plastix
+name: Taktils
 description: Toko jasa cetak 3D FDM dengan harga dari slicing nyata; beranda adalah slicer yang sudah menyala.
 colors:
   paper: "#f1f3f4"
@@ -97,16 +97,16 @@ spacing:
   touch: "44px"
 ---
 
-# Design System: Plastix (Clean Industrial-Tech 60-30-10 & Apple Squircles)
+# Design System: Taktils (Clean Industrial-Tech 60-30-10 & Apple Squircles)
 
 ## Overview
 
 **Creative North Star: "Meja Kerja Slicer Clean Industrial-Tech"**
 
-Plastix memakai sistem desain **60-30-10 Clean Industrial-Tech** dengan sudut kontinu **Apple Continuous Corners (Squircles)**:
+Taktils memakai sistem desain **60-30-10 Clean Industrial-Tech** dengan sudut kontinu **Apple Continuous Corners (Squircles)**:
 - **60% Main Canvas:** `Polar White` (`#F1F3F4`) dan `Pure Surface` (`#FFFFFF`) untuk kanvas halaman, navbar, footer, kartu kategori, search bar, tombol segmen aktif, dialog, dan titik pusat **Light Studio Stage**.
 - **30% Secondary Surface:** `Glacier Blue` (`#9CC6E0`, gradasi halus `#A9CFE6 → #9CC6E0`, border `#86B6D4`) untuk panel konfigurator cetak kiri dan panel workspace `/unggah`.
-- **10% Accent CTA:** `Racing Red` (`#E4002B`, hover `#C40025`, `shadow-cta-red`) dipakai sangat disiplin hanya untuk logo mark `[P]`, teks aksen baris kedua H1 beranda (`Tangible.`) (tanpa kotak stabilo), tombol CTA utama (`Unggah File 3D` / aksi primer), dan badge keranjang saat `count > 0`.
+- **10% Accent CTA:** `Racing Red` (`#E4002B`, hover `#C40025`, `shadow-cta-red`) dipakai sangat disiplin hanya untuk aksen logo Taktils (`public/brand/taktils-logo.svg`, favicon `src/app/icon.svg`), teks aksen baris kedua H1 beranda (`Tangible.`) (tanpa kotak stabilo), tombol CTA utama (`Unggah File 3D` / aksi primer), dan badge keranjang saat `count > 0`.
 
 ## Colors & WCAG AA Compliance
 
@@ -133,7 +133,7 @@ Hierarki konsentris didefinisikan di `apps/web/src/styles/globals.css` menggunak
 - `.sq-group` & `.sq-cta` (`16px`) — track `radiogroup` segmen & tombol CTA utama
 - `.sq-tile` (`14px`) — kartu kategori, dock swatch filamen, menu akun, dropzone card
 - `.sq-control` (`12px`) — segmen aktif, search field, input, tombol Keranjang, tombol dropzone
-- `.sq-mark` (`10px`) — mark logo `[P]`, switcher `Light`/`Dark` stage
+- `.sq-mark` (`10px`) — switcher `Light`/`Dark` stage
 - `.sq-badge` (`8px`) — badge hitungan keranjang, ikon kategori, badge dimensi CAD
 - `.sq-swatch` (`7px`) — swatch warna filamen, `<kbd>`, checkbox hak cipta
 

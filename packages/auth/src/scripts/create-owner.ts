@@ -1,5 +1,5 @@
 // First owner account (PRD §9: never through public sign-up).
-// Run: pnpm --filter @plastix/auth create-owner -- --email saf@plastix.id --name Saf
+// Run: pnpm --filter @plastix/auth create-owner -- --email saf@taktils.com --name Saf
 import { parseArgs } from 'node:util';
 import { type Database, user } from '@plastix/db';
 import { eq } from 'drizzle-orm';

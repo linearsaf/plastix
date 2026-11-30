@@ -90,14 +90,14 @@ export function SiteHeader() {
           aria-label={t('homeLink')}
           className="group flex min-h-11 shrink-0 items-center gap-2.5"
         >
-          <span
-            aria-hidden="true"
-            data-squircle={10}
-            className="sq-mark gloss grid size-[32px] place-items-center bg-racing font-display text-[16px] font-black leading-none text-raised transition-colors duration-(--duration-fast) font-stretch-[120%] group-hover:bg-racing-hover"
-          >
-            P
-          </span>
-          <span className="display text-[22px] leading-none text-ink font-stretch-[118%]">Plastix</span>
+          {/* biome-ignore lint/performance/noImgElement: static brand SVG, no optimisation needed */}
+          <img
+            src="/brand/taktils-logo.svg"
+            alt=""
+            width={128}
+            height={28}
+            className="h-7 w-auto transition-opacity duration-(--duration-fast) group-hover:opacity-85"
+          />
         </Link>
 
         <div className="hidden min-w-0 max-w-[380px] flex-1 md:block">

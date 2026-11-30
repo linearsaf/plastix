@@ -1,8 +1,8 @@
-# Plastix
+# Taktils
 
 [![CI](https://github.com/linearsaf/plastix/actions/workflows/ci.yml/badge.svg)](https://github.com/linearsaf/plastix/actions/workflows/ci.yml)
 
-**On-demand FDM 3D printing storefront and production pipeline for [plastix.id](https://plastix.id).**
+**On-demand FDM 3D printing storefront and production pipeline for [taktils.com](https://taktils.com).**
 
 Customers upload their own 3D models (`STL`, `3MF`, `OBJ`) or configure ready-to-print designs from a curated library. Filament weights and machine times are calculated by slicing against real **Bambu Lab P1S** profiles inside an isolated slicer sandbox—rather than volumetric guesswork.
 
@@ -53,7 +53,7 @@ flowchart LR
 
 ## Monorepo Layout
 
-Plastix is structured as a `pnpm` workspace orchestrated with Turborepo. Internal TypeScript packages export directly from `src/` (`erasableSyntaxOnly` + `.ts` relative imports so Node 26 runs source TS natively).
+Taktils is structured as a `pnpm` workspace orchestrated with Turborepo. Internal TypeScript packages export directly from `src/` (`erasableSyntaxOnly` + `.ts` relative imports so Node 26 runs source TS natively).
 
 | Path | Package / Service | Responsibility |
 |---|---|---|

@@ -10,7 +10,7 @@ const base = {
   to: 'a@example.com',
   customerName: 'Budi',
   orderNumber: 'PLX-20261129-0001',
-  orderUrl: 'https://plastix.id/pesanan/PLX-20261129-0001',
+  orderUrl: 'https://taktils.com/pesanan/PLX-20261129-0001',
 };
 
 describe('order status emails (M9)', () => {
@@ -49,13 +49,13 @@ describe('order status emails (M9)', () => {
 
   it('tells the customer the order was delivered, in both languages', () => {
     const id = orderCompletedEmail({ ...base, locale: 'id' });
-    expect(id.subject).toBe('Pesanan Plastix PLX-20261129-0001 sudah diterima');
+    expect(id.subject).toBe('Pesanan Taktils PLX-20261129-0001 sudah diterima');
     expect(id.text).toContain('Invoice bisa diunduh');
     expect(id.text).toContain('Pesan lagi');
     expect(id.text).toContain(`Lihat pesanan: ${base.orderUrl}`);
     expect(id.html).toContain(base.orderUrl);
     const en = orderCompletedEmail({ ...base, locale: 'en', customerName: 'Budi <b>' });
-    expect(en.subject).toBe('Your Plastix order PLX-20261129-0001 was delivered');
+    expect(en.subject).toBe('Your Taktils order PLX-20261129-0001 was delivered');
     expect(en.text).toContain(`View order: ${base.orderUrl}`);
     expect(en.html).toContain('Budi &lt;b&gt;');
     expect(en.html).not.toContain('<b>');

@@ -16,7 +16,7 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
-const SITE_URL = 'https://plastix.id';
+const SITE_URL = 'https://taktils.com';
 
 /** `cover` lets the phone buy bar pad for the home indicator via `env(safe-area-inset-bottom)`. */
 export const viewport: Viewport = {
@@ -42,7 +42,7 @@ export async function generateMetadata({
     },
     openGraph: {
       type: 'website',
-      siteName: 'Plastix',
+      siteName: 'Taktils',
       title: t('title'),
       description: t('description'),
       locale: t('ogLocale'),

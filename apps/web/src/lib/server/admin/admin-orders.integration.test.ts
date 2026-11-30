@@ -166,7 +166,7 @@ describe.skipIf(!dockerAvailable)('admin orders & paid webhook (M9 Task 3)', () 
     ).toBe('completed');
     expect((await closedAtOf())?.toISOString()).toBe(completedAt.toISOString());
     // Manual Selesai tells the customer the order was delivered, like the tracking poller does.
-    expect(mailer.sent.at(-1)?.subject).toBe(`Pesanan Plastix ${order.orderNumber} sudah diterima`);
+    expect(mailer.sent.at(-1)?.subject).toBe(`Pesanan Taktils ${order.orderNumber} sudah diterima`);
     expect(mailer.sent.at(-1)?.text).toContain(`/pesanan/${order.orderNumber}`);
     const steps = await ctx.db
       .select()

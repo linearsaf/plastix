@@ -16,15 +16,15 @@ describe('auth emails', () => {
   });
 
   it('writes Indonesian and English verification mail with the link in text and html', () => {
-    const url = 'https://plastix.id/api/auth/verify-email?token=abc';
+    const url = 'https://taktils.com/api/auth/verify-email?token=abc';
     const id = authEmail('verify', 'id', url, 'Rina');
-    expect(id.subject).toBe('Verifikasi email Plastix');
+    expect(id.subject).toBe('Verifikasi email Taktils');
     expect(id.text).toContain(url);
     expect(id.text).toContain('Rina');
     expect(id.html).toContain(`href="${url}"`);
-    expect(authEmail('verify', 'en', url, 'Rina').subject).toBe('Verify your Plastix email');
-    expect(authEmail('reset', 'id', url, 'Rina').subject).toBe('Atur ulang kata sandi Plastix');
-    expect(authEmail('reset', 'en', url, 'Rina').subject).toBe('Reset your Plastix password');
+    expect(authEmail('verify', 'en', url, 'Rina').subject).toBe('Verify your Taktils email');
+    expect(authEmail('reset', 'id', url, 'Rina').subject).toBe('Atur ulang kata sandi Taktils');
+    expect(authEmail('reset', 'en', url, 'Rina').subject).toBe('Reset your Taktils password');
   });
 
   it('escapes the name in html', () => {

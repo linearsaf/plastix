@@ -200,7 +200,7 @@ export async function confirmAccountDeletion(db: Database, token: string, deps: 
       .update(user)
       .set({
         name: 'Pelanggan terhapus',
-        email: `deleted+${id}@invalid.plastix.id`,
+        email: `deleted+${id}@invalid.taktils.com`,
         emailVerified: false,
         image: null,
         phone: null,

@@ -281,20 +281,20 @@ describe.skipIf(!dockerAvailable)('auth', () => {
 
   describe('create-owner', () => {
     it('creates a verified owner, mails a reset link, and the owner can set a password', async () => {
-      const result = await createOwner(auth, ctx.db, { email: 'saf@plastix.id', name: 'Saf' });
+      const result = await createOwner(auth, ctx.db, { email: 'saf@taktils.com', name: 'Saf' });
       expect(result.created).toBe(true);
-      const [row] = await ctx.db.select().from(user).where(eq(user.email, 'saf@plastix.id'));
+      const [row] = await ctx.db.select().from(user).where(eq(user.email, 'saf@taktils.com'));
       expect(row).toMatchObject({ role: 'owner', emailVerified: true, isAnonymous: false });
-      const mails = mailer.sent.filter((m) => m.to === 'saf@plastix.id');
+      const mails = mailer.sent.filter((m) => m.to === 'saf@taktils.com');
       expect(mails).toHaveLength(1);
-      expect(mails[0]?.subject).toBe('Atur ulang kata sandi Plastix');
-      const redirect = await call(mailer.lastUrl('saf@plastix.id'));
+      expect(mails[0]?.subject).toBe('Atur ulang kata sandi Taktils');
+      const redirect = await call(mailer.lastUrl('saf@taktils.com'));
       const token = new URL(redirect.location ?? '', BASE).searchParams.get('token');
       expect(
         (await call('/reset-password', { body: { token, newPassword: 'owner-sandi-baru-1' } })).status,
       ).toBe(200);
       const signIn = await call('/sign-in/email', {
-        body: { email: 'saf@plastix.id', password: 'owner-sandi-baru-1' },
+        body: { email: 'saf@taktils.com', password: 'owner-sandi-baru-1' },
       });
       expect(signIn.status).toBe(200);
     });
@@ -321,12 +321,12 @@ describe.skipIf(!dockerAvailable)('auth', () => {
         SMTP_HOST: 'localhost',
         SMTP_PORT: '1025',
         SMTP_SECURE: 'false',
-        MAIL_FROM: 'Plastix <halo@plastix.id>',
+        MAIL_FROM: 'Taktils <halo@taktils.com>',
       };
       const cli = createAuthFromEnv(env, { mailer });
       const web = createAuthFromEnv(env, { mailer });
-      await createOwner(cli.auth, cli.db, { email: 'lintas@plastix.id', name: 'Lintas' });
-      const link = mailer.lastUrl('lintas@plastix.id');
+      await createOwner(cli.auth, cli.db, { email: 'lintas@taktils.com', name: 'Lintas' });
+      const link = mailer.lastUrl('lintas@taktils.com');
       const redirect = await web.auth.handler(new Request(link, { redirect: 'manual' }));
       const token = new URL(redirect.headers.get('location') ?? '', BASE).searchParams.get('token');
       expect(token).toBeTruthy();

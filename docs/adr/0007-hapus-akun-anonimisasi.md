@@ -16,7 +16,7 @@ Alur sendiri, dua langkah:
 1. `POST /api/account/delete-request` (sesi wajib, dibatasi 3×/jam): membuat token acak 32 byte, menyimpan **hanya SHA-256-nya** di `account_deletion_requests` (berlaku 60 menit, permintaan lama diganti), lalu mengirim tautan `/hapus-akun?token=…` lewat `@plastix/mail`.
 2. Halaman `/hapus-akun` publik: membukanya tidak mengubah apa pun (pemindai tautan email sering mem-prefetch). Hanya `POST /api/account/delete-confirm` yang menghapus, dalam satu transaksi:
    - token ditandai terpakai;
-   - `user`: nama → "Pelanggan terhapus", email → `deleted+<id>@invalid.plastix.id`, telepon/foto dikosongkan, `banned`, `anonymized_at`;
+   - `user`: nama → "Pelanggan terhapus", email → `deleted+<id>@invalid.taktils.com`, telepon/foto dikosongkan, `banned`, `anonymized_at`;
    - `session`, `account` (kata sandi dan Google), `addresses`, `carts` dihapus;
    - snapshot alamat semua pesanan dipangkas menjadi kota dan provinsi, catatan pelanggan dikosongkan;
    - semua file model pelanggan diberi `expires_at = now`, lalu job retensi worker dipicu.

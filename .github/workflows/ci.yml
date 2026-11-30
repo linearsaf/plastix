@@ -100,7 +100,7 @@ jobs:
       SMTP_HOST: localhost
       SMTP_PORT: '1025'
       SMTP_SECURE: 'false'
-      MAIL_FROM: Plastix <halo@plastix.id>
+      MAIL_FROM: Taktils <halo@taktils.com>
       # The production build refuses the Duitku/RajaOngkir simulators unless this is set and
       # APP_URL is a loopback host (packages/env/src/dev-simulators.ts).
       ALLOW_DEV_SIMULATORS: '1'

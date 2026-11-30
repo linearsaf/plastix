@@ -16,14 +16,14 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const { locale, slug } = await params;
   const product = await getPublishedCatalogItem(getDb(), slug);
   if (!product) {
-    return { title: 'Plastix' };
+    return { title: 'Taktils' };
   }
   const title = locale === 'en' && product.titleEn ? product.titleEn : product.title;
   const description = locale === 'en' && product.descriptionEn ? product.descriptionEn : product.description;
   const firstPhoto = product.photos[0];
 
   return {
-    title: `${title} · Plastix`,
+    title: `${title} · Taktils`,
     description: description.slice(0, 160),
     openGraph: {
       title,
