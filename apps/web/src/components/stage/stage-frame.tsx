@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cx } from '@/lib/cx.ts';
 import { CHECKS, type Check, type CheckState } from '@/lib/model-state.ts';
+import { StageModeSwitch } from './stage-mode-switch.tsx';
 
 export type StageMode = 'light' | 'dark';
 
@@ -115,40 +116,7 @@ export function StageFrame({
 
         <div className="flex flex-col items-end gap-2">
           <div className="flex items-center gap-2">
-            {onStageModeChange && (
-              <fieldset
-                aria-label={t('modeLabel')}
-                data-squircle={10}
-                className="sq-mark m-0 inline-flex items-center border-0 bg-current/10 p-0.5 text-[11px] font-medium"
-              >
-                <button
-                  type="button"
-                  data-squircle={8}
-                  aria-pressed={stageMode === 'light'}
-                  onClick={() => onStageModeChange('light')}
-                  className={cx(
-                    'sq-badge cursor-pointer px-2.5 py-1 transition focus-visible:outline-glacier-deep',
-                    stageMode === 'light' ? 'bg-raised text-ink shadow-sm' : 'opacity-70 hover:opacity-100',
-                  )}
-                >
-                  {t('modeLight')}
-                </button>
-                <button
-                  type="button"
-                  data-squircle={8}
-                  aria-pressed={stageMode === 'dark'}
-                  onClick={() => onStageModeChange('dark')}
-                  className={cx(
-                    'sq-badge cursor-pointer px-2.5 py-1 transition focus-visible:outline-glacier',
-                    stageMode === 'dark'
-                      ? 'bg-glacier font-semibold text-ink shadow-sm'
-                      : 'opacity-70 hover:opacity-100',
-                  )}
-                >
-                  {t('modeDark')}
-                </button>
-              </fieldset>
-            )}
+            {onStageModeChange && <StageModeSwitch value={stageMode} onChange={onStageModeChange} />}
 
             <button
               type="button"

@@ -191,6 +191,16 @@ describe('PlateStage', () => {
     expect(stage.className).toContain('stage-light');
   });
 
+  it('keeps the shared Light/Dark switch in the header, pressed to match the stage', async () => {
+    const { stage } = renderStage();
+    const user = userEvent.setup();
+
+    expect(within(stage).getByRole('button', { name: 'Light' }).getAttribute('aria-pressed')).toBe('true');
+    await user.click(within(stage).getByRole('button', { name: 'Dark' }));
+    expect(within(stage).getByRole('button', { name: 'Dark' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(stage).getByRole('button', { name: 'Light' }).getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('gives a two-part model two chips for PLA', () => {
     const { stage } = renderStage({ model: twoPart, slots: ['pla-hijau', 'pla-putih'] });
 

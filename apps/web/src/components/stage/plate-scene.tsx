@@ -16,6 +16,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { cx } from '@/lib/cx.ts';
 import type { DemoFilament } from '@/lib/demo-filaments.ts';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
 import { disposeModel } from '@/lib/dispose-model.ts';
@@ -50,7 +51,7 @@ const SAMPLE_NAME = 'stand-hp-meja.stl';
 /** Idle turntable: a slow sway either side of the composed view, not a spin, so labels stay readable. */
 const SWAY_RAD = 0.14;
 const SWAY_PERIOD_S = 16;
-/** Dragging turns the plate this much per pixel, up to ±60°; it settles back when let go. */
+/** Dragging turns the plate this much per pixel, up to ±60° by default; it settles back when let go. */
 const DRAG_RAD_PER_PX = 0.006;
 const DRAG_MAX_RAD = Math.PI / 3;
 /** Camera refits (a taller model, a resize) glide on the site's ease-out. */
@@ -349,6 +350,10 @@ export interface PlateSceneProps {
   stageMode?: StageMode;
   /** A colour list is open over the plate: keep the plate still under it. */
   holdSway?: boolean;
+  /** Whether the visitor can turn the plate (default). Off: no pointer handlers, no idle sway, the page owns every touch. */
+  interactive?: boolean;
+  /** Furthest the plate turns either way, in radians (default ±60°). Infinity turns freely all the way round. */
+  turnLimitRad?: number;
   /** Locale number format for the dimension labels (they render outside next-intl's tree). */
   formatMm: (mm: number) => string;
   /** The first framed frame with a model on the plate has been drawn. */
@@ -371,6 +376,8 @@ export function PlateScene({
   slotFilaments,
   stageMode = 'light',
   holdSway = false,
+  interactive = true,
+  turnLimitRad = DRAG_MAX_RAD,
   formatMm,
   onReady,
   onFail,
@@ -406,7 +413,7 @@ export function PlateScene({
     const t = turn.current;
     if (!t.dragging) return;
     const next = t.fromOffset + (event.clientX - t.fromX) * DRAG_RAD_PER_PX;
-    t.offset = Math.max(-DRAG_MAX_RAD, Math.min(DRAG_MAX_RAD, next));
+    t.offset = Math.max(-turnLimitRad, Math.min(turnLimitRad, next));
     invalidate.current?.();
   }
 
@@ -431,11 +438,18 @@ export function PlateScene({
   return (
     <div
       ref={host}
-      className="relative size-full cursor-grab touch-pan-y select-none active:cursor-grabbing"
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerEnd}
-      onPointerCancel={onPointerEnd}
+      className={cx(
+        'relative size-full select-none',
+        interactive ? 'cursor-grab touch-pan-y active:cursor-grabbing' : 'pointer-events-none',
+      )}
+      {...(interactive
+        ? {
+            onPointerDown,
+            onPointerMove,
+            onPointerUp: onPointerEnd,
+            onPointerCancel: onPointerEnd,
+          }
+        : {})}
     >
       <Canvas
         orthographic
@@ -463,7 +477,11 @@ export function PlateScene({
           interpolateFunc={easeOut}
         >
           <Framing frame={frame} onFramed={current ? handleFramed : undefined} />
-          <Turntable idleSway={idleSway && !holdSway} settleDrag={!reducedMotion} turn={turn}>
+          <Turntable
+            idleSway={idleSway && !holdSway && interactive}
+            settleDrag={!reducedMotion && Number.isFinite(turnLimitRad)}
+            turn={turn}
+          >
             <group rotation={SLICER_ROTATION} position={SLICER_POSITION}>
               <Lights palette={palette} stageMode={stageMode} />
               <Plate palette={palette} />
