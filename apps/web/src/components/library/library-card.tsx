@@ -4,6 +4,7 @@ import type { CatalogSearchDocument } from '@plastix/search';
 import { Box, Clock } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation.ts';
+import { isRenderKey } from '@/lib/gallery-slides.ts';
 import { catalogMediaUrl, formatIdr, splitDuration } from '@/lib/library-format.ts';
 
 export interface LibraryCardProps {
@@ -23,6 +24,7 @@ export function LibraryCard({
 }: LibraryCardProps) {
   const Heading = `h${headingLevel}` as const;
   const t = useTranslations('library');
+  const tGallery = useTranslations('library.gallery');
   const locale = useLocale();
   const title = locale === 'en' && item.titleEn ? item.titleEn : item.title;
   const { hours, minutes } = splitDuration(item.minPrintTimeSec);
@@ -75,12 +77,26 @@ export function LibraryCard({
           data-testid="card-badges"
           className="absolute top-2.5 right-2.5 left-2.5 flex flex-wrap items-start gap-1"
         >
-          <span className="sq-badge border border-line bg-raised/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-ink">
+          <span
+            data-squircle={8}
+            className="sq-badge border border-line bg-raised/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-ink"
+          >
             {item.sizeClass}
           </span>
           {provisional && (
-            <span className="sq-badge border border-line bg-raised/90 px-2 py-0.5 font-mono text-[11px] text-ink-soft">
+            <span
+              data-squircle={8}
+              className="sq-badge border border-line bg-raised/90 px-2 py-0.5 font-mono text-[11px] text-ink-soft"
+            >
               {t('provisionalBadge')}
+            </span>
+          )}
+          {item.thumbnailKey && isRenderKey(item.thumbnailKey) && (
+            <span
+              data-squircle={8}
+              className="sq-badge border border-line bg-raised/90 px-2 py-0.5 font-mono text-[11px] text-ink-soft"
+            >
+              {tGallery('renderBadge')}
             </span>
           )}
         </div>

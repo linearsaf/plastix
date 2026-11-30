@@ -179,18 +179,18 @@ describe.skipIf(!dockerAvailable)('admin catalog service', () => {
       title: 'Kotak Render Kosong',
     });
 
-    const first = await appendCatalogRender(dbCtx.db, storage, withPhoto.id, png, 'curator-1');
+    const first = await appendCatalogRender(dbCtx.db, storage, null, withPhoto.id, png, 'curator-1');
     expect(first.key).toBe(`catalog/renders/${withPhoto.id}/1.png`);
     expect(await storage.headObject(first.key)).toMatchObject({ exists: true });
-    const second = await appendCatalogRender(dbCtx.db, storage, withPhoto.id, png, 'curator-1');
+    const second = await appendCatalogRender(dbCtx.db, storage, null, withPhoto.id, png, 'curator-1');
     expect(second.key).toBe(`catalog/renders/${withPhoto.id}/2.png`);
     const [rowA] = await dbCtx.db.select().from(catalogItems).where(eq(catalogItems.id, withPhoto.id));
     expect(rowA?.photosJson).toHaveLength(3);
     expect(rowA?.photosJson.slice(1)).toEqual([first.key, second.key]);
     expect(rowA?.photosJson[0]).not.toContain('catalog/renders/');
 
-    const lone = await appendCatalogRender(dbCtx.db, storage, noPhoto.id, png, 'curator-1');
-    const lone2 = await appendCatalogRender(dbCtx.db, storage, noPhoto.id, png, 'curator-1');
+    const lone = await appendCatalogRender(dbCtx.db, storage, null, noPhoto.id, png, 'curator-1');
+    const lone2 = await appendCatalogRender(dbCtx.db, storage, null, noPhoto.id, png, 'curator-1');
     const [rowB] = await dbCtx.db.select().from(catalogItems).where(eq(catalogItems.id, noPhoto.id));
     expect(rowB?.photosJson).toEqual([lone2.key, lone.key]);
 
@@ -199,7 +199,38 @@ describe.skipIf(!dockerAvailable)('admin catalog service', () => {
     expect(revalidateCatalog).toHaveBeenCalledWith(withPhoto.slug);
 
     await expect(
-      appendCatalogRender(dbCtx.db, storage, '00000000-0000-7000-8000-000000000009', png, 'curator-1'),
+      appendCatalogRender(dbCtx.db, storage, null, '00000000-0000-7000-8000-000000000009', png, 'curator-1'),
     ).rejects.toThrow(AdminCatalogNotFoundError);
+  });
+
+  it('re-indexes a published item so its search card shows the new render', async () => {
+    // The item published in the first test; drop its photo so the render becomes the lead image.
+    const [item] = await dbCtx.db.select().from(catalogItems).where(eq(catalogItems.title, 'Stand Kurator'));
+    if (item?.status !== 'PUBLISHED') throw new Error('fixture incomplete');
+    await dbCtx.db.update(catalogItems).set({ photosJson: [] }).where(eq(catalogItems.id, item.id));
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 4, 5, 6]);
+
+    const { key } = await appendCatalogRender(dbCtx.db, storage, meili, item.id, png, 'curator-1');
+
+    const hits = await searchCatalog(meili, { q: 'Stand Kurator' });
+    expect(hits.hits.find((h) => h.id === item.id)?.thumbnailKey).toBe(key);
+  });
+
+  it('keeps the stored render when the search sync fails', async () => {
+    const [item] = await dbCtx.db.select().from(catalogItems).where(eq(catalogItems.title, 'Stand Kurator'));
+    if (!item) throw new Error('fixture incomplete');
+    const broken = createMeiliClient({
+      MEILISEARCH_URL: 'http://127.0.0.1:9',
+      MEILISEARCH_MASTER_KEY: 'test-meili-master-key-123',
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7]);
+
+    const { key } = await appendCatalogRender(dbCtx.db, storage, broken, item.id, png, 'curator-1');
+
+    const [row] = await dbCtx.db.select().from(catalogItems).where(eq(catalogItems.id, item.id));
+    expect(row?.photosJson).toContain(key);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

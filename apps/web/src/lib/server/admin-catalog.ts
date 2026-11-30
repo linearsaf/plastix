@@ -666,11 +666,14 @@ export async function triggerCatalogPreslice(
 
 /**
  * Stores a render the curator made in the browser as the item's next catalog photo. Real photos
- * keep the lead: the render goes behind them, or in front when the item has none yet.
+ * keep the lead: the render goes behind them, or in front when the item has none yet. The search
+ * document is re-synced after commit so library cards pick up a new lead image; a failed sync only
+ * warns, the render stays stored.
  */
 export async function appendCatalogRender(
   db: Database,
   storage: StorageDriver,
+  meili: MeiliClient | null,
   itemId: string,
   png: Uint8Array,
   actorId: string,
@@ -699,6 +702,13 @@ export async function appendCatalogRender(
     });
     return { key: renderKey, slug: item.slug };
   });
+  if (meili) {
+    try {
+      await syncCatalogItem(db, meili, itemId);
+    } catch (err) {
+      console.warn('[admin-catalog] meilisearch sync warning:', err instanceof Error ? err.message : err);
+    }
+  }
   revalidateCatalog(slug);
   return { key };
 }

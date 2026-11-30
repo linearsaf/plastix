@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const getSession = vi.fn();
 const appendCatalogRender = vi.fn();
 vi.mock('@/lib/auth/server.ts', () => ({ getSession, getDb: () => ({}) }));
+const MEILI = { meili: true };
 vi.mock('@/lib/server/storage.ts', () => ({ getStorage: () => ({ driver: {} }) }));
+vi.mock('@/lib/server/search.ts', () => ({ getMeiliClient: () => MEILI }));
 vi.mock('@/lib/server/admin-catalog.ts', () => ({
   AdminCatalogNotFoundError: class extends Error {},
   appendCatalogRender,
@@ -63,5 +65,7 @@ describe('catalog renders route', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ key: `catalog/renders/${ID}/1.png` });
     expect(appendCatalogRender).toHaveBeenCalledOnce();
+    // The search client goes along so library cards pick up the new lead image.
+    expect(appendCatalogRender.mock.calls[0]?.[2]).toBe(MEILI);
   });
 });

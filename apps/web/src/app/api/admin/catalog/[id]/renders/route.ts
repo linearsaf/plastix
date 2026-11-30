@@ -3,6 +3,7 @@ import { getDb } from '@/lib/auth/server.ts';
 import { requireStaffApi } from '@/lib/auth/staff-api.ts';
 import { isPngBytes, MAX_RENDER_BYTES } from '@/lib/catalog-render.ts';
 import { AdminCatalogNotFoundError, appendCatalogRender } from '@/lib/server/admin-catalog.ts';
+import { getMeiliClient } from '@/lib/server/search.ts';
 import { getStorage } from '@/lib/server/storage.ts';
 
 export const dynamic = 'force-dynamic';
@@ -29,7 +30,14 @@ export async function POST(request: Request, { params }: Params) {
   }
 
   try {
-    const result = await appendCatalogRender(getDb(), getStorage().driver, id, bytes, gate.session.user.id);
+    const result = await appendCatalogRender(
+      getDb(),
+      getStorage().driver,
+      getMeiliClient(),
+      id,
+      bytes,
+      gate.session.user.id,
+    );
     return Response.json(result);
   } catch (error) {
     if (error instanceof AdminCatalogNotFoundError)

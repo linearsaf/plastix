@@ -31,6 +31,27 @@ describe('LibraryCard', () => {
     expect(box.className).toContain('flex-wrap');
   });
 
+  it('marks a rendered lead image with a Render badge next to the size badge', () => {
+    const rendered = { ...ITEM, thumbnailKey: `catalog/renders/${ITEM.id}/1.png` };
+    const { unmount } = render(
+      <NextIntlClientProvider locale="id" messages={id}>
+        <LibraryCard item={rendered} />
+      </NextIntlClientProvider>,
+    );
+    const badge = screen.getByText(id.library.gallery.renderBadge);
+    expect(badge.closest('[data-testid="card-badges"]')).toBeTruthy();
+    expect(badge.getAttribute('data-squircle')).toBe('8');
+    expect(badge.className).toContain('sq-badge');
+    unmount();
+
+    render(
+      <NextIntlClientProvider locale="id" messages={id}>
+        <LibraryCard item={{ ...ITEM, thumbnailKey: 'catalog/photos/stand.png' }} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByText(id.library.gallery.renderBadge)).toBeNull();
+  });
+
   it('renders the title as h2 by default and h3 when asked', () => {
     const wrap = (level?: 2 | 3) => (
       <NextIntlClientProvider locale="id" messages={id}>
