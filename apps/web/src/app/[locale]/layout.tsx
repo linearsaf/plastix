@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -9,6 +9,7 @@ import { SquircleProvider } from '@/components/ui/squircle-provider.tsx';
 import { VisitBeacon } from '@/components/visit-beacon.tsx';
 import { routing } from '@/i18n/routing.ts';
 import { archivo, fragmentMono } from '@/lib/fonts.ts';
+import { THEME_COLOR } from '@/lib/theme-color.ts';
 import '@/styles/globals.css';
 
 export function generateStaticParams() {
@@ -16,6 +17,12 @@ export function generateStaticParams() {
 }
 
 const SITE_URL = 'https://plastix.id';
+
+/** `cover` lets the phone buy bar pad for the home indicator via `env(safe-area-inset-bottom)`. */
+export const viewport: Viewport = {
+  viewportFit: 'cover',
+  themeColor: THEME_COLOR,
+};
 
 export async function generateMetadata({
   params,

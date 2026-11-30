@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import id from '../../../messages/id.json';
 import type { CatalogProductDetail } from '../../lib/server/library.ts';
 import { ProductDetail } from './product-detail.tsx';
@@ -127,8 +127,37 @@ function renderDetail() {
   );
 }
 
+type Callback = (entries: Array<Partial<IntersectionObserverEntry>>) => void;
+const observers: { callback: Callback; targets: Element[] }[] = [];
+
+class FakeIntersectionObserver {
+  readonly entry: { callback: Callback; targets: Element[] };
+  constructor(callback: Callback) {
+    this.entry = { callback, targets: [] };
+    observers.push(this.entry);
+  }
+  observe(target: Element) {
+    this.entry.targets.push(target);
+  }
+  unobserve() {}
+  disconnect() {}
+}
+
+function reportCta(target: Element, isIntersecting: boolean) {
+  // The CTA's wrapper is what is observed: match any observed element that holds the button.
+  const observer = observers.find((o) => o.targets.some((t) => t.contains(target)));
+  if (!observer) throw new Error('the primary CTA is not observed');
+  act(() => observer.callback([{ target, isIntersecting }]));
+}
+
 describe('ProductDetail', () => {
+  beforeEach(() => {
+    observers.length = 0;
+    vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+    Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo;
+  });
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
     authMock.ensureAnonymousSession.mockClear();
   });
@@ -232,5 +261,55 @@ describe('ProductDetail', () => {
     );
     expect(screen.getByText(/Belum ada foto cetak nyata/)).toBeTruthy();
     expect(screen.queryByText(/worker/i)).toBeNull();
+  });
+
+  it('puts the category, H1 and description in the product header ahead of the configurator', () => {
+    renderDetail();
+    const header = document.querySelector('[data-slot="product-header"]');
+    const configurator = screen.getByRole('region', { name: 'Konfigurasi cetak' });
+    if (!header) throw new Error('no product header');
+    expect(header.querySelector('h1')?.textContent).toBe('Kotak Organizer Modular');
+    expect(header.textContent).toContain('Organizer & Penyimpanan');
+    expect(header.textContent).toContain('Kotak serbaguna untuk meja kerja.');
+    expect(header.compareDocumentPosition(configurator) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(header.parentElement).toBe(configurator.parentElement?.parentElement);
+  });
+
+  it('shows the sticky buy bar only while the primary CTA is out of view', () => {
+    renderDetail();
+    const bar = screen.getByTestId('sticky-buy-bar');
+    const cta = screen.getByRole('button', { name: 'Tambah ke keranjang' });
+    // Hidden at first: exactly one accessible add-to-cart button.
+    expect(bar.hasAttribute('inert')).toBe(true);
+
+    reportCta(cta, false);
+    expect(bar.hasAttribute('inert')).toBe(false);
+    expect(screen.getAllByRole('button', { name: 'Tambah ke keranjang' })).toHaveLength(2);
+
+    reportCta(cta, true);
+    expect(bar.hasAttribute('inert')).toBe(true);
+    expect(screen.getAllByRole('button', { name: 'Tambah ke keranjang' })).toHaveLength(1);
+  });
+
+  it('mirrors the configurator price in the bar and adds to cart through the same handler', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ items: [], itemCount: 1, subtotalIdr: 25_000, provisional: true }), {
+        status: 201,
+      }),
+    );
+    renderDetail();
+    const bar = screen.getByTestId('sticky-buy-bar');
+    reportCta(screen.getByRole('button', { name: 'Tambah ke keranjang' }), false);
+    expect(bar.textContent).toContain(screen.getByTestId('product-price').textContent ?? 'missing');
+
+    await user.click(screen.getByRole('radio', { name: /Detail/ }));
+    expect(bar.textContent).toContain(screen.getByTestId('product-price').textContent ?? 'missing');
+
+    const barButton = bar.querySelector('button');
+    if (!barButton) throw new Error('no bar button');
+    await user.click(barButton);
+    await waitFor(() => expect(screen.getByText('Ditambahkan ke keranjang.')).toBeTruthy());
+    expect(fetchMock).toHaveBeenCalledWith('/api/cart', expect.objectContaining({ method: 'POST' }));
   });
 });

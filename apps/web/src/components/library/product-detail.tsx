@@ -27,7 +27,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
   });
 
   return (
-    <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-8 sm:px-10">
+    <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 pt-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:px-10 lg:pb-8">
       <div>
         <Link
           href="/library"
@@ -38,20 +38,22 @@ export function ProductDetail({ product }: ProductDetailProps) {
         </Link>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(340px,0.85fr)]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <div className="flex flex-col gap-3">
-            <ProductGallery
-              title={title}
-              photos={product.photos}
-              previewUrl={previewUrl}
-              materialCode={selection.materialCode}
-              filaments={selection.filaments}
-              sizeMm={product.dimensionsMm}
-            />
-          </div>
+      {/* Phones: gallery, header, specs, configurator (via `order`). From lg the right column holds the
+          header above the configurator, so the title and price share the first screen with the gallery. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(340px,0.85fr)] lg:gap-x-8">
+        <div className="order-1 flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1">
+          <ProductGallery
+            title={title}
+            photos={product.photos}
+            previewUrl={previewUrl}
+            materialCode={selection.materialCode}
+            filaments={selection.filaments}
+            sizeMm={product.dimensionsMm}
+          />
+        </div>
 
-          <section className="flex flex-col gap-3">
+        <div className="contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:min-w-0 lg:flex-col lg:gap-6 lg:self-start lg:sticky lg:top-20">
+          <section data-slot="product-header" className="order-2 flex flex-col gap-3 lg:order-none">
             <div className="flex flex-wrap items-center gap-2">
               {product.categories.map((cat) => (
                 <Link
@@ -67,6 +69,12 @@ export function ProductDetail({ product }: ProductDetailProps) {
             <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink-soft">{description}</p>
           </section>
 
+          <div className="order-4 lg:order-none">
+            <ProductConfigurator product={product} onSelectionChange={setSelection} />
+          </div>
+        </div>
+
+        <div className="order-3 flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-2">
           <section
             data-squircle={20}
             className="sq-tile border border-line bg-raised p-5"
@@ -161,10 +169,6 @@ export function ProductDetail({ product }: ProductDetailProps) {
               </div>
             </section>
           )}
-        </div>
-
-        <div className="lg:sticky lg:top-20 lg:self-start">
-          <ProductConfigurator product={product} onSelectionChange={setSelection} />
         </div>
       </div>
     </div>
