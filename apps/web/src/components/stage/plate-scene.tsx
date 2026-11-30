@@ -388,7 +388,7 @@ export function PlateScene({
   const reducedMotion = useReducedMotion();
   const host = useRef<HTMLDivElement>(null);
   const onScreen = useOnScreen(host);
-  const { idleSway, frameloop } = sceneMotion({ reducedMotion, visible: onScreen });
+  const { idleSway, frameloop } = sceneMotion({ reducedMotion, visible: onScreen, interactive });
   const [framedOnce, setFramedOnce] = useState(false);
   const turn = useRef<TurnState>({ offset: 0, dragging: false, fromX: 0, fromOffset: 0 });
   const invalidate = useRef<(() => void) | undefined>(undefined);
@@ -478,7 +478,7 @@ export function PlateScene({
         >
           <Framing frame={frame} onFramed={current ? handleFramed : undefined} />
           <Turntable
-            idleSway={idleSway && !holdSway && interactive}
+            idleSway={idleSway && !holdSway}
             settleDrag={!reducedMotion && Number.isFinite(turnLimitRad)}
             turn={turn}
           >

@@ -88,10 +88,19 @@ export function momentAt(elapsedMs: number, reducedMotion: boolean): MomentFrame
  * The idle turntable runs only while the visitor allows motion and the stage is on screen; with it
  * off the canvas renders on demand (prop changes, a drag, a camera fit), never in a loop.
  */
-export function sceneMotion({ reducedMotion, visible }: { reducedMotion: boolean; visible: boolean }): {
+export function sceneMotion({
+  reducedMotion,
+  visible,
+  interactive = true,
+}: {
+  reducedMotion: boolean;
+  visible: boolean;
+  /** A passive scene (no visitor turning) never sways, so it never needs a loop. */
+  interactive?: boolean;
+}): {
   idleSway: boolean;
   frameloop: 'always' | 'demand';
 } {
-  const idleSway = !reducedMotion && visible;
+  const idleSway = !reducedMotion && visible && interactive;
   return { idleSway, frameloop: idleSway ? 'always' : 'demand' };
 }

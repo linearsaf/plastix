@@ -38,6 +38,15 @@ describe('stage motion', () => {
       idleSway: true,
       frameloop: 'always',
     });
+    // A passive scene never sways, so it renders on demand even on screen.
+    expect(sceneMotion({ reducedMotion: false, visible: true, interactive: false })).toEqual({
+      idleSway: false,
+      frameloop: 'demand',
+    });
+    expect(sceneMotion({ reducedMotion: false, visible: true, interactive: true })).toEqual({
+      idleSway: true,
+      frameloop: 'always',
+    });
     // Off screen nothing moves, so nothing renders until the stage is back.
     expect(sceneMotion({ reducedMotion: false, visible: false })).toEqual({
       idleSway: false,
