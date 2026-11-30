@@ -126,6 +126,11 @@
       "singleColorOnly": "{material} dicetak satu warna, jadi semua bagian memakai warna slot {slot}, slot dengan paling banyak detail. Multi-warna (AMS) hanya untuk PLA dan PETG.",
       "paintSimplified": "Warna painting model ini terlalu rinci untuk pratinjau, jadi disederhanakan: tiap segitiga asli memakai warna terbanyaknya."
     },
+    "featured": {
+      "title": "Model siap cetak",
+      "lede": "Harga dari slicing nyata, tinggal pilih warna.",
+      "seeAll": "Lihat semua"
+    },
     "doors": {
       "upload": "Punya file? Unggah",
       "library": "Belum punya? Buka library"
