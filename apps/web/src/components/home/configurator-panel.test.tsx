@@ -48,12 +48,12 @@ describe('ConfiguratorPanel', () => {
   it('shows the labelled sample quote for PLA Standar', () => {
     render(<Harness />);
 
-    expect(priceCell().textContent).toContain('Rp 38.500');
-    expect(screen.getByText('Berat').parentElement?.textContent).toContain('41');
-    expect(screen.getByText('Waktu mesin').parentElement?.textContent).toContain('2 j 18 m');
+    expect(priceCell().textContent).toContain('Rp 424.500');
+    expect(screen.getByText('Berat').parentElement?.textContent).toContain('633');
+    expect(screen.getByText('Waktu mesin').parentElement?.textContent).toContain('30 j 40 m');
     const panel = screen.getByRole('region', { name: 'Konfigurasi cetak' });
     expect(panel.textContent).toContain('Contoh');
-    expect(panel.textContent).toContain('slicing 34 dtk · 6/6 lolos');
+    expect(panel.textContent).toContain('slicing 2 mnt 29 dtk · 6/6 lolos');
   });
 
   it('reprices when the Kuat preset is chosen', async () => {
@@ -63,7 +63,7 @@ describe('ConfiguratorPanel', () => {
     await user.click(screen.getByRole('radio', { name: /^Kuat/ }));
 
     expect(priceCell().textContent).toContain(rupiah(demoQuote('pla', 'kuat').priceIdr));
-    expect(priceCell().textContent).not.toContain('Rp 38.500');
+    expect(priceCell().textContent).not.toContain('Rp 424.500');
   });
 
   it('announces the new quote in one polite status line when the preset changes', async () => {
@@ -73,7 +73,7 @@ describe('ConfiguratorPanel', () => {
 
     expect(status.getAttribute('aria-live')).toBe('polite');
     expect(status.textContent).toBe(
-      'Contoh: berat 41 gram, waktu mesin 2 jam 18 menit, harga Rp 38.500 per unit',
+      'Contoh: berat 633 gram, waktu mesin 30 jam 40 menit, harga Rp 424.500 per unit',
     );
 
     await user.click(screen.getByRole('radio', { name: /^Kuat/ }));
@@ -113,10 +113,10 @@ describe('ConfiguratorPanel', () => {
   it('formats Rupiah the Indonesian way in English too', () => {
     render(<Harness locale="en" />);
 
-    expect(screen.getByText('Price / unit').parentElement?.textContent).toContain('Rp 38.500');
-    expect(screen.getByText('Machine time').parentElement?.textContent).toContain('2h 18m');
+    expect(screen.getByText('Price / unit').parentElement?.textContent).toContain('Rp 424.500');
+    expect(screen.getByText('Machine time').parentElement?.textContent).toContain('30h 40m');
     expect(screen.getByRole('status').textContent).toBe(
-      'Sample: weight 41 grams, machine time 2 hours 18 minutes, price Rp 38.500 per unit',
+      'Sample: weight 633 grams, machine time 30 hours 40 minutes, price Rp 424.500 per unit',
     );
   });
 

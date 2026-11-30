@@ -7,6 +7,7 @@ import { Component, type DragEvent, type ReactNode, useEffect, useMemo, useRef, 
 import { cx } from '@/lib/cx.ts';
 import type { DemoFilament } from '@/lib/demo-filaments.ts';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
+import { HOME_SAMPLE } from '@/lib/home-sample.ts';
 import type { LoadedModel } from '@/lib/load-model.ts';
 import { dominantSlot, isMulticolor, slotColor } from '@/lib/model-colors.ts';
 import {
@@ -200,9 +201,9 @@ export function PlateStage({
   const dark = stageMode === 'dark';
 
   const code = material.toUpperCase();
-  const primary = useMemo(() => (model ? dominantSlot(model.parts) : 0), [model]);
+  const primary = useMemo(() => (model ? dominantSlot(model.parts) : HOME_SAMPLE.primarySlot), [model]);
   const notes = [
-    (model?.slotCount ?? 1) > 1 &&
+    (model?.slotCount ?? slots.length) > 1 &&
       !isMulticolor(material) &&
       t('singleColorOnly', { material: code, slot: primary + 1 }),
     model?.paintSimplified && t('paintSimplified'),
@@ -385,6 +386,7 @@ export function PlateStage({
             material={material}
             slots={slots}
             primary={primary}
+            slotFilaments={slotFilaments}
             stageMode={stageMode}
             onChange={onSlotChange}
             onOpenChange={setListOpen}

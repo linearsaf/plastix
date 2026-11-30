@@ -2,6 +2,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { cx } from '@/lib/cx.ts';
 import { DEMO_FILAMENTS, type DemoFilament } from '@/lib/demo-filaments.ts';
 import { edgeColorFor } from '@/lib/edge-color.ts';
+import { HOME_SAMPLE } from '@/lib/home-sample.ts';
 import { shade } from '@/lib/model-colors.ts';
 import { MM_FORMAT } from '@/lib/model-state.ts';
 import {
@@ -28,8 +29,8 @@ import type { StageMode } from './stage-frame.tsx';
 export const VIEW_W = 640;
 export const VIEW_H = 400;
 
-/** The sample's bounding size, measured from public/samples/stand-hp-meja.stl. */
-export const SAMPLE_SIZE_MM: Vec3 = [70, 80, 77.18];
+/** The sample's bounding size (see HOME_SAMPLE). */
+export const SAMPLE_SIZE_MM: Vec3 = HOME_SAMPLE.sizeMm;
 
 type Project = (p: Vec3) => [number, number];
 

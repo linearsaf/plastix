@@ -15,7 +15,7 @@ describe('proxy matcher', () => {
     '/api/health',
     '/api/auth/session',
     '/favicon.ico',
-    '/samples/stand-hp-meja.stl',
+    '/samples/armored-mewtwo.3mf',
   ])('skips %s', (path) => {
     expect(re.test(path)).toBe(false);
   });

@@ -1,7 +1,8 @@
 /**
  * Synthetic sample quote for the homepage demo. NOT the M2 pricing formula: the numbers are
- * scaled from one real slice of `stand-hp-meja.stl` (PLA, Standar: 41 g, 138 min) and are always
- * shown labelled "Contoh". Real prices come from slicing in M4/M6.
+ * scaled from one real slice of the homepage sample, `colored-mewtwo.3mf` as the designer shared
+ * it, in our slicer sandbox (PLA, Standar, four colours: 633 g, 110 383 s, sliced in 149 s, all
+ * six checks passed) and are always shown labelled "Contoh". Real prices come from slicing in M4/M6.
  */
 
 export const DEMO_MATERIALS = ['pla', 'petg', 'abs', 'asa', 'tpu'] as const;
@@ -16,8 +17,8 @@ export interface DemoQuote {
   priceIdr: number;
 }
 
-const BASE_WEIGHT_G = 41;
-const BASE_TIME_MIN = 138;
+const BASE_WEIGHT_G = 633;
+const BASE_TIME_MIN = 1840;
 
 /** g/cm³; the base slice is PLA, so weights scale by density relative to PLA. */
 const DENSITY: Record<DemoMaterial, number> = { pla: 1.24, petg: 1.27, abs: 1.04, asa: 1.07, tpu: 1.21 };

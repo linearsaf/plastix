@@ -11,6 +11,8 @@ const HAS_HEX = /#[0-9a-f]{3,8}\b/i;
 const FILAMENT_DATA = join(srcDir, 'lib', 'demo-filaments.ts');
 /** The browser theme colour: a meta tag cannot use CSS variables, so it mirrors --color-paper. */
 const THEME_COLOR_FILE = join(srcDir, 'lib', 'theme-color.ts');
+/** The homepage sample's own filament colours, copied from its 3MF (file data, like the stock). */
+const SAMPLE_FILE = join(srcDir, 'lib', 'home-sample.ts');
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -63,7 +65,7 @@ describe('design tokens', () => {
     );
     const filesWithHex = files.filter((f) => HAS_HEX.test(readFileSync(f, 'utf8')));
     // Filament colours are stock data (later Filament.colorHex from the database), not UI tokens.
-    expect(filesWithHex.sort()).toEqual([FILAMENT_DATA, THEME_COLOR_FILE].sort());
+    expect(filesWithHex.sort()).toEqual([FILAMENT_DATA, SAMPLE_FILE, THEME_COLOR_FILE].sort());
   });
 
   it('keeps the theme-color meta value equal to the paper token', () => {

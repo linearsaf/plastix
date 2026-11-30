@@ -4,7 +4,8 @@ import { type ChangeEvent, type ReactNode, useRef, useState } from 'react';
 import { PlateStage } from '@/components/stage/plate-stage.tsx';
 import { useRouter } from '@/i18n/navigation.ts';
 import type { DemoMaterial, DemoPreset } from '@/lib/demo-quote.ts';
-import { createSlotChoices, pickColor, slotsFor, switchMaterial } from '@/lib/model-colors.ts';
+import { HOME_SAMPLE } from '@/lib/home-sample.ts';
+import { createSlotChoices, pickColor, slotColor, slotsFor, switchMaterial } from '@/lib/model-colors.ts';
 import { handOffFiles } from '@/lib/workspace/file-store.ts';
 import { ConfiguratorPanel } from './configurator-panel.tsx';
 
@@ -27,9 +28,22 @@ export interface HomeWorkbenchProps {
 export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
   const [material, setMaterial] = useState<DemoMaterial>('pla');
   const [preset, setPreset] = useState<DemoPreset>('standar');
-  // The sample stand prints in one slot.
-  const [choices, setChoices] = useState(() => createSlotChoices(1));
+  // The sample starts in the four filaments it was painted with, one per AMS slot.
+  const [choices, setChoices] = useState(() =>
+    createSlotChoices(
+      HOME_SAMPLE.filaments.length,
+      HOME_SAMPLE.filaments.map((filament) => filament.hex),
+    ),
+  );
   const slots = slotsFor(choices, material);
+  // Which slots still show the file's own filament: a stock pick replaces it. The file is PLA.
+  const [fileSlots, setFileSlots] = useState(() => HOME_SAMPLE.filaments.map(() => true));
+  const slotFilaments =
+    material === 'pla'
+      ? HOME_SAMPLE.filaments.map((filament, slot) =>
+          fileSlots[slot] ? filament : slotColor(material, slots, slot),
+        )
+      : undefined;
   const fileInput = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
@@ -63,7 +77,11 @@ export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
       <PlateStage
         material={material}
         slots={slots}
-        onSlotChange={(slot, colorId) => setChoices((current) => pickColor(current, material, slot, colorId))}
+        slotFilaments={slotFilaments}
+        onSlotChange={(slot, colorId) => {
+          setFileSlots((current) => current.map((file, index) => file && index !== slot));
+          setChoices((current) => pickColor(current, material, slot, colorId));
+        }}
         onFile={(file) => upload([file])}
         className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:min-h-[clamp(600px,calc(100svh-200px),730px)]"
       />

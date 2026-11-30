@@ -20,6 +20,7 @@ import { cx } from '@/lib/cx.ts';
 import type { DemoFilament } from '@/lib/demo-filaments.ts';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
 import { disposeModel } from '@/lib/dispose-model.ts';
+import { HOME_SAMPLE } from '@/lib/home-sample.ts';
 import { type LoadedModel, loadModel } from '@/lib/load-model.ts';
 import { slotColor } from '@/lib/model-colors.ts';
 import {
@@ -44,9 +45,6 @@ import { DimensionLabels, DimensionOverlay, type LabelSlot } from './dimension-o
 import { ModelMesh } from './model-mesh.tsx';
 import { filamentLook, readPalette, type ScenePalette } from './scene-palette.ts';
 import type { StageMode } from './stage-frame.tsx';
-
-const SAMPLE_URL = '/samples/stand-hp-meja.stl';
-const SAMPLE_NAME = 'stand-hp-meja.stl';
 
 /** Idle turntable: a slow sway either side of the composed view, not a spin, so labels stay readable. */
 const SWAY_RAD = 0.14;
@@ -296,15 +294,15 @@ function Turntable({
   return <group ref={group}>{children}</group>;
 }
 
-/** The sample stand, read from public/ with the same loader a visitor's file goes through. */
+/** The homepage sample, read from public/ with the same loader a visitor's file goes through. */
 function useSample(): LoadedModel | undefined {
   const [sample, setSample] = useState<LoadedModel>();
   useEffect(() => {
     let alive = true;
     let loaded: LoadedModel | undefined;
-    fetch(SAMPLE_URL)
+    fetch(HOME_SAMPLE.url)
       .then((response) => response.arrayBuffer())
-      .then((bytes) => loadModel(new File([bytes], SAMPLE_NAME)))
+      .then((bytes) => loadModel(new File([bytes], HOME_SAMPLE.name)))
       .then((model) => {
         if (alive) {
           loaded = model;

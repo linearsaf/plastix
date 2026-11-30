@@ -128,4 +128,19 @@ describe('HomeWorkbench', () => {
     expect(screen.queryByRole('button', { name: 'Coba file contoh multi-warna' })).toBeNull();
     expect(screen.queryByText(/^Warna Â· /)).toBeNull();
   });
+
+  it('shows the sample in the filaments its file was painted with, until a slot gets a stock colour', async () => {
+    const user = userEvent.setup();
+    renderWorkbench();
+    const stage = screen.getByRole('region', { name: 'Pelat cetak' });
+
+    expect(within(stage).getByRole('button', { name: /Slot 1.*Biru Es Silk/ })).toBeTruthy();
+    expect(within(stage).getByRole('button', { name: /Slot 3.*Merah Silk/ })).toBeTruthy();
+
+    await user.click(within(stage).getByRole('button', { name: /Slot 1/ }));
+    await user.click(screen.getByRole('radio', { name: /Hijau/ }));
+
+    expect(within(stage).getByRole('button', { name: /Slot 1.*Hijau/ })).toBeTruthy();
+    expect(within(stage).getByRole('button', { name: /Slot 3.*Merah Silk/ })).toBeTruthy();
+  });
 });

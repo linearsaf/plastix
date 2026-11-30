@@ -15,7 +15,7 @@ export interface StageFrameProps extends Omit<HTMLAttributes<HTMLElement>, 'chil
   children: ReactNode;
   /** Opens a file picker from a dashed button in the HUD; without it the HUD only hints at dropping. */
   onChooseFile?: (() => void) | undefined;
-  /** Second label line: what sits on the plate ("Contoh · stand-hp-meja.stl"). */
+  /** Second label line: what sits on the plate ("Contoh · armored-mewtwo.3mf"). */
   fileLabel: string;
   checks: Record<Check, CheckState>;
   /** Light Studio (default) or Cool Dark stage surface. */
