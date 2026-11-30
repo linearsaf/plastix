@@ -63,15 +63,19 @@ export function LibraryCard({ item, provisional = false, priority = false }: Lib
           </div>
         )}
 
-        <span className="sq-badge absolute top-2.5 left-2.5 border border-line bg-raised/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-ink">
-          {item.sizeClass}
-        </span>
-
-        {provisional && (
-          <span className="sq-badge absolute top-2.5 right-2.5 border border-line bg-raised/90 px-2 py-0.5 font-mono text-[11px] text-ink-soft">
-            {t('provisionalBadge')}
+        <div
+          data-testid="card-badges"
+          className="absolute top-2.5 right-2.5 left-2.5 flex flex-wrap items-start gap-1"
+        >
+          <span className="sq-badge border border-line bg-raised/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-ink">
+            {item.sizeClass}
           </span>
-        )}
+          {provisional && (
+            <span className="sq-badge border border-line bg-raised/90 px-2 py-0.5 font-mono text-[11px] text-ink-soft">
+              {t('provisionalBadge')}
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-3 sm:gap-3 sm:p-4">

@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useEffect, useRef } from 'react';
 import { cx } from '@/lib/cx.ts';
 import type { CategoryNode } from '@/lib/server/library.ts';
 
@@ -23,13 +24,31 @@ function tone(pressed: boolean): string {
 export function CategoryRail({ categories, value, onChange }: CategoryRailProps) {
   const t = useTranslations('library');
   const locale = useLocale();
+  const railRef = useRef<HTMLUListElement>(null);
+
+  // Keep the pressed chip in view by scrolling the rail only (scrollIntoView could move the page).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-run when the selection changes
+  useEffect(() => {
+    const rail = railRef.current;
+    const chip = rail?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!rail || !chip) return;
+    const left = Math.max(0, chip.offsetLeft - (rail.clientWidth - chip.offsetWidth) / 2);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (typeof rail.scrollTo === 'function') {
+      rail.scrollTo({ left, behavior: reduced ? 'auto' : 'smooth' });
+    } else {
+      rail.scrollLeft = left;
+    }
+  }, [value]);
+
   const label = (node: CategoryNode) => (locale === 'en' && node.nameEn ? node.nameEn : node.name);
 
   return (
     <ul
+      ref={railRef}
       data-testid="category-rail"
       aria-label={t('categoryRail')}
-      className="flex min-w-0 gap-2 max-sm:-mx-4 max-sm:snap-x max-sm:snap-proximity max-sm:scroll-px-4 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:px-4 max-sm:pb-2 max-sm:[scrollbar-width:thin] sm:flex-wrap"
+      className="relative flex min-w-0 gap-2 lg:hidden max-sm:-mx-4 max-sm:snap-x max-sm:snap-proximity max-sm:scroll-px-4 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:px-4 max-sm:pb-2 max-sm:[scrollbar-width:thin] sm:flex-wrap"
     >
       <li className="shrink-0 max-sm:snap-start">
         <button

@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+﻿import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import id from '../../../messages/id.json';
 import type { CategoryNode } from '../../lib/server/library.ts';
 import { CategoryRail } from './category-rail.tsx';
@@ -25,6 +25,22 @@ function renderRail(value: string | undefined, onChange = vi.fn()) {
 }
 
 describe('CategoryRail', () => {
+  afterEach(() => {
+    delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo;
+  });
+
+  it('is hidden from lg, where the sidebar already lists categories', () => {
+    renderRail(undefined);
+    expect(screen.getByTestId('category-rail').className).toContain('lg:hidden');
+  });
+
+  it('scrolls the rail horizontally to a deep selection', () => {
+    const scrollTo = vi.fn();
+    HTMLElement.prototype.scrollTo = scrollTo as unknown as HTMLElement['scrollTo'];
+    renderRail('kat-9');
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ left: expect.any(Number) }));
+  });
+
   it('renders "Semua" plus every top-level category', () => {
     renderRail(undefined);
     expect(screen.getAllByRole('button')).toHaveLength(13);
