@@ -759,7 +759,12 @@
       "preslice": "Re-slice",
       "publish": "Publish",
       "archive": "Archive",
-      "viewPublic": "Open"
+      "viewPublic": "Open",
+      "render": "Create render",
+      "rendering": "Rendering…",
+      "renderNoFilament": "No filament colour is in stock for this model.",
+      "renderDone": "Render saved as a catalog photo.",
+      "renderFailed": "Could not create the render. Try again."
     },
     "gates": {
       "ipCleared": "IP / trademark cleared",

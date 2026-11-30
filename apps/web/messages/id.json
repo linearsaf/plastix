@@ -759,7 +759,12 @@
       "preslice": "Pre-slice ulang",
       "publish": "Terbitkan",
       "archive": "Arsipkan",
-      "viewPublic": "Buka"
+      "viewPublic": "Buka",
+      "render": "Buat render",
+      "rendering": "Membuat render…",
+      "renderNoFilament": "Belum ada warna filamen yang tersedia untuk model ini.",
+      "renderDone": "Render tersimpan sebagai foto katalog.",
+      "renderFailed": "Gagal membuat render. Coba lagi."
     },
     "gates": {
       "ipCleared": "Bebas pelanggaran merek/IP",

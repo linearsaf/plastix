@@ -1,11 +1,12 @@
 'use client';
 
-import { ArrowLeft, CheckCircle2, ExternalLink, RefreshCw, UploadCloud } from 'lucide-react';
+import { ArrowLeft, Camera, CheckCircle2, ExternalLink, RefreshCw, UploadCloud } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
 import { Link } from '@/i18n/navigation.ts';
 import { cx } from '@/lib/cx.ts';
+import { catalogMediaUrl } from '@/lib/library-format.ts';
 import type { AdminCatalogItemSummary } from '@/lib/server/admin-catalog.ts';
 import type { CategoryNode } from '@/lib/server/library.ts';
 
@@ -39,6 +40,7 @@ export function CatalogAdmin({ initialItems, categories, initialMisses }: Catalo
   const [misses] = useState(initialMisses);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [renderingId, setRenderingId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const flatCategories = categories.flatMap((root) => [
@@ -91,6 +93,43 @@ export function CatalogAdmin({ initialItems, categories, initialMisses }: Catalo
       }
     } finally {
       setBusyId(null);
+    }
+  }
+
+  /** Draws the preview mesh in the item's first filament colour, in this browser, and uploads the PNG. */
+  async function createRender(item: AdminCatalogItemSummary) {
+    if (!item.previewStorageKey || !item.renderFilament) return;
+    setRenderingId(item.id);
+    setFeedback(null);
+    try {
+      const [{ loadCatalogPreview }, { renderCatalogSnapshot }, { toDemoFilament }, { disposeModel }] =
+        await Promise.all([
+          import('@/lib/load-catalog-preview.ts'),
+          import('@/lib/render-catalog-snapshot.ts'),
+          import('@/lib/catalog-filament.ts'),
+          import('@/lib/dispose-model.ts'),
+        ]);
+      const model = await loadCatalogPreview(catalogMediaUrl(item.previewStorageKey));
+      try {
+        const png = await renderCatalogSnapshot(model, toDemoFilament(item.renderFilament), {
+          width: 1600,
+          height: 1200,
+        });
+        const res = await fetch(`/api/admin/catalog/${item.id}/renders`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'image/png' },
+          body: png,
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      } finally {
+        disposeModel(model);
+      }
+      await refreshItems();
+      setFeedback({ kind: 'ok', text: t('actions.renderDone') });
+    } catch {
+      setFeedback({ kind: 'err', text: t('actions.renderFailed') });
+    } finally {
+      setRenderingId(null);
     }
   }
 
@@ -272,6 +311,20 @@ export function CatalogAdmin({ initialItems, categories, initialMisses }: Catalo
                         <RefreshCw className="size-3.5" aria-hidden="true" />
                         {t('actions.preslice')}
                       </Button>
+                      {item.previewStorageKey && (
+                        <Button
+                          size="md"
+                          variant="secondary"
+                          tone="paper"
+                          className="h-11 min-w-11 px-3 text-[12.5px]"
+                          disabled={renderingId !== null || !item.renderFilament}
+                          title={item.renderFilament ? undefined : t('actions.renderNoFilament')}
+                          onClick={() => void createRender(item)}
+                        >
+                          <Camera className="size-3.5" aria-hidden="true" />
+                          {renderingId === item.id ? t('actions.rendering') : t('actions.render')}
+                        </Button>
+                      )}
                       {item.status !== 'PUBLISHED' && (
                         <Button
                           size="md"

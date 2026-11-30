@@ -19,14 +19,22 @@ import { FsStorageDriver } from '@plastix/storage';
 import { eq } from 'drizzle-orm';
 import { GenericContainer, type StartedTestContainer, Wait } from 'testcontainers';
 import { zipSync } from 'three/addons/libs/fflate.module.js';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
+  AdminCatalogNotFoundError,
+  appendCatalogRender,
   bulkImportCatalogZip,
   CatalogPublishError,
   createCatalogItem,
   listAdminCatalog,
   updateCatalogItem,
 } from './admin-catalog.ts';
+import { revalidateCatalog } from './library.ts';
+
+vi.mock('./library.ts', async (importOriginal) => ({
+  ...(await importOriginal()),
+  revalidateCatalog: vi.fn(),
+}));
 
 describe.skipIf(!dockerAvailable)('admin catalog service', () => {
   let dbCtx: Awaited<ReturnType<typeof startMigratedDb>>;
@@ -147,5 +155,51 @@ describe.skipIf(!dockerAvailable)('admin catalog service', () => {
     expect(audits.map((a) => a.action)).toEqual(
       expect.arrayContaining(['catalog.create', 'catalog.publish']),
     );
+  });
+
+  it('appends a catalog render after real photos, or ahead of them when there are none', async () => {
+    const [existing] = await dbCtx.db.select().from(catalogItems).limit(1);
+    if (!existing) throw new Error('fixture incomplete');
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+    const base = {
+      description: 'Kotak dengan tutup.',
+      primaryCategoryId: existing.primaryCategoryId,
+      allowedMaterialCodes: ['PLA' as const],
+      designSource: 'SAF_OWNED' as const,
+      license: { type: 'SAF_OWNED' as const },
+      modelFile: { name: 'kotak.stl', bytes: new TextEncoder().encode('solid') },
+    };
+    const withPhoto = await createCatalogItem(dbCtx.db, storage, null, 'curator-1', {
+      ...base,
+      title: 'Kotak Render Foto',
+      photos: [{ name: 'a.png', bytes: png }],
+    });
+    const noPhoto = await createCatalogItem(dbCtx.db, storage, null, 'curator-1', {
+      ...base,
+      title: 'Kotak Render Kosong',
+    });
+
+    const first = await appendCatalogRender(dbCtx.db, storage, withPhoto.id, png, 'curator-1');
+    expect(first.key).toBe(`catalog/renders/${withPhoto.id}/1.png`);
+    expect(await storage.headObject(first.key)).toMatchObject({ exists: true });
+    const second = await appendCatalogRender(dbCtx.db, storage, withPhoto.id, png, 'curator-1');
+    expect(second.key).toBe(`catalog/renders/${withPhoto.id}/2.png`);
+    const [rowA] = await dbCtx.db.select().from(catalogItems).where(eq(catalogItems.id, withPhoto.id));
+    expect(rowA?.photosJson).toHaveLength(3);
+    expect(rowA?.photosJson.slice(1)).toEqual([first.key, second.key]);
+    expect(rowA?.photosJson[0]).not.toContain('catalog/renders/');
+
+    const lone = await appendCatalogRender(dbCtx.db, storage, noPhoto.id, png, 'curator-1');
+    const lone2 = await appendCatalogRender(dbCtx.db, storage, noPhoto.id, png, 'curator-1');
+    const [rowB] = await dbCtx.db.select().from(catalogItems).where(eq(catalogItems.id, noPhoto.id));
+    expect(rowB?.photosJson).toEqual([lone2.key, lone.key]);
+
+    const audits = await dbCtx.db.select().from(auditLogs).where(eq(auditLogs.entityId, withPhoto.id));
+    expect(audits.filter((a) => a.action === 'catalog.render_added')).toHaveLength(2);
+    expect(revalidateCatalog).toHaveBeenCalledWith(withPhoto.slug);
+
+    await expect(
+      appendCatalogRender(dbCtx.db, storage, '00000000-0000-7000-8000-000000000009', png, 'curator-1'),
+    ).rejects.toThrow(AdminCatalogNotFoundError);
   });
 });
