@@ -9,12 +9,19 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MAX_SLOTS } from './demo-filaments.ts';
-import { type LoadedModel, type LoadedPart, ModelLoadError } from './load-model.ts';
+import {
+  enclosedVolume,
+  type LoadedModel,
+  type LoadedPart,
+  ModelLoadError,
+  plateOffset,
+  round,
+} from './load-model.ts';
 
 /*
  * Reads a catalog preview mesh (the GLB the slicer sandbox writes next to a sliced file) into the
  * same LoadedModel the plate scene draws for a dropped file: millimetres, Z up, centred on X/Y and
- * resting on Z = 0. glTF is Y up, so the mesh is turned onto the slicer's Z-up axes first. One part
+ * resting on Z = 0. The sandbox exports the preview already in slicer space (mm, Z up), so axes are kept as is. One part
  * per material, in the order the materials first appear; materials past MAX_SLOTS share the last slot.
  */
 
@@ -23,8 +30,6 @@ export interface LoadCatalogPreviewOptions {
   onProgress?: (fraction: number) => void;
   signal?: AbortSignal;
 }
-
-const round = (n: number) => Math.round(n * 1000) / 1000;
 
 export async function loadCatalogPreview(
   url: string,
@@ -84,7 +89,7 @@ export async function parseCatalogPreview(buffer: ArrayBuffer, name: string): Pr
   }
   scene.updateMatrixWorld(true);
 
-  // Geometry per material (first-seen order), baked into world space and turned Y up -> Z up.
+  // Geometry per material (first-seen order), baked into world space; no axis change.
   const groups = new Map<Material, BufferGeometry[]>();
   scene.traverse((object) => {
     const mesh = object as Mesh;
@@ -105,8 +110,7 @@ export async function parseCatalogPreview(buffer: ArrayBuffer, name: string): Pr
       for (let i = 0; i < range.count; i++) {
         v.fromBufferAttribute(position, index ? index.getX(range.start + i) : range.start + i);
         v.applyMatrix4(mesh.matrixWorld);
-        // glTF (x, y, z) Y up -> slicer (x, -z, y) Z up.
-        soup.set([v.x, -v.z, v.y], i * 3);
+        soup.set([v.x, v.y, v.z], i * 3);
       }
       const geometry = new BufferGeometry();
       geometry.setAttribute('position', new Float32BufferAttribute(soup, 3));
@@ -146,8 +150,7 @@ export async function parseCatalogPreview(buffer: ArrayBuffer, name: string): Pr
     throw new ModelLoadError('empty-geometry');
   }
 
-  const center = box.getCenter(new Vector3());
-  const [dx, dy, dz] = [-center.x, -center.y, -box.min.z];
+  const [dx, dy, dz] = plateOffset(box);
   const parts: LoadedPart[] = merged.map((geometry, slot) => ({
     geometry: geometry.translate(dx, dy, dz),
     slot,
@@ -177,23 +180,4 @@ export async function parseCatalogPreview(buffer: ArrayBuffer, name: string): Pr
 function colorOf(material: Material): string | undefined {
   const color = (material as { color?: { getHexString(): string } }).color;
   return color ? `#${color.getHexString()}` : undefined;
-}
-
-/** Divergence theorem over the triangles: exact for a closed mesh, an estimate for an open one. */
-function enclosedVolume(geometry: BufferGeometry): number {
-  const p = geometry.getAttribute('position').array;
-  let six = 0;
-  for (let i = 0; i + 8 < p.length; i += 9) {
-    const ax = p[i] as number;
-    const ay = p[i + 1] as number;
-    const az = p[i + 2] as number;
-    const bx = p[i + 3] as number;
-    const by = p[i + 4] as number;
-    const bz = p[i + 5] as number;
-    const cx = p[i + 6] as number;
-    const cy = p[i + 7] as number;
-    const cz = p[i + 8] as number;
-    six += ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx);
-  }
-  return Math.abs(six) / 6;
 }

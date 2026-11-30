@@ -1,17 +1,19 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { BoxGeometry, Mesh, MeshStandardMaterial, Scene } from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { describe, expect, it } from 'vitest';
 import { MAX_SLOTS } from './demo-filaments.ts';
 import { loadCatalogPreview, parseCatalogPreview } from './load-catalog-preview.ts';
 
-/** A glTF scene (Y up) of boxes, one material each; box i sits to the right of the previous one. */
+/** A scene of boxes in slicer space (Z up, as the sandbox writes them), one material each; box i sits to the right of the previous one. */
 async function glb(boxes: [number, number, number][]): Promise<ArrayBuffer> {
   const scene = new Scene();
   let x = 0;
   boxes.forEach(([w, h, d], i) => {
     const material = new MeshStandardMaterial({ color: i % 2 === 0 ? 0xff0000 : 0x00ff00 });
     const mesh = new Mesh(new BoxGeometry(w, h, d), material);
-    mesh.position.set(x + w / 2, 7 + h / 2, 3);
+    mesh.position.set(x + w / 2, 7 + h / 2, 3 + d / 2);
     x += w + 5;
     scene.add(mesh);
   });
@@ -27,10 +29,10 @@ describe('parseCatalogPreview', () => {
       ]),
       'x',
     );
-    // X: 40 + 5 gap + 10 = 55; slicer Y = glTF depth 10; slicer Z = glTF height 20.
+    // X: 40 + 5 gap + 10 = 55; Y and Z keep the boxes' own 20 and 10.
     expect(model.sizeMm[0]).toBeCloseTo(55, 2);
-    expect(model.sizeMm[1]).toBeCloseTo(10, 2);
-    expect(model.sizeMm[2]).toBeCloseTo(20, 2);
+    expect(model.sizeMm[1]).toBeCloseTo(20, 2);
+    expect(model.sizeMm[2]).toBeCloseTo(10, 2);
     expect(model.name).toBe('x');
   });
 
@@ -71,6 +73,18 @@ describe('parseCatalogPreview', () => {
     expect(model.parts.map((p) => p.slot)).toEqual(Array.from({ length: MAX_SLOTS }, (_, i) => i));
     expect(model.slotColors).toHaveLength(MAX_SLOTS);
     expect(model.volumeMm3).toBeCloseTo((MAX_SLOTS + 2) * 1000, 0);
+  });
+});
+
+describe('parseCatalogPreview with a real sandbox preview', () => {
+  it('keeps the slicer orientation of the 140 x 50 x 30 mm seed box', async () => {
+    const bytes = readFileSync(join(process.cwd(), 'src/lib/__fixtures__/catalog-preview-kotak.glb'));
+    // A Node Buffer's ArrayBuffer belongs to another realm in jsdom; GLTFLoader would read it as JSON.
+    const model = await parseCatalogPreview(new Uint8Array(bytes).buffer, 'kotak');
+    expect(model.sizeMm[0]).toBeCloseTo(140, 0);
+    expect(model.sizeMm[1]).toBeCloseTo(50, 0);
+    expect(model.sizeMm[2]).toBeCloseTo(30, 0);
+    expect(model.geometry.boundingBox?.min.z).toBeCloseTo(0, 6);
   });
 });
 
