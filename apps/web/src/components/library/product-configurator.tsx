@@ -243,7 +243,7 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
     <>
       <section
         aria-label={t('configure')}
-        data-squircle={24}
+        data-squircle={14}
         className="sq-tile flex flex-col gap-5 border border-line bg-raised p-5 sm:p-6 lg:gap-4 xl:grid xl:grid-cols-[auto_minmax(0,1fr)]"
       >
         <div className="lg:order-0 xl:col-span-2">

@@ -180,7 +180,7 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
       <div className="grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside
           aria-label={t('filters')}
-          data-squircle={20}
+          data-squircle={14}
           className="sq-tile hidden h-fit max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain border border-line bg-raised p-4 lg:sticky lg:top-20 lg:block"
         >
           <LibraryFilters
@@ -249,7 +249,7 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
                     // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders
                     key={i}
                     data-testid="library-skeleton"
-                    data-squircle={20}
+                    data-squircle={14}
                     className="sq-tile animate-pulse border border-line bg-raised motion-reduce:animate-none"
                   >
                     <div className="aspect-[4/3] bg-ink/[0.06]" />
@@ -263,7 +263,7 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
             </div>
           ) : items.length === 0 && !failed ? (
             <div
-              data-squircle={20}
+              data-squircle={14}
               className="sq-tile flex flex-col items-center justify-center gap-3 border border-line bg-raised px-6 py-16 text-center"
             >
               <h2 className="display text-[22px] text-ink">{t('emptyTitle')}</h2>

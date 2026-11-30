@@ -43,9 +43,10 @@ export function FeaturedLibrary({ items, provisional = false }: FeaturedLibraryP
           </Link>
         </div>
         <ul className="-mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:mx-0 sm:mt-6 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 xl:grid-cols-4">
-          {items.map((item, index) => (
+          {items.map((item) => (
             <li key={item.id} className="flex w-[72%] shrink-0 snap-start sm:w-auto [&>a]:w-full">
-              <LibraryCard item={item} provisional={provisional} priority={index < 2} headingLevel={3} />
+              {/* Below the fold on the home page: every card image loads lazily. */}
+              <LibraryCard item={item} provisional={provisional} priority={false} headingLevel={3} />
             </li>
           ))}
         </ul>

@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import id from '../../../messages/id.json';
 import type { CatalogProductDetail } from '../../lib/server/library.ts';
+import { ProductConfigurator, type ProductSelection } from './product-configurator.tsx';
 import { ProductDetail } from './product-detail.tsx';
 
 const authMock = vi.hoisted(() => ({ ensureAnonymousSession: vi.fn(async () => undefined) }));
@@ -381,6 +382,36 @@ describe('ProductDetail', () => {
     expect(price.closest('[data-slot="price-block"]')?.className).toContain('lg:order-1');
     expect(document.querySelectorAll('[data-testid="product-price"]')).toHaveLength(1);
     expect(document.querySelector('[data-slot="product-header"] p')?.className).toContain('lg:line-clamp-2');
+  });
+
+  it('gives a multi-slot (AMS) product one colour group per slot and prices each slot', async () => {
+    const user = userEvent.setup();
+    const [, standar] = PRODUCT.combinations;
+    if (!standar) throw new Error('fixture incomplete');
+    const ams: CatalogProductDetail = {
+      ...PRODUCT,
+      combinations: [{ ...standar, slotCount: 2, weightG: 32, slotWeightsG: [20, 12] }],
+    };
+    const onSelectionChange = vi.fn();
+    render(
+      <NextIntlClientProvider locale="id" messages={id}>
+        <ProductConfigurator product={ams} onSelectionChange={onSelectionChange} />
+      </NextIntlClientProvider>,
+    );
+
+    const slot1 = screen.getByRole('radiogroup', { name: 'Warna slot 1 · Hijau (20 g)' });
+    const slot2 = screen.getByRole('radiogroup', { name: 'Warna slot 2 · Hijau (12 g)' });
+    expect(screen.getAllByRole('radiogroup', { name: /^Warna slot/ })).toHaveLength(2);
+    const before = screen.getByTestId('product-price').textContent;
+
+    await user.click(within(slot2).getByRole('radio', { name: 'Merah Silk' }));
+
+    expect(screen.getByRole('radiogroup', { name: 'Warna slot 2 · Merah Silk (12 g)' })).toBe(slot2);
+    expect(within(slot1).getByRole('radio', { name: 'Hijau' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByTestId('product-price').textContent).not.toBe(before);
+    const last = onSelectionChange.mock.lastCall?.[0] as ProductSelection;
+    expect(last.materialCode).toBe('PLA');
+    expect(last.filaments.map((f) => f.colorName)).toEqual(['Hijau', 'Merah Silk']);
   });
 
   it('mirrors the configurator price in the bar and adds to cart through the same handler', async () => {

@@ -21,7 +21,7 @@ async function glb(boxes: [number, number, number][]): Promise<ArrayBuffer> {
 }
 
 describe('parseCatalogPreview', () => {
-  it('measures the model in the slicer convention (glTF Y becomes Z)', async () => {
+  it('measures the model as exported, in slicer space without rotating its axes', async () => {
     const model = await parseCatalogPreview(
       await glb([
         [40, 20, 10],

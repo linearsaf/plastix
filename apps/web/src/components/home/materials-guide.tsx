@@ -39,7 +39,7 @@ export function MaterialsGuide({ materials, presets }: MaterialsGuideProps) {
         {materials.length > 0 ? (
           <div
             data-squircle={14}
-            className="sq-panel mt-4 overflow-x-auto overscroll-x-contain border border-line bg-raised"
+            className="sq-tile mt-4 overflow-x-auto overscroll-x-contain border border-line bg-raised"
           >
             <table className="w-full min-w-[20rem] border-collapse text-left text-[14.5px]">
               <caption className="sr-only">{t('tableCaption')}</caption>
@@ -76,7 +76,7 @@ export function MaterialsGuide({ materials, presets }: MaterialsGuideProps) {
               {presets.map((p) => (
                 <li
                   key={p.code}
-                  data-squircle={10}
+                  data-squircle={8}
                   className="sq-badge inline-flex min-h-9 flex-wrap items-center gap-x-2 border border-line bg-raised px-3 py-1.5 text-[14px] text-ink"
                 >
                   <span className="font-semibold">

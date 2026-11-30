@@ -62,6 +62,14 @@ describe('FeaturedLibrary', () => {
     expect(within(section).getAllByRole('link', { name: /Model \d/ })).toHaveLength(3);
   });
 
+  it('lazy-loads every card image: the rail sits below the fold', () => {
+    const withThumb = (n: number) => ({ ...doc(n), thumbnailKey: `catalog/photos/${n}.png` });
+    renderFeatured([withThumb(1), withThumb(2), withThumb(3)]);
+    const imgs = screen.getAllByRole('img');
+    expect(imgs).toHaveLength(3);
+    expect(imgs.map((img) => img.getAttribute('loading'))).toEqual(['lazy', 'lazy', 'lazy']);
+  });
+
   it('shows the real minimum price on each card', () => {
     renderFeatured([doc(1)]);
     const expected = id.library.fromPrice.replace('{price}', formatIdr(26_000));

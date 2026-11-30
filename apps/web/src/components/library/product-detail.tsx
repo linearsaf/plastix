@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Link } from '@/i18n/navigation.ts';
 import { catalogMediaUrl } from '@/lib/library-format.ts';
+import { pickDefaultCombination } from '@/lib/product-defaults.ts';
 import type { CatalogProductDetail } from '@/lib/server/library.ts';
 import { ProductConfigurator, type ProductSelection } from './product-configurator.tsx';
 import { ProductGallery } from './product-gallery.tsx';
@@ -21,10 +22,11 @@ export function ProductDetail({ product }: ProductDetailProps) {
   const description = locale === 'en' && product.descriptionEn ? product.descriptionEn : product.description;
 
   const previewUrl = product.previewStorageKey ? catalogMediaUrl(product.previewStorageKey) : null;
-  const [selection, setSelection] = useState<ProductSelection>({
-    materialCode: product.combinations[0]?.materialCode ?? 'PLA',
+  // Seeded like the configurator, so the first paint shows the material it opens on.
+  const [selection, setSelection] = useState<ProductSelection>(() => ({
+    materialCode: pickDefaultCombination(product.combinations)?.materialCode ?? 'PLA',
     filaments: [],
-  });
+  }));
 
   return (
     <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 pt-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:px-10 lg:pt-6 lg:pb-8">
@@ -78,7 +80,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
         <div className="order-3 flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-2">
           <section
-            data-squircle={20}
+            data-squircle={14}
             className="sq-tile border border-line bg-raised p-5"
             aria-label={t('specs')}
           >
@@ -129,7 +131,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
           {product.attribution && (
             <section
               aria-label={t('attributionTitle')}
-              data-squircle={20}
+              data-squircle={14}
               className="sq-tile border border-line bg-raised p-5 text-[13.5px]"
             >
               <div className="flex items-center gap-2 font-mono text-[12px] font-semibold tracking-[0.06em] text-ink-soft uppercase">

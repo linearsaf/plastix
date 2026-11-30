@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { toDemoFilament, toDemoMaterial } from './catalog-filament.ts';
 import type { ProductFilamentOption } from './server/library.ts';
 

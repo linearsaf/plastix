@@ -94,13 +94,17 @@ describe('CatalogStage', () => {
     await screen.findByTestId('plate-scene');
     expect(lastScene().interactive).toBe(false);
 
-    await user.click(screen.getByRole('button', { name: 'Putar 3D' }));
+    const rotate = screen.getByRole('button', { name: 'Putar 3D' });
+    // The label swaps between the two actions, so the button is not also a toggle.
+    expect(rotate.hasAttribute('aria-pressed')).toBe(false);
+    await user.click(rotate);
     expect(onActiveChange).toHaveBeenCalledWith(true);
 
     rerender(stage({ onActiveChange, active: true }));
     expect(lastScene().interactive).toBe(true);
     expect(lastScene().turnLimitRad).toBe(Number.POSITIVE_INFINITY);
-    expect(screen.getByRole('button', { name: 'Selesai' })).toBeTruthy();
+    const done = screen.getByRole('button', { name: 'Selesai' });
+    expect(done.hasAttribute('aria-pressed')).toBe(false);
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onActiveChange).toHaveBeenLastCalledWith(false);
