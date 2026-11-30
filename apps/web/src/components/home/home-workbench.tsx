@@ -10,6 +10,7 @@ import { createSlotChoices, dominantSlot, pickColor, slotsFor, switchMaterial } 
 import type { ModelErrorInfo, ModelLoading } from '@/lib/model-state.ts';
 import { handOffFiles } from '@/lib/workspace/file-store.ts';
 import { ConfiguratorPanel, type UserModel } from './configurator-panel.tsx';
+import { PathDoors } from './path-doors.tsx';
 
 export const MODEL_FILE_ACCEPT = '.stl,.3mf,.obj';
 
@@ -42,8 +43,8 @@ export interface HomeWorkbenchProps {
  * AMS slot, the model on the plate and the one hidden file input. A visitor's own file ("Pilih
  * file" or a drop on the stage) goes to the upload workspace, which uploads and slices it; the
  * homepage itself never uploads. The multi-colour sample still loads here, in the browser. Lays
- * out the first viewport: hero over the configurator on the left, the plate stage on the right;
- * on phones hero → stage → configurator.
+ * out the first viewport: hero and the two path doors over the configurator on the left, the plate stage on the right;
+ * on phones hero → two doors → stage → configurator.
  */
 export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
   const [material, setMaterial] = useState<DemoMaterial>('pla');
@@ -143,7 +144,10 @@ export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
 
   return (
     <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-6 px-4 pt-6 pb-10 sm:px-10 lg:grid-cols-[440px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-[26px] lg:pb-[36px] xl:grid-cols-[500px_minmax(0,1fr)] xl:gap-x-[56px]">
-      <div className="lg:col-start-1 lg:row-start-1 lg:pt-3">{hero}</div>
+      <div className="lg:col-start-1 lg:row-start-1 lg:pt-3">
+        {hero}
+        <PathDoors onUpload={chooseFile} />
+      </div>
 
       <PlateStage
         material={material}

@@ -118,6 +118,24 @@ describe('HomeWorkbench', () => {
     expect(click).toHaveBeenCalledTimes(1);
   });
 
+  it('opens the same file picker from the "Punya file? Unggah" door as from "Pilih file"', async () => {
+    const user = userEvent.setup();
+    const { input } = renderWorkbench();
+    const click = vi.spyOn(input, 'click').mockImplementation(() => {});
+
+    await user.click(screen.getByRole('button', { name: 'Punya file? Unggah' }));
+
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts the two doors before the stage', () => {
+    renderWorkbench();
+    const door = screen.getByRole('link', { name: 'Belum punya? Buka library' });
+    const stage = screen.getByRole('region', { name: 'Pelat cetak' });
+
+    expect(door.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('takes a chosen file to the upload workspace without reading or uploading it here', () => {
     const file = new File(['solid x'], 'stand-hp-meja.stl');
     const { input } = renderWorkbench();

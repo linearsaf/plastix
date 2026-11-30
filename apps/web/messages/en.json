@@ -126,17 +126,9 @@
       "singleColorOnly": "{material} prints in one colour, so every part takes the colour of slot {slot}, the slot with the most detail. Multi-colour (AMS) is for PLA and PETG only.",
       "paintSimplified": "This model’s painted colours are too detailed for the preview, so they’re simplified: each original triangle shows its main colour."
     },
-    "band": {
-      "title": "No file yet?",
-      "categoriesLabel": "Library categories",
-      "library": "Open the library",
-      "tiles": {
-        "homeDecor": "Home & Decor",
-        "organizer": "Organizers",
-        "gadget": "Gadgets",
-        "toys": "Toys",
-        "gifts": "Gifts"
-      }
+    "doors": {
+      "upload": "Got a file? Upload",
+      "library": "No file yet? Browse the library"
     },
     "command": {
       "title": "Search and jump to a page",

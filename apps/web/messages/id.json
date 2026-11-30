@@ -126,17 +126,9 @@
       "singleColorOnly": "{material} dicetak satu warna, jadi semua bagian memakai warna slot {slot}, slot dengan paling banyak detail. Multi-warna (AMS) hanya untuk PLA dan PETG.",
       "paintSimplified": "Warna painting model ini terlalu rinci untuk pratinjau, jadi disederhanakan: tiap segitiga asli memakai warna terbanyaknya."
     },
-    "band": {
-      "title": "Belum punya file?",
-      "categoriesLabel": "Kategori library",
-      "library": "Buka library",
-      "tiles": {
-        "homeDecor": "Rumah & Dekorasi",
-        "organizer": "Organizer",
-        "gadget": "Gadget",
-        "toys": "Mainan",
-        "gifts": "Hadiah"
-      }
+    "doors": {
+      "upload": "Punya file? Unggah",
+      "library": "Belum punya? Buka library"
     },
     "command": {
       "title": "Cari dan buka halaman",
