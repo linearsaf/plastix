@@ -332,3 +332,64 @@
   border: 1px solid var(--color-stage-dark-border);
   color: var(--color-paper);
 }
+
+/*
+ * Bottom sheet on a native modal <dialog>: slides up 300ms, back down 200ms; the dialog stays displayed
+ * (display/overlay allow-discrete) until the exit transition ends. Reduced motion: opacity only.
+ */
+@utility sheet-enter {
+  translate: 0 100%;
+  opacity: 1;
+  transition:
+    translate 200ms ease-in,
+    opacity 200ms ease-in,
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+
+  &[open] {
+    translate: 0 0;
+    transition:
+      translate 300ms var(--ease-out),
+      opacity 300ms var(--ease-out),
+      overlay 300ms allow-discrete,
+      display 300ms allow-discrete;
+
+    @starting-style {
+      translate: 0 100%;
+    }
+  }
+
+  &::backdrop {
+    opacity: 0;
+    transition:
+      opacity 200ms ease-in,
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+  }
+
+  &[open]::backdrop {
+    opacity: 1;
+    transition:
+      opacity 300ms var(--ease-out),
+      overlay 300ms allow-discrete,
+      display 300ms allow-discrete;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    translate: 0 0;
+    opacity: 0;
+
+    &[open] {
+      opacity: 1;
+
+      @starting-style {
+        translate: 0 0;
+        opacity: 0;
+      }
+    }
+  }
+}

@@ -5,11 +5,11 @@ import { Search, SlidersHorizontal, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
-import { usePathname } from '@/i18n/navigation.ts';
 import { cx } from '@/lib/cx.ts';
 import { buildLibraryQueryString } from '@/lib/library-format.ts';
 import { cumulativeQuery, type LibraryQuery, parseLibraryParams } from '@/lib/library-query.ts';
 import type { CategoryNode, LibraryListResult } from '@/lib/server/library.ts';
+import { FilterSheet } from './filter-sheet.tsx';
 import { LibraryCard } from './library-card.tsx';
 import { countActiveFilters, LibraryFilters } from './library-filters.tsx';
 import { LibrarySort } from './library-sort.tsx';
@@ -22,7 +22,6 @@ export interface LibraryBrowserProps {
 
 export function LibraryBrowser({ initialResult, initialQuery, categories }: LibraryBrowserProps) {
   const t = useTranslations('library');
-  const pathname = usePathname();
   const [query, setQuery] = useState<LibraryQuery>(initialQuery);
   const [searchInput, setSearchInput] = useState(initialQuery.q ?? '');
   const [items, setItems] = useState<CatalogSearchDocument[]>(initialResult.items);
@@ -34,7 +33,7 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
   const [loadingMore, setLoadingMore] = useState(false);
   const [failed, setFailed] = useState(false);
   const lastAttempt = useRef<{ query: LibraryQuery; append: boolean } | null>(null);
-  const mobileDialog = useRef<HTMLDialogElement>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const requestId = useRef(0);
 
@@ -172,7 +171,7 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
         <aside
           aria-label={t('filters')}
           data-squircle={20}
-          className="sq-tile hidden h-fit border border-line bg-raised p-4 lg:sticky lg:top-20 lg:block"
+          className="sq-tile hidden h-fit max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain border border-line bg-raised p-4 lg:sticky lg:top-20 lg:block"
         >
           <LibraryFilters
             query={query}
@@ -188,7 +187,7 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => mobileDialog.current?.showModal()}
+                onClick={() => setSheetOpen(true)}
                 className="sq-control inline-flex h-11 cursor-pointer items-center gap-2 border border-line bg-raised px-3 text-[13.5px] font-medium text-ink lg:hidden"
               >
                 <SlidersHorizontal className="size-4" aria-hidden="true" />
@@ -300,11 +299,11 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
         </div>
       </div>
 
-      <dialog
-        ref={mobileDialog}
-        aria-label={t('filters')}
-        data-pathname={pathname}
-        className="m-0 mt-auto max-h-[85vh] w-full max-w-none overflow-y-auto border-line border-t bg-raised p-5 text-ink backdrop:bg-ink/40"
+      <FilterSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        resultCount={total}
+        onReset={filterCount > 0 ? handleResetFilters : undefined}
       >
         <LibraryFilters
           query={query}
@@ -312,9 +311,9 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
           facets={facets}
           onChange={applyPatch}
           onReset={handleResetFilters}
-          onCloseMobile={() => mobileDialog.current?.close()}
+          hideHeader
         />
-      </dialog>
+      </FilterSheet>
     </div>
   );
 }
