@@ -1,18 +1,13 @@
 'use client';
 
-import { ArrowLeft, Box, ExternalLink, Info, ShieldAlert } from 'lucide-react';
-import dynamic from 'next/dynamic';
+import { ArrowLeft, ExternalLink, Info, ShieldAlert } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Link } from '@/i18n/navigation.ts';
-import { cx } from '@/lib/cx.ts';
 import { catalogMediaUrl } from '@/lib/library-format.ts';
 import type { CatalogProductDetail } from '@/lib/server/library.ts';
-import { ProductConfigurator } from './product-configurator.tsx';
-
-const CatalogStage = dynamic(() => import('./catalog-stage.tsx').then((m) => m.CatalogStage), {
-  ssr: false,
-});
+import { ProductConfigurator, type ProductSelection } from './product-configurator.tsx';
+import { ProductGallery } from './product-gallery.tsx';
 
 export interface ProductDetailProps {
   product: CatalogProductDetail;
@@ -25,18 +20,11 @@ export function ProductDetail({ product }: ProductDetailProps) {
   const title = locale === 'en' && product.titleEn ? product.titleEn : product.title;
   const description = locale === 'en' && product.descriptionEn ? product.descriptionEn : product.description;
 
-  const hasPhotos = product.photos.length > 0;
-  const [tab, setTab] = useState<'photos' | 'viewer'>(hasPhotos ? 'photos' : 'viewer');
-  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
-  const [activeColorHex, setActiveColorHex] = useState<string | undefined>(
-    product.combinations[0]?.filaments[0]?.colorHex,
-  );
-
-  const [rotating, setRotating] = useState(false);
-  const activePhotoKey = product.photos[activePhotoIdx] ?? product.photos[0];
   const previewUrl = product.previewStorageKey ? catalogMediaUrl(product.previewStorageKey) : null;
-  const stageCombo = product.combinations[0];
-  const stageFilaments = stageCombo?.filaments.filter((f) => f.colorHex === activeColorHex).slice(0, 1) ?? [];
+  const [selection, setSelection] = useState<ProductSelection>({
+    materialCode: product.combinations[0]?.materialCode ?? 'PLA',
+    filaments: [],
+  });
 
   return (
     <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-8 sm:px-10">
@@ -53,94 +41,14 @@ export function ProductDetail({ product }: ProductDetailProps) {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(340px,0.85fr)]">
         <div className="flex min-w-0 flex-col gap-6">
           <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-pressed={tab === 'photos'}
-                onClick={() => setTab('photos')}
-                className={cx(
-                  'sq-badge h-8 cursor-pointer border px-3 font-mono text-[12px] font-medium',
-                  tab === 'photos'
-                    ? 'border-ink bg-ink text-raised'
-                    : 'border-line bg-raised text-ink-soft hover:text-ink',
-                )}
-              >
-                {t('photosTab')}
-              </button>
-              <button
-                type="button"
-                aria-pressed={tab === 'viewer'}
-                onClick={() => setTab('viewer')}
-                className={cx(
-                  'sq-badge h-8 cursor-pointer border px-3 font-mono text-[12px] font-medium',
-                  tab === 'viewer'
-                    ? 'border-ink bg-ink text-raised'
-                    : 'border-line bg-raised text-ink-soft hover:text-ink',
-                )}
-              >
-                {t('viewerTab')}
-              </button>
-            </div>
-
-            {tab === 'photos' ? (
-              <div className="flex flex-col gap-3">
-                <div
-                  data-squircle={24}
-                  className="sq-tile relative aspect-[4/3] w-full overflow-hidden border border-line bg-raised"
-                >
-                  {activePhotoKey ? (
-                    // biome-ignore lint/performance/noImgElement: served from catalog media route
-                    <img
-                      src={catalogMediaUrl(activePhotoKey)}
-                      alt={title}
-                      className="size-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex size-full flex-col items-center justify-center gap-2 bg-glacier/15 p-6 text-center text-ink-soft">
-                      <Box className="size-8 opacity-75" aria-hidden="true" />
-                      <p className="max-w-[36ch] text-[13.5px]">{t('noPhoto')}</p>
-                    </div>
-                  )}
-                </div>
-
-                {product.photos.length > 1 && (
-                  <div className="flex flex-wrap gap-2">
-                    {product.photos.map((photoKey, idx) => (
-                      <button
-                        key={photoKey}
-                        type="button"
-                        onClick={() => setActivePhotoIdx(idx)}
-                        className={cx(
-                          'size-16 cursor-pointer overflow-hidden border',
-                          idx === activePhotoIdx
-                            ? 'border-ink ring-1 ring-ink'
-                            : 'border-line opacity-75 hover:opacity-100',
-                        )}
-                      >
-                        {/* biome-ignore lint/performance/noImgElement: catalog thumbnail */}
-                        <img
-                          src={catalogMediaUrl(photoKey)}
-                          alt={`${title} ${idx + 1}`}
-                          className="size-full object-cover"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : (
-              previewUrl && (
-                <CatalogStage
-                  previewUrl={previewUrl}
-                  label={title}
-                  materialCode={stageCombo?.materialCode ?? 'PLA'}
-                  filaments={stageFilaments}
-                  active={rotating}
-                  onActiveChange={setRotating}
-                  sizeMm={product.dimensionsMm}
-                />
-              )
-            )}
+            <ProductGallery
+              title={title}
+              photos={product.photos}
+              previewUrl={previewUrl}
+              materialCode={selection.materialCode}
+              filaments={selection.filaments}
+              sizeMm={product.dimensionsMm}
+            />
           </div>
 
           <section className="flex flex-col gap-3">
@@ -256,7 +164,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
         </div>
 
         <div className="lg:sticky lg:top-20 lg:self-start">
-          <ProductConfigurator product={product} onActiveColorChange={setActiveColorHex} />
+          <ProductConfigurator product={product} onSelectionChange={setSelection} />
         </div>
       </div>
     </div>

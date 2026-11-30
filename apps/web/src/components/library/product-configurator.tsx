@@ -3,7 +3,7 @@
 import { computeLinePrice } from '@plastix/core';
 import { Calendar, Check, Clock, Minus, Plus, Scale, ShoppingBag } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
 import { Link } from '@/i18n/navigation.ts';
 import { ensureAnonymousSession } from '@/lib/auth/client.ts';
@@ -19,12 +19,18 @@ import type {
 
 export interface ProductConfiguratorProps {
   product: CatalogProductDetail;
-  onActiveColorChange?: (colorHex: string | undefined) => void;
+  /** The material and the active filament per AMS slot (one entry for a single colour). */
+  onSelectionChange?: (selection: ProductSelection) => void;
+}
+
+export interface ProductSelection {
+  materialCode: string;
+  filaments: ProductFilamentOption[];
 }
 
 const MAX_QTY = 100;
 
-export function ProductConfigurator({ product, onActiveColorChange }: ProductConfiguratorProps) {
+export function ProductConfigurator({ product, onSelectionChange }: ProductConfiguratorProps) {
   const t = useTranslations('library.detail');
   const tLib = useTranslations('library');
   const tCart = useTranslations('cart');
@@ -65,11 +71,6 @@ export function ProductConfigurator({ product, onActiveColorChange }: ProductCon
     combo?.supportsMultiColor && combo.slotCount > 1 && combo.slotWeightsG.length === combo.slotCount,
   );
 
-  function syncColorPreview(nextIds: readonly string[], options: readonly ProductFilamentOption[]) {
-    const primary = options.find((f) => f.id === nextIds[0]) ?? options[0];
-    onActiveColorChange?.(primary?.colorHex);
-  }
-
   function handleSelectMaterial(nextMaterial: string) {
     setMaterialCode(nextMaterial);
     setAdded(false);
@@ -81,7 +82,6 @@ export function ProductConfigurator({ product, onActiveColorChange }: ProductCon
     const defaultId = nextCombo.filaments[0]?.id ?? '';
     const nextIds = Array.from({ length: Math.max(1, nextCombo.slotCount) }, () => defaultId);
     setSelectedFilamentIds(nextIds);
-    syncColorPreview(nextIds, nextCombo.filaments);
   }
 
   function handleSelectPreset(nextPreset: string) {
@@ -100,7 +100,6 @@ export function ProductConfigurator({ product, onActiveColorChange }: ProductCon
       idx === slotIdx ? filamentId : (selectedFilamentIds[idx] ?? fallback),
     );
     setSelectedFilamentIds(next);
-    syncColorPreview(next, combo.filaments);
   }
 
   const activeFilaments = useMemo(() => {
@@ -112,6 +111,11 @@ export function ProductConfigurator({ product, onActiveColorChange }: ProductCon
       return combo.filaments.find((f) => f.id === id) ?? fallback;
     }).filter((f): f is ProductFilamentOption => Boolean(f));
   }, [combo, isMultiSlot, selectedFilamentIds]);
+
+  // Report the initial choice and every later change of material, preset or slot colour.
+  useEffect(() => {
+    onSelectionChange?.({ materialCode, filaments: activeFilaments });
+  }, [materialCode, activeFilaments, onSelectionChange]);
 
   const totalPriceIdr = useMemo(() => {
     if (!combo) return 0;

@@ -115,6 +115,10 @@ const PRODUCT: CatalogProductDetail = {
   ],
 };
 
+vi.mock('./catalog-stage.tsx', () => ({
+  CatalogStage: () => <div data-testid="stage" />,
+}));
+
 describe('ProductDetail', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -150,5 +154,26 @@ describe('ProductDetail', () => {
     expect(authMock.ensureAnonymousSession).toHaveBeenCalledOnce();
     expect(fetchMock).toHaveBeenCalledWith('/api/cart', expect.objectContaining({ method: 'POST' }));
     expect(screen.getByRole('link', { name: 'Lihat keranjang' }).getAttribute('href')).toBe('/keranjang');
+  });
+
+  it('shows the gallery instead of photo and preview tabs', () => {
+    render(
+      <NextIntlClientProvider locale="id" messages={id}>
+        <ProductDetail product={PRODUCT} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByRole('button', { name: 'Foto' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pratinjau 3D' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Galeri produk' })).toBeTruthy();
+  });
+
+  it('shows a plain placeholder for a product with no photo and no preview', () => {
+    render(
+      <NextIntlClientProvider locale="id" messages={id}>
+        <ProductDetail product={{ ...PRODUCT, photos: [], previewStorageKey: null }} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText(/Belum ada foto cetak nyata/)).toBeTruthy();
+    expect(screen.queryByText(/worker/i)).toBeNull();
   });
 });

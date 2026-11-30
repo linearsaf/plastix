@@ -631,11 +631,17 @@
     "emptyUploadCta": "Upload model file",
     "suggestGroup": "Library Models",
     "searchInLibrary": "Search \"{query}\" in Library",
+    "gallery": {
+      "label": "Product gallery",
+      "prev": "Previous slide",
+      "next": "Next slide",
+      "slide": "Slide {n} of {total}",
+      "photoAlt": "{title}, photo {n}",
+      "renderBadge": "Render"
+    },
     "detail": {
       "backToLibrary": "Back to Library",
-      "photosTab": "Photos",
-      "viewerTab": "3D Preview",
-      "noPhoto": "No real print photo yet (3D preview shown).",
+      "noPhoto": "No real print photo for this model yet.",
       "rotate": "Rotate 3D",
       "rotateDone": "Done",
       "previewLoading": "Loading 3D preview…",

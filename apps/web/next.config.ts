@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
   ],
   // BullMQ loads its Lua scripts and child-process sandbox at runtime: keep it a Node require.
   serverExternalPackages: ['bullmq'],
+  // Catalog photos come from the same-origin media route, whose query string carries the storage key.
+  images: { localPatterns: [{ pathname: '/api/catalog/media' }] },
   agentRules: false,
 };
 

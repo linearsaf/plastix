@@ -631,11 +631,17 @@
     "emptyUploadCta": "Unggah file model",
     "suggestGroup": "Model Library",
     "searchInLibrary": "Cari \"{query}\" di Library",
+    "gallery": {
+      "label": "Galeri produk",
+      "prev": "Slide sebelumnya",
+      "next": "Slide berikutnya",
+      "slide": "Slide {n} dari {total}",
+      "photoAlt": "{title}, foto {n}",
+      "renderBadge": "Render"
+    },
     "detail": {
       "backToLibrary": "Kembali ke Library",
-      "photosTab": "Foto",
-      "viewerTab": "Pratinjau 3D",
-      "noPhoto": "Belum ada foto cetak nyata (menampilkan pratinjau model).",
+      "noPhoto": "Belum ada foto cetak nyata untuk model ini.",
       "rotate": "Putar 3D",
       "rotateDone": "Selesai",
       "previewLoading": "Memuat pratinjau 3D…",
