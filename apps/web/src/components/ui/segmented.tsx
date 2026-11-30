@@ -10,6 +10,8 @@ export interface SegmentedOption<T extends string = string> {
   label: string;
   /** Secondary value under the label, set in Fragment Mono (e.g. layer height "0,20"). */
   sub?: string;
+  /** A short tag pinned over the segment's top edge (e.g. "Rekomendasi"); part of its accessible name. */
+  badge?: string;
 }
 
 export interface SegmentedProps<T extends string = string> {
@@ -38,16 +40,16 @@ const track: Record<Tone, string> = {
 
 const segment: Record<Tone, { on: string; off: string; subOn: string; subOff: string }> = {
   paper: {
-    on: 'bg-raised text-ink font-bold shadow-sm',
-    off: 'bg-transparent text-ink-soft font-semibold hover:bg-raised/60 hover:text-ink',
+    on: 'bg-raised text-slate font-bold shadow-sm',
+    off: 'bg-transparent text-ink-soft font-semibold hover:bg-raised/60 hover:text-slate',
     subOn: 'text-ink-soft',
-    subOff: 'opacity-75',
+    subOff: 'text-ink/75',
   },
   glacier: {
     on: 'bg-raised text-ink font-bold shadow-sm',
     off: 'bg-transparent text-ink/80 font-semibold hover:bg-raised/45 hover:text-ink',
     subOn: 'text-ink-soft',
-    subOff: 'opacity-75',
+    subOff: 'text-glacier-ink',
   },
   dark: {
     on: 'bg-glacier text-ink font-bold shadow-sm',
@@ -119,6 +121,15 @@ export function Segmented<T extends string>({
                   )}
                 >
                   {option.sub}
+                </span>
+              )}
+              {option.badge !== undefined && (
+                <span
+                  data-squircle={8}
+                  className="sq-badge pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 bg-slate px-1.5 font-mono text-[11px] leading-4 font-medium whitespace-nowrap text-raised"
+                >
+                  <span className="sr-only">, </span>
+                  {option.badge}
                 </span>
               )}
             </button>

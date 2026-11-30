@@ -1,5 +1,5 @@
-import { type Auth, createAuthFromEnv } from '@plastix/auth';
-import type { Database } from '@plastix/db';
+import { type Auth, createAuthFromEnv } from '@taktils/auth';
+import type { Database } from '@taktils/db';
 import { nextCookies } from 'better-auth/next-js';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -11,11 +11,11 @@ type GuardHref = Parameters<typeof getPathname>[0]['href'];
 
 // One instance per server process (also across dev hot reloads), built on first use so that
 // `next build` never needs runtime secrets. Same factory as the CLI scripts (shared tokens).
-const cache = globalThis as unknown as { plastixAuth?: { auth: Auth; db: Database; googleEnabled: boolean } };
+const cache = globalThis as unknown as { taktilsAuth?: { auth: Auth; db: Database; googleEnabled: boolean } };
 
 function instance() {
-  cache.plastixAuth ??= createAuthFromEnv(process.env, { plugins: [nextCookies()] });
-  return cache.plastixAuth;
+  cache.taktilsAuth ??= createAuthFromEnv(process.env, { plugins: [nextCookies()] });
+  return cache.taktilsAuth;
 }
 
 export const getAuth = (): Auth => instance().auth;

@@ -34,7 +34,7 @@
 - Tanpa `!` non-null, `dangerouslySetInnerHTML`, atau `<div role="group">` (pakai `<fieldset>`). Ekstensi `.ts`/`.tsx` di import relatif, `exactOptionalPropertyTypes` ditangani lokal.
 - Env dibaca lazy agar `next build` lolos tanpa secret.
 - Migrasi dengan `db:generate`, tidak pernah `push`. Seed tetap idempoten.
-- Skill: `superpowers:test-driven-development` per task, `impeccable` + `no-ai-design-slop` + `mobile-native` untuk UI admin, `dataviz` untuk laporan, `superpowers:verification-before-completion` sebelum klaim selesai, `code-review` di akhir.
+- Skill: `superpowers:test-driven-development` per task, `no-ai-design-slop` + `mobile-native` untuk UI admin, `dataviz` untuk laporan, `superpowers:verification-before-completion` sebelum klaim selesai, `code-review` di akhir.
 
 ## Tasks
 
@@ -106,7 +106,7 @@
     - Test integrasi + komponen.
 
 12. **[x] Task 12 — Verifikasi menyeluruh & QA visual**
-    - `pnpm check`, `pnpm --filter @plastix/web build`, `pnpm e2e` (3 E2E lama tetap hijau), QA visual 390 px & 1440 px semua halaman admin + `/akun`, critique `impeccable`, `code-review` seluruh branch, perbarui `CLAUDE.md`/README roadmap & backlog, buka PR (merge hanya oleh Saf).
+    - `pnpm check`, `pnpm --filter @plastix/web build`, `pnpm e2e` (3 E2E lama tetap hijau), QA visual 390 px & 1440 px semua halaman admin + `/akun`, critique `no-ai-design-slop`, `code-review` seluruh branch, perbarui `CLAUDE.md`/README roadmap & backlog, buka PR (merge hanya oleh Saf).
 
 ## Ditunda ke M10 (masuk `backlog.md`)
 

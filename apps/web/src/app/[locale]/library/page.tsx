@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { LibraryBrowser } from '@/components/library/library-browser.tsx';
+import { getPathname } from '@/i18n/navigation.ts';
 import { getDb } from '@/lib/auth/server.ts';
+import { cumulativeQuery } from '@/lib/library-query.ts';
 import { type PageProps, pageLocale } from '@/lib/page-params.ts';
 import {
   getCachedCategoriesTree,
@@ -17,12 +19,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'library' });
   return {
-    title: `${t('title')} · Plastix`,
+    title: `${t('title')} · Taktils`,
     description: t('lede'),
     alternates: {
       languages: {
-        id: '/library',
-        en: '/en/library',
+        id: getPathname({ locale: 'id', href: '/library' }),
+        en: getPathname({ locale: 'en', href: '/library' }),
       },
     },
   };
@@ -40,7 +42,7 @@ export default async function Page({
   const db = getDb();
   const [categories, initialResult] = await Promise.all([
     getCachedCategoriesTree().catch(() => listCategoriesTree(db)),
-    queryLibrary(db, getMeiliClient(), query),
+    queryLibrary(db, getMeiliClient(), cumulativeQuery(query)),
   ]);
 
   return (

@@ -1,4 +1,4 @@
-import { EnvError } from '@plastix/env';
+import { EnvError } from '@taktils/env';
 import { describe, expect, it } from 'vitest';
 import { getDuitkuRuntime } from './duitku.ts';
 
@@ -10,6 +10,6 @@ describe('getDuitkuRuntime in a production build without credentials', () => {
   });
 
   it('fails closed on the shop domain', () => {
-    expect(() => getDuitkuRuntime({ ...prodLocal, APP_URL: 'https://plastix.id' })).toThrow(EnvError);
+    expect(() => getDuitkuRuntime({ ...prodLocal, APP_URL: 'https://taktils.com' })).toThrow(EnvError);
   });
 });

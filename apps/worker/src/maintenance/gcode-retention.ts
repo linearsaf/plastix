@@ -7,8 +7,8 @@ import {
   orders,
   productionJobs,
   sliceResults,
-} from '@plastix/db';
-import type { StorageDriver } from '@plastix/storage';
+} from '@taktils/db';
+import type { StorageDriver } from '@taktils/storage';
 import { and, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { stillReferenced } from './retention.ts';
 

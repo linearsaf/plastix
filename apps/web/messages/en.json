@@ -1,7 +1,7 @@
 {
   "home": {
     "header": {
-      "homeLink": "Plastix, home",
+      "homeLink": "Taktils, home",
       "nav": "Main navigation",
       "menu": "Menu",
       "menuNav": "Navigation menu",
@@ -24,8 +24,9 @@
       "skip": "Skip to content"
     },
     "hero": {
-      "title": "Place your model on a <hl>P1S plate.</hl>",
-      "lede": "The price comes from a real slice — filament weight and machine time from the same profile we print with."
+      "eyebrow": "High-precision 3D print studio",
+      "title": "Idea to <br></br><hl>Tangible.</hl>",
+      "lede": "Priced automatically from the size and real machine print time — no waiting for an admin to reply."
     },
     "panel": {
       "label": "Print setup",
@@ -37,7 +38,6 @@
         "asa": "ASA",
         "tpu": "TPU"
       },
-      "colors": "Colour · {names} (change on the plate)",
       "quality": "Print quality",
       "presets": {
         "detail": {
@@ -65,24 +65,32 @@
       "noValue": "not yet",
       "progress": "Slicing progress",
       "sample": "Sample",
-      "sampleStats": "<g>sliced in <num>34 s</num></g> · <g><num>6/6</num> checks passed</g>",
+      "sampleStats": "<g><num>6/6</num> checks passed</g>",
       "modelSize": "{x} × {y} × {z} mm",
       "pendingSlicing": "Weight, time and price for your file come from a real slice, which isn't connected in this preview yet.",
-      "chooseFile": "Choose file",
+      "chooseFile": "Upload 3D file",
       "modelStatus": "{name} loaded — {x} × {y} × {z} mm. The price is calculated after slicing.",
       "loadingStatus": "Reading {name}…",
       "readProgress": "File reading progress",
       "reading": "Reading file",
-      "parsing": "Parsing mesh"
+      "parsing": "Parsing mesh",
+      "recommended": "Recommended",
+      "browseCatalog": "No 3D file yet? <action>Browse ready-to-print models</action>",
+      "materialHints": {
+        "pla": "Affordable and smooth — good for display pieces, containers and light prototypes.",
+        "petg": "Tougher and mildly heat resistant — good for functional parts.",
+        "abs": "Strong and handles higher temperatures — good for mechanical parts.",
+        "asa": "UV and weather resistant — good for outdoor and automotive accessories.",
+        "tpu": "Flexible and impact resistant — good for gaskets, bumpers and straps."
+      }
     },
     "stage": {
       "label": "Print plate",
       "printer": "BAMBU LAB P1S · PLATE <hl>256 × 256 mm</hl> · MARGIN 6 mm",
       "printerShort": "P1S · PLATE <hl>256 × 256 mm</hl>",
-      "sample": "Sample · stand-hp-meja.stl",
+      "sample": "Sample · armored-mewtwo.3mf",
       "dropHint": "Drag STL · 3MF · OBJ onto the plate",
       "dropHintShort": "Choose file",
-      "tryMulticolor": "Try a multi-colour sample file",
       "modeLabel": "Plate stage appearance",
       "modeLight": "Light",
       "modeDark": "Dark",
@@ -111,32 +119,39 @@
         "tooLarge": "{name} is {size} MB, over the 100 MB limit. Export it again with a lighter mesh, then try again.",
         "parseFailed": "{name} couldn't be read; the file may be damaged. Export it again from your design app, then try again.",
         "emptyGeometry": "{name} has no printable surfaces. Check the export, then try again.",
-        "tooManyColors": "{name} uses more than 4 filament colours, and our AMS holds 4. Merge some of them in your slicer, then try again.",
+        "tooManyColors": "{name} uses more than 4 filament colors, and our AMS holds 4. Merge some of them in your slicer, then try again.",
         "dismiss": "Dismiss message"
       },
       "slots": {
-        "label": "{material} filament colours",
-        "caption": "Colour · {material}",
+        "label": "{material} filament colors",
+        "caption": "Color · {material}",
         "chip": "Slot {slot}: {color}",
         "dialog": "Slot {slot} · {material}",
-        "sample": "Sample colours · live stock comes later",
-        "close": "Close colour list",
+        "sample": "Sample colors · live stock comes later",
+        "close": "Close color list",
         "announce": "Slot {slot}: {color}"
       },
-      "singleColorOnly": "{material} prints in one colour, so every part takes the colour of slot {slot}, the slot with the most detail. Multi-colour (AMS) is for PLA and PETG only.",
-      "paintSimplified": "This model’s painted colours are too detailed for the preview, so they’re simplified: each original triangle shows its main colour."
+      "singleColorOnly": "{material} prints in one color, so every part takes the color of slot {slot}, the slot with the most detail. Multi-color (AMS) is for PLA and PETG only.",
+      "paintSimplified": "This model’s painted colors are too detailed for the preview, so they’re simplified: each original triangle shows its main color.",
+      "checksSummary": {
+        "ready": "Ready to print · {count} checks passed",
+        "pending": "{passed} of {total} checks passed · the rest at slicing",
+        "failed": "{count, plural, one {# check needs fixing} other {# checks need fixing}}"
+      },
+      "checkFix": {
+        "fileValid": "The file can’t be read. Export it again as STL, 3MF or OBJ.",
+        "watertight": "The model’s surface isn’t closed. Repair the mesh in your design app, then export again.",
+        "fitsPlate": "The model is larger than the 256 × 256 mm plate (with a 6 mm margin). Scale it down or split it into parts.",
+        "detail": "Some parts are thinner than 2× the nozzle (0.8 mm). Thicken them so they print.",
+        "material": "This material isn’t supported for this model yet. Choose another material.",
+        "sliced": "Slicing didn’t succeed. The file will be reviewed by hand before it can be ordered."
+      },
+      "loadingScene": "Loading 3D model…"
     },
-    "band": {
-      "title": "No file yet?",
-      "categoriesLabel": "Library categories",
-      "library": "Open the library",
-      "tiles": {
-        "homeDecor": "Home & Decor",
-        "organizer": "Organizers",
-        "gadget": "Gadgets",
-        "toys": "Toys",
-        "gifts": "Gifts"
-      }
+    "featured": {
+      "title": "Ready-to-print models",
+      "lede": "Priced from real slicing — just pick a color.",
+      "seeAll": "See all"
     },
     "command": {
       "title": "Search and jump to a page",
@@ -151,6 +166,74 @@
       "cart": "Cart",
       "policies": "Shop policies",
       "switchLanguage": "Ganti ke Bahasa Indonesia"
+    },
+    "howItWorks": {
+      "title": "How it works",
+      "steps": [
+        {
+          "title": "Upload or pick",
+          "body": "Upload an STL, 3MF or OBJ file, or pick a ready-to-print model from the catalog."
+        },
+        {
+          "title": "See the price",
+          "body": "The price comes straight from real slicing."
+        },
+        {
+          "title": "Pay",
+          "body": "QRIS, virtual account or e-wallet."
+        },
+        {
+          "title": "Printed & shipped",
+          "body": "Printed on a Bambu Lab P1S and shipped by J&T with a trackable waybill."
+        }
+      ],
+      "more": "More about how it works"
+    },
+    "materials": {
+      "title": "Materials & quality",
+      "lede": "Material and color are chosen separately; colors come from stock.",
+      "tableCaption": "Materials and AMS multi-color",
+      "colMaterial": "Material",
+      "colMulti": "Multi-color (AMS)",
+      "multi": "Up to {count} color slots",
+      "single": "Single color",
+      "presetsTitle": "Print quality",
+      "presetsLabel": "Print quality presets",
+      "presetDefault": "default",
+      "infill": "{percent} infill",
+      "nozzle": "{size} nozzle",
+      "policyNote": "Dimensional tolerances and reprint rules are in the store policies.",
+      "policyLink": "Read the store policies"
+    },
+    "faq": {
+      "title": "Common questions",
+      "items": [
+        {
+          "q": "Which files can I upload?",
+          "a": "STL, 3MF and OBJ, up to 100 MB per file and 10 files per upload."
+        },
+        {
+          "q": "What if my file has a problem?",
+          "a": "Every file goes through six automatic checks before a price appears. A doubtful file goes to manual review and cannot be checked out yet. A file that certainly cannot be printed is rejected with a clear reason."
+        },
+        {
+          "q": "How do I pay?",
+          "a": "QRIS, virtual account and e-wallet through Duitku. Checkout requires an account; uploading, pricing and the cart work without one."
+        },
+        {
+          "q": "How is it shipped?",
+          "a": "With J&T, with shipping cost calculated automatically. You can track the tracking number and order status."
+        },
+        {
+          "q": "What if I need a refund?",
+          "a": "Refunds are processed manually. The details are in the store policies."
+        },
+        {
+          "q": "Is it food safe?",
+          "a": "FDM-printed products are not claimed to be food-safe."
+        }
+      ],
+      "policyLink": "Read the store policies"
     }
   },
   "categories": {
@@ -168,7 +251,7 @@
     "pets": "Pets"
   },
   "meta": {
-    "title": "Plastix — 3D printing service with prices from real slicing",
+    "title": "Taktils — 3D printing service with prices from real slicing",
     "description": "Upload an STL, 3MF or OBJ and see your model on a Bambu Lab P1S plate. Prices come from real slicing, printed in Indonesia, shipped with J&T.",
     "ogLocale": "en_US"
   },
@@ -265,7 +348,7 @@
     "data": {
       "title": "My data",
       "lede": "You can delete your model files and your account yourself. Paid orders stay as financial records.",
-      "openOrders": "You still have an open order (from awaiting payment to shipped). You can delete once it is completed or cancelled.",
+      "openOrders": "You still have an open order (from awaiting payment to shipped). You can delete once it is completed or canceled.",
       "deleteFiles": "Delete all model files",
       "deleteAccount": "Delete account",
       "filesTitle": "Delete all model files?",
@@ -293,7 +376,7 @@
       }
     },
     "confirm": {
-      "title": "Delete your Plastix account",
+      "title": "Delete your Taktils account",
       "lede": "You opened the confirmation link from your email. Nothing is deleted until you press the button below.",
       "noToken": "This link is incomplete. Request a new one from your Account page.",
       "p1": "Files, addresses, cart and sign-in are deleted.",
@@ -317,7 +400,7 @@
     "how": "How it works",
     "track": "Track order",
     "tagline": "FDM 3D printing on a Bambu Lab P1S. Prices come from real slicing.",
-    "copyright": "© {year} Plastix"
+    "copyright": "© {year} Taktils"
   },
   "placeholder": {
     "back": "Back to home",
@@ -348,7 +431,7 @@
   },
   "admin": {
     "title": "Admin",
-    "lede": "Plastix's internal panel. You see the areas your role allows.",
+    "lede": "Taktils's internal panel. You see the areas your role allows.",
     "role": "Role",
     "roles": {
       "owner": "Owner",
@@ -362,7 +445,7 @@
       "orders": "Orders",
       "production": "Production queue",
       "review": "Manual review",
-      "catalog": "Catalog & licences",
+      "catalog": "Catalog & licenses",
       "printers": "Printers & nozzles",
       "materials": "Materials & stock",
       "pricing": "Pricing & operations",
@@ -383,7 +466,7 @@
         "INACTIVE": "Inactive"
       },
       "lowStock": "Low stock ({count})",
-      "stockOk": "Every colour is above its threshold.",
+      "stockOk": "Every color is above its threshold.",
       "openMaterials": "Open materials & stock →"
     }
   },
@@ -447,18 +530,18 @@
     "settings": {
       "label": "Print settings",
       "material": "Material",
-      "materialColor": "Material & colour",
+      "materialColor": "Material & color",
       "dockMaterialLabel": "Material ·",
       "dockMaterialButton": "Material: {material}",
-      "dockColorButton": "Colour: {color}",
-      "dockSlotColorButton": "Slot {slot} colour: {color}",
-      "slotColorTitle": "Colour · Slot {slot}",
+      "dockColorButton": "Color: {color}",
+      "dockSlotColorButton": "Slot {slot} color: {color}",
+      "slotColorTitle": "Color · Slot {slot}",
       "closeMaterialPicker": "Close material picker",
-      "closeColorPicker": "Close colour picker",
-      "color": "Colour",
-      "colorName": "Colour · {name}",
-      "colorDefault": "Priced with the cheapest {material} colour; pick a colour and the price follows it.",
-      "colorChosen": "The price follows the colour you picked.",
+      "closeColorPicker": "Close color picker",
+      "color": "Color",
+      "colorName": "Color · {name}",
+      "colorDefault": "Priced with the cheapest {material} color; pick a color and the price follows it.",
+      "colorChosen": "The price follows the color you picked.",
       "preset": "Print quality",
       "scale": "Scale",
       "scaleHint": "10–400 %",
@@ -466,8 +549,8 @@
       "quantity": "Quantity",
       "decrease": "Decrease quantity",
       "increase": "Increase quantity",
-      "painted": "This material does not support AMS multi-colour; slicing and pricing use one primary colour.",
-      "amsSlicing": "Slicing and pricing use AMS multi-colour per slot.",
+      "painted": "This material does not support AMS multi-color; slicing and pricing use one primary color.",
+      "amsSlicing": "Slicing and pricing use AMS multi-color per slot.",
       "noFile": "Choose the file again to change settings and see the model.",
       "catalogError": "The material list could not be loaded. Reload this page.",
       "empty": "Settings appear once a file has been read."
@@ -560,8 +643,8 @@
           "fail": "The printer does not support this material"
         },
         "multicolor_slots": {
-          "pass": "Within the AMS colour limit",
-          "tooMany": "Exceeds the 4-colour AMS limit"
+          "pass": "Within the AMS color limit",
+          "tooMany": "Exceeds the 4-color AMS limit"
         }
       }
     },
@@ -589,23 +672,27 @@
   },
   "library": {
     "title": "3D Library",
-    "lede": "Ready-to-print models sliced with real Bambu Lab P1S profiles. Pick material, preset and colour right here.",
+    "lede": "Ready-to-print models sliced with real Bambu Lab P1S profiles. Pick material, preset and color right here.",
     "searchLabel": "Search library",
-    "searchPlaceholder": "Search models, e.g. phone stand, planter, keychain...",
+    "searchPlaceholder": "Search models…",
     "searchAction": "Search",
     "categories": "Categories",
+    "categoryRail": "Categories",
+    "categoryAll": "All",
     "allCategories": "All categories",
     "filters": "Filters",
     "filterToggle": "Filters ({count})",
     "clearFilters": "Clear filters",
-    "applyFilters": "Apply",
+    "showResults": "Show {count} models",
+    "resetFilters": "Clear",
+    "allInCategory": "All {name}",
     "closeFilters": "Close filters",
     "material": "Material",
     "allMaterials": "All materials",
     "sizeClass": "Size",
     "allSizes": "All sizes",
-    "license": "Licence",
-    "allLicenses": "All licences",
+    "license": "License",
+    "allLicenses": "All licenses",
     "source": "Design source",
     "allSources": "All sources",
     "sourceSaf": "Saf designs",
@@ -623,6 +710,9 @@
     "count": "{total} models found",
     "loadMore": "Load more",
     "loadingMore": "Loading models...",
+    "loading": "Loading models…",
+    "loadError": "Couldn't load models.",
+    "retry": "Try again",
     "fromPrice": "From Rp {price}",
     "printTime": "{hours}h {minutes}m",
     "provisionalBadge": "Provisional price",
@@ -631,12 +721,21 @@
     "emptyUploadCta": "Upload model file",
     "suggestGroup": "Library Models",
     "searchInLibrary": "Search \"{query}\" in Library",
+    "gallery": {
+      "label": "Product gallery",
+      "prev": "Previous slide",
+      "next": "Next slide",
+      "slide": "Slide {n} of {total}",
+      "photoAlt": "{title}, photo {n}",
+      "renderBadge": "Render"
+    },
     "detail": {
       "backToLibrary": "Back to Library",
-      "photosTab": "Photos",
-      "viewerTab": "3D Preview",
-      "noPhoto": "No real print photo yet (3D preview shown).",
-      "noPreview": "Lightweight 3D GLB preview is being prepared by the worker.",
+      "noPhoto": "No real print photo for this model yet.",
+      "rotate": "Rotate 3D",
+      "rotateDone": "Done",
+      "previewLoading": "Loading 3D preview…",
+      "previewUnavailable": "3D preview not available yet",
       "dimensions": "Model size",
       "dimensionsValue": "{x} × {y} × {z} mm",
       "printTime": "Machine time",
@@ -647,15 +746,19 @@
       "curatedOnly": "Curated combinations give instant pricing with no slicing wait.",
       "material": "Material",
       "preset": "Print quality",
-      "color": "Filament colour",
-      "slotColor": "Slot {slot} colour",
+      "color": "Filament color",
+      "slotColor": "Slot {slot} color",
       "quantity": "Quantity",
+      "qtyDecrease": "Decrease quantity",
+      "qtyIncrease": "Increase quantity",
+      "presetSub": "{layer} mm · {infill} %",
       "price": "Price",
       "provisionalPrice": "Provisional price",
       "provisionalNote": "Rates are still provisional until public launch.",
       "addToCart": "Add to cart",
       "adding": "Adding...",
       "added": "Added to cart.",
+      "addedShort": "Added",
       "viewCart": "View cart",
       "addError": "Could not add to cart. Please try again.",
       "specs": "Model specifications",
@@ -669,9 +772,9 @@
       "scalableRange": "{min}–{max} %",
       "scalableNo": "Fixed size",
       "foodSafe": "FDM prints carry no food-safe claim.",
-      "attributionTitle": "Licence attribution",
+      "attributionTitle": "License attribution",
       "attributionCreator": "Creator",
-      "attributionLicense": "Licence",
+      "attributionLicense": "License",
       "attributionSource": "View original source",
       "attributionModified": "Adapted for reliable P1S printing"
     }
@@ -705,8 +808,8 @@
     "requote": "Recalculate",
     "requoteRunning": "Recalculating with the latest profile…",
     "requoteFailed": "Could not recalculate. Try again or upload the file again.",
-    "colourUnavailableBadge": "Colour sold out",
-    "blockedColourUnavailable": "A colour just sold out; remove that item and pick another colour before checkout.",
+    "colourUnavailableBadge": "Color sold out",
+    "blockedColourUnavailable": "A color just sold out; remove that item and pick another color before checkout.",
     "requestReview": "Request a new review",
     "requestReviewHint": "The reviewed price has expired. Ask the team to look again; the old price is their starting point.",
     "requestReviewFailed": "Could not send the request. Try again."
@@ -724,7 +827,7 @@
     "columns": {
       "model": "Model",
       "category": "Category",
-      "license": "Licence",
+      "license": "License",
       "preslice": "Pre-slice",
       "status": "Status",
       "actions": "Actions"
@@ -739,7 +842,12 @@
       "preslice": "Re-slice",
       "publish": "Publish",
       "archive": "Archive",
-      "viewPublic": "Open"
+      "viewPublic": "Open",
+      "render": "Create render",
+      "rendering": "Rendering…",
+      "renderNoFilament": "No filament color is in stock for this model.",
+      "renderDone": "Render saved as a catalog photo.",
+      "renderFailed": "Could not create the render. Try again."
     },
     "gates": {
       "ipCleared": "IP / trademark cleared",
@@ -754,20 +862,20 @@
       "tags": "Tags (comma-separated)",
       "materials": "Allowed materials",
       "designSource": "Design source",
-      "licenseType": "Licence type",
+      "licenseType": "License type",
       "creatorName": "Creator name (CC0/CC BY)",
       "originalTitle": "Original title",
       "sourceUrl": "Source URL",
-      "licenseVersion": "Licence version (e.g. 4.0)",
+      "licenseVersion": "License version (e.g. 4.0)",
       "retrievedAt": "Retrieved date (YYYY-MM-DD)",
       "modelFile": "Model file (.stl, .3mf, .obj)",
       "photos": "Print photos (.jpg, .png, .webp)",
-      "proofFile": "Licence proof file",
+      "proofFile": "License proof file",
       "submit": "Save Draft & Queue Pre-slices",
       "submitting": "Saving..."
     },
     "bulk": {
-      "hint": "Upload one .zip containing `catalog.csv` plus model files, photos and licence proofs.",
+      "hint": "Upload one .zip containing `catalog.csv` plus model files, photos and license proofs.",
       "file": "ZIP archive",
       "submit": "Import ZIP + CSV",
       "importing": "Importing...",
@@ -859,7 +967,7 @@
       "packed": "Packed",
       "shipped": "Shipped with J&T",
       "completed": "Completed",
-      "cancelled": "Cancelled"
+      "cancelled": "Canceled"
     },
     "payment": {
       "title": "Complete payment before the deadline expires",
@@ -872,10 +980,10 @@
       "openDuitku": "Open Duitku payment page",
       "pollingHint": "This page refreshes automatically once payment is confirmed.",
       "paidBanner": "Payment confirmed! Your order is now queued for printing on our Bambu Lab P1S.",
-      "cancelledBanner": "This order was cancelled or its 24-hour payment window expired.",
+      "cancelledBanner": "This order was canceled or its 24-hour payment window expired.",
       "productionBanner": "Your order is being produced on our Bambu Lab P1S.",
       "shippedBanner": "Your order is on its way with J&T. Receipt number: {awb}.",
-      "completedBanner": "Order completed. Thank you for printing with Plastix!"
+      "completedBanner": "Order completed. Thank you for printing with Taktils!"
     },
     "tracker": {
       "title": "Production & delivery progress"
@@ -904,7 +1012,7 @@
       "reasons": {
         "file_deleted": "the file was deleted",
         "unavailable": "no longer available",
-        "colour_unavailable": "colour sold out",
+        "colour_unavailable": "color sold out",
         "needs_review": "needs a new review, upload the file again"
       },
       "errors": {
@@ -960,7 +1068,7 @@
     "createdAt": "Created",
     "paidAt": "Paid",
     "eta": "Est. ship date",
-    "paidAfterCancel": "A payment arrived after this order was cancelled or expired. Check Duitku, then record a refund for the customer.",
+    "paidAfterCancel": "A payment arrived after this order was canceled or expired. Check Duitku, then record a refund for the customer.",
     "nextStep": {
       "title": "Next step",
       "inProduction": "This order is in the production queue. Start, finish and failed prints are recorded there.",
@@ -973,8 +1081,8 @@
       "shippedWith": "Shipped with receipt {awb}. Mark completed once delivered.",
       "complete": "Mark completed",
       "done": "Order completed.",
-      "refundOutstanding": "Order cancelled. Refund not yet recorded: Rp {amount}.",
-      "cancelled": "Order cancelled.",
+      "refundOutstanding": "Order canceled. Refund not yet recorded: Rp {amount}.",
+      "cancelled": "Order canceled.",
       "awaiting": "Waiting for the customer's payment. Cancels automatically after 24 hours."
     },
     "errors": {
@@ -1054,7 +1162,7 @@
       "order_paid": "Payment received",
       "order_status": "Status updated automatically",
       "order_step": "Changed by staff",
-      "order_cancel": "Order cancelled",
+      "order_cancel": "Order canceled",
       "order_refund": "Refund recorded",
       "order_expired": "Expired automatically",
       "order_paid_after_cancel": "Payment arrived after cancellation",
@@ -1234,10 +1342,10 @@
   "adminMaterials": {
     "title": "Materials & stock",
     "back": "← Admin",
-    "lede": "Available = stock − reservations of paid orders. Colours with nothing available are hidden from customers automatically; production deducts the weighed amount.",
+    "lede": "Available = stock − reservations of paid orders. Colors with nothing available are hidden from customers automatically; production deducts the weighed amount.",
     "offered": "Offered",
-    "newColour": "New colour",
-    "noColours": "No colours yet.",
+    "newColour": "New color",
+    "noColours": "No colors yet.",
     "hidden": "hidden",
     "finishes": {
       "matte": "Matte",
@@ -1264,18 +1372,18 @@
       "confirm": "Save stock"
     },
     "colourSheet": {
-      "createTitle": "New {material} colour",
-      "editTitle": "Edit colour",
-      "colorName": "Colour name",
+      "createTitle": "New {material} color",
+      "editTitle": "Edit color",
+      "colorName": "Color name",
       "brand": "Brand",
-      "colorHex": "Colour",
+      "colorHex": "Color",
       "finish": "Finish",
       "translucent": "Clear / translucent",
       "pricePerKg": "Price per kg",
       "density": "Density",
       "threshold": "Low-stock threshold",
-      "startsEmpty": "A new colour starts at 0 g and appears to customers once stock is added.",
-      "confirm": "Save colour"
+      "startsEmpty": "A new color starts at 0 g and appears to customers once stock is added.",
+      "confirm": "Save color"
     },
     "errors": {
       "generic": "Could not save. Try again.",
@@ -1285,7 +1393,7 @@
       "not_found": "Not found. Reload the page.",
       "reason_required": "Enter a reason for the stock change.",
       "stock_negative": "Stock cannot go below 0 g.",
-      "color_invalid": "The colour must be #RRGGBB."
+      "color_invalid": "The color must be #RRGGBB."
     }
   },
   "adminPricing": {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { easeOut, LAND_MS, MOMENT_MS, momentAt, sceneMotion } from './stage-motion.ts';
+import { easeOut, LAND_MS, MOMENT_MS, momentAt, momentRunning, sceneMotion } from './stage-motion.ts';
 
 describe('stage motion', () => {
   it('follows the one ease-out curve of the design tokens', () => {
@@ -38,10 +38,29 @@ describe('stage motion', () => {
       idleSway: true,
       frameloop: 'always',
     });
+    // A passive scene never sways, so it renders on demand even on screen.
+    expect(sceneMotion({ reducedMotion: false, visible: true, interactive: false })).toEqual({
+      idleSway: false,
+      frameloop: 'demand',
+    });
+    expect(sceneMotion({ reducedMotion: false, visible: true, interactive: true })).toEqual({
+      idleSway: true,
+      frameloop: 'always',
+    });
     // Off screen nothing moves, so nothing renders until the stage is back.
     expect(sceneMotion({ reducedMotion: false, visible: false })).toEqual({
       idleSway: false,
       frameloop: 'demand',
     });
+  });
+
+  it('keeps asking for frames while the moment plays, then stops', () => {
+    // A passive scene renders on demand, so the moment must request each frame itself.
+    expect(momentRunning(0)).toBe(true);
+    expect(momentRunning(MOMENT_MS - 1)).toBe(true);
+    expect(momentRunning(MOMENT_MS)).toBe(false);
+    // Reduced motion and instant scenes read Infinity: nothing left to draw, labels already final.
+    expect(momentRunning(Number.POSITIVE_INFINITY)).toBe(false);
+    expect(momentAt(Number.POSITIVE_INFINITY, true).measure).toEqual([1, 1, 1]);
   });
 });

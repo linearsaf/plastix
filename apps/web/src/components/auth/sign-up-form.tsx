@@ -1,6 +1,6 @@
 'use client';
 
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@plastix/auth/policy';
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@taktils/auth/policy';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button, buttonClassName } from '@/components/ui/button.tsx';

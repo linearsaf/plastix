@@ -1,18 +1,14 @@
 'use client';
 
-import { ArrowLeft, Box, ExternalLink, Info, ShieldAlert } from 'lucide-react';
-import dynamic from 'next/dynamic';
+import { ArrowLeft, ExternalLink, Info, ShieldAlert } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Link } from '@/i18n/navigation.ts';
-import { cx } from '@/lib/cx.ts';
 import { catalogMediaUrl } from '@/lib/library-format.ts';
+import { pickDefaultCombination } from '@/lib/product-defaults.ts';
 import type { CatalogProductDetail } from '@/lib/server/library.ts';
-import { ProductConfigurator } from './product-configurator.tsx';
-
-const CatalogViewer = dynamic(() => import('./catalog-viewer.tsx').then((m) => m.CatalogViewer), {
-  ssr: false,
-});
+import { ProductConfigurator, type ProductSelection } from './product-configurator.tsx';
+import { ProductGallery } from './product-gallery.tsx';
 
 export interface ProductDetailProps {
   product: CatalogProductDetail;
@@ -25,18 +21,15 @@ export function ProductDetail({ product }: ProductDetailProps) {
   const title = locale === 'en' && product.titleEn ? product.titleEn : product.title;
   const description = locale === 'en' && product.descriptionEn ? product.descriptionEn : product.description;
 
-  const hasPhotos = product.photos.length > 0;
-  const [tab, setTab] = useState<'photos' | 'viewer'>(hasPhotos ? 'photos' : 'viewer');
-  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
-  const [activeColorHex, setActiveColorHex] = useState<string | undefined>(
-    product.combinations[0]?.filaments[0]?.colorHex,
-  );
-
-  const activePhotoKey = product.photos[activePhotoIdx] ?? product.photos[0];
   const previewUrl = product.previewStorageKey ? catalogMediaUrl(product.previewStorageKey) : null;
+  // Seeded like the configurator, so the first paint shows the material it opens on.
+  const [selection, setSelection] = useState<ProductSelection>(() => ({
+    materialCode: pickDefaultCombination(product.combinations)?.materialCode ?? 'PLA',
+    filaments: [],
+  }));
 
   return (
-    <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-8 sm:px-10">
+    <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 pt-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:px-10 lg:pt-6 lg:pb-8">
       <div>
         <Link
           href="/library"
@@ -47,90 +40,22 @@ export function ProductDetail({ product }: ProductDetailProps) {
         </Link>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(340px,0.85fr)]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-pressed={tab === 'photos'}
-                onClick={() => setTab('photos')}
-                className={cx(
-                  'sq-badge h-8 cursor-pointer border px-3 font-mono text-[12px] font-medium',
-                  tab === 'photos'
-                    ? 'border-ink bg-ink text-raised'
-                    : 'border-line bg-raised text-ink-soft hover:text-ink',
-                )}
-              >
-                {t('photosTab')}
-              </button>
-              <button
-                type="button"
-                aria-pressed={tab === 'viewer'}
-                onClick={() => setTab('viewer')}
-                className={cx(
-                  'sq-badge h-8 cursor-pointer border px-3 font-mono text-[12px] font-medium',
-                  tab === 'viewer'
-                    ? 'border-ink bg-ink text-raised'
-                    : 'border-line bg-raised text-ink-soft hover:text-ink',
-                )}
-              >
-                {t('viewerTab')}
-              </button>
-            </div>
+      {/* Phones: gallery, header, specs, configurator (via `order`). From lg the right column holds the
+          header above the configurator, so the title and price share the first screen with the gallery. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(340px,0.85fr)] lg:gap-x-8">
+        <div className="order-1 flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1">
+          <ProductGallery
+            title={title}
+            photos={product.photos}
+            previewUrl={previewUrl}
+            materialCode={selection.materialCode}
+            filaments={selection.filaments}
+            sizeMm={product.dimensionsMm}
+          />
+        </div>
 
-            {tab === 'photos' ? (
-              <div className="flex flex-col gap-3">
-                <div
-                  data-squircle={24}
-                  className="sq-tile relative aspect-[4/3] w-full overflow-hidden border border-line bg-raised"
-                >
-                  {activePhotoKey ? (
-                    // biome-ignore lint/performance/noImgElement: served from catalog media route
-                    <img
-                      src={catalogMediaUrl(activePhotoKey)}
-                      alt={title}
-                      className="size-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex size-full flex-col items-center justify-center gap-2 bg-glacier/15 p-6 text-center text-ink-soft">
-                      <Box className="size-8 opacity-75" aria-hidden="true" />
-                      <p className="max-w-[36ch] text-[13.5px]">{t('noPhoto')}</p>
-                    </div>
-                  )}
-                </div>
-
-                {product.photos.length > 1 && (
-                  <div className="flex flex-wrap gap-2">
-                    {product.photos.map((photoKey, idx) => (
-                      <button
-                        key={photoKey}
-                        type="button"
-                        onClick={() => setActivePhotoIdx(idx)}
-                        className={cx(
-                          'size-16 cursor-pointer overflow-hidden border',
-                          idx === activePhotoIdx
-                            ? 'border-ink ring-1 ring-ink'
-                            : 'border-line opacity-75 hover:opacity-100',
-                        )}
-                      >
-                        {/* biome-ignore lint/performance/noImgElement: catalog thumbnail */}
-                        <img
-                          src={catalogMediaUrl(photoKey)}
-                          alt={`${title} ${idx + 1}`}
-                          className="size-full object-cover"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <CatalogViewer previewUrl={previewUrl} colorHex={activeColorHex} label={title} />
-            )}
-          </div>
-
-          <section className="flex flex-col gap-3">
+        <div className="contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:min-w-0 lg:flex-col lg:gap-6 lg:self-start lg:sticky lg:top-20">
+          <section data-slot="product-header" className="order-2 flex flex-col gap-3 lg:order-none">
             <div className="flex flex-wrap items-center gap-2">
               {product.categories.map((cat) => (
                 <Link
@@ -143,11 +68,19 @@ export function ProductDetail({ product }: ProductDetailProps) {
               ))}
             </div>
             <h1 className="display text-[28px] leading-tight text-ink sm:text-[36px]">{title}</h1>
-            <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink-soft">{description}</p>
+            <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink-soft lg:line-clamp-2">
+              {description}
+            </p>
           </section>
 
+          <div className="order-4 lg:order-none">
+            <ProductConfigurator product={product} onSelectionChange={setSelection} />
+          </div>
+        </div>
+
+        <div className="order-3 flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-2">
           <section
-            data-squircle={20}
+            data-squircle={14}
             className="sq-tile border border-line bg-raised p-5"
             aria-label={t('specs')}
           >
@@ -198,7 +131,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
           {product.attribution && (
             <section
               aria-label={t('attributionTitle')}
-              data-squircle={20}
+              data-squircle={14}
               className="sq-tile border border-line bg-raised p-5 text-[13.5px]"
             >
               <div className="flex items-center gap-2 font-mono text-[12px] font-semibold tracking-[0.06em] text-ink-soft uppercase">
@@ -240,10 +173,6 @@ export function ProductDetail({ product }: ProductDetailProps) {
               </div>
             </section>
           )}
-        </div>
-
-        <div className="lg:sticky lg:top-20 lg:self-start">
-          <ProductConfigurator product={product} onActiveColorChange={setActiveColorHex} />
         </div>
       </div>
     </div>

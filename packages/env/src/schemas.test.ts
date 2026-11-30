@@ -13,7 +13,7 @@ describe('schemas', () => {
       expect(valkeyEnv.safeParse({ VALKEY_URL: url }).success).toBe(true);
   });
   const badUrls = ['localhost:3000', 'javascript:alert(1)', 'file:///etc/passwd'];
-  const goodUrls = ['http://localhost:3000', 'https://plastix.id'];
+  const goodUrls = ['http://localhost:3000', 'https://taktils.com'];
   it('rejects non-http(s) APP_URL', () => {
     for (const url of badUrls) expect(baseEnv.safeParse({ APP_URL: url }).success).toBe(false);
   });

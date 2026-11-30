@@ -39,7 +39,6 @@ function renderStage(props: Partial<PlateStageProps> = {}, locale: 'id' | 'en' =
     onChooseFile: vi.fn(),
     onDismissError: vi.fn(),
     onSlotChange: vi.fn(),
-    onTryMulticolor: vi.fn(),
   };
   const view = render(
     <NextIntlClientProvider locale={locale} messages={locale === 'id' ? id : en}>
@@ -191,6 +190,16 @@ describe('PlateStage', () => {
     expect(stage.className).toContain('stage-light');
   });
 
+  it('keeps the shared Light/Dark switch in the header, pressed to match the stage', async () => {
+    const { stage } = renderStage();
+    const user = userEvent.setup();
+
+    expect(within(stage).getByRole('button', { name: 'Light' }).getAttribute('aria-pressed')).toBe('true');
+    await user.click(within(stage).getByRole('button', { name: 'Dark' }));
+    expect(within(stage).getByRole('button', { name: 'Dark' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(stage).getByRole('button', { name: 'Light' }).getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('gives a two-part model two chips for PLA', () => {
     const { stage } = renderStage({ model: twoPart, slots: ['pla-hijau', 'pla-putih'] });
 
@@ -239,14 +248,5 @@ describe('PlateStage', () => {
 
     expect(screen.getByRole('alert').textContent).toContain('pelangi.3mf');
     expect(screen.getByRole('alert').textContent).toContain('4');
-  });
-
-  it('offers a multi-colour sample file', async () => {
-    const user = userEvent.setup();
-    const { stage, onTryMulticolor } = renderStage();
-
-    await user.click(within(stage).getByRole('button', { name: 'Coba file contoh multi-warna' }));
-
-    expect(onTryMulticolor).toHaveBeenCalledTimes(1);
   });
 });

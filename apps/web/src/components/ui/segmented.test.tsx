@@ -92,3 +92,14 @@ describe('Segmented', () => {
     expect(document.activeElement).toBe(screen.getByRole('radio', { name: /Detail/ }));
   });
 });
+
+describe('Segmented sub values on Glacier', () => {
+  it('keep a solid colour (no opacity fade) so the secondary text stays readable', () => {
+    render(
+      <Segmented label="Kualitas" tone="glacier" options={presets} value="standar" onChange={() => {}} />,
+    );
+    const off = screen.getByText('0,12');
+    expect(off.className).not.toMatch(/opacity/);
+    expect(off.className).toContain('text-glacier-ink');
+  });
+});

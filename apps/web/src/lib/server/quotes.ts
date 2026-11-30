@@ -1,5 +1,5 @@
-import { quoteExpiresAt } from '@plastix/core';
-import { assessments, type Database, materials, modelFiles, sliceResults } from '@plastix/db';
+import { quoteExpiresAt } from '@taktils/core';
+import { assessments, type Database, materials, modelFiles, sliceResults } from '@taktils/db';
 import {
   enqueueSlice,
   progressOf,
@@ -10,8 +10,8 @@ import {
   sliceJobData,
   sliceOutcome,
   sliceProgress,
-} from '@plastix/queue';
-import type { StorageDriver } from '@plastix/storage';
+} from '@taktils/queue';
+import type { StorageDriver } from '@taktils/storage';
 import { and, desc, eq, isNull, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordFunnelEvent } from './funnel.ts';

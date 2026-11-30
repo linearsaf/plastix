@@ -2,9 +2,9 @@ import { defineRouting } from 'next-intl/routing';
 
 export const routing = defineRouting({
   locales: ['id', 'en'],
-  defaultLocale: 'id',
+  defaultLocale: 'en',
   localePrefix: 'as-needed',
-  // `/` is always Indonesian: many Indonesian phones run an English OS. English lives at `/en`.
+  // `/` is always English (the brand copy is English); Indonesian lives at `/id`, chosen by hand.
   localeDetection: false,
   // Internal names are the Indonesian paths; English gets its own words (Q22).
   pathnames: {

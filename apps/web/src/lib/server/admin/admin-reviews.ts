@@ -1,8 +1,9 @@
-import { quoteExpiresAt } from '@plastix/core';
-import { assessments, cartItems, carts, type Database, modelFiles, user } from '@plastix/db';
-import { type Mailer, type OrderEmailLocale, reviewApprovedEmail, reviewRejectedEmail } from '@plastix/mail';
+import { quoteExpiresAt } from '@taktils/core';
+import { assessments, cartItems, carts, type Database, modelFiles, user } from '@taktils/db';
+import { type Mailer, type OrderEmailLocale, reviewApprovedEmail, reviewRejectedEmail } from '@taktils/mail';
 import { and, desc, eq, isNotNull, isNull, lte, min, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { getPathname } from '@/i18n/navigation.ts';
 import { latestPricingConfig } from '../price.ts';
 import { audit } from './audit.ts';
 
@@ -224,8 +225,8 @@ async function notify(
   }
 }
 
-const localized = (deps: ReviewDeps, id: string, en: string) =>
-  `${deps.appUrl}${deps.locale === 'en' ? en : id}`;
+const localized = (deps: ReviewDeps, href: '/keranjang' | '/unggah') =>
+  `${deps.appUrl}${getPathname({ locale: deps.locale === 'en' ? 'en' : 'id', href })}`;
 
 export const approveSchema = z.object({
   /** Price for one unit; the cart multiplies by quantity. */
@@ -289,7 +290,7 @@ export async function approveReview(
       fileName,
       unitPriceIdr: data.unitPriceIdr,
       expiresAt,
-      cartUrl: localized(deps, '/keranjang', '/en/cart'),
+      cartUrl: localized(deps, '/keranjang'),
     }),
   );
   return { expiresAt };
@@ -347,7 +348,7 @@ export async function extendReview(
       fileName,
       unitPriceIdr,
       expiresAt,
-      cartUrl: localized(deps, '/keranjang', '/en/cart'),
+      cartUrl: localized(deps, '/keranjang'),
     }),
   );
   return { expiresAt };
@@ -394,7 +395,7 @@ export async function rejectReview(
       customerName: person.name,
       fileName,
       reason,
-      uploadUrl: localized(deps, '/unggah', '/en/upload'),
+      uploadUrl: localized(deps, '/unggah'),
     }),
   );
 }

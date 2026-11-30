@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
+import { type Box3, BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
 import { MAX_SLOTS } from './demo-filaments.ts';
 import { readModel } from './model/parse-client.ts';
 import { concat, ModelLoadError, type RawModel } from './model/parse-core.ts';
@@ -103,7 +103,14 @@ function geometryOf(positions: Float32Array): BufferGeometry {
   return geometry;
 }
 
-const round = (n: number) => Math.round(n * 1000) / 1000;
+/** Rounds to micrometres, the precision the plate reports sizes in. */
+export const round = (n: number) => Math.round(n * 1000) / 1000;
+
+/** Translation that centres a box on the plate origin in X/Y and rests it on the bed (Z = 0). */
+export function plateOffset(box: Box3): [number, number, number] {
+  const center = box.getCenter(new Vector3());
+  return [-center.x, -center.y, -box.min.z];
+}
 
 function measure(name: string, { slots, slotColors, paintSimplified }: Parsed): LoadedModel {
   const geometry = geometryOf(slots.length === 1 ? (slots[0] as Float32Array) : concat(slots));
@@ -127,8 +134,7 @@ function measure(name: string, { slots, slotColors, paintSimplified }: Parsed): 
   }
 
   // Centre on the plate origin and rest on the bed, as the slicer places a model.
-  const center = box.getCenter(new Vector3());
-  const [dx, dy, dz] = [-center.x, -center.y, -box.min.z];
+  const [dx, dy, dz] = plateOffset(box);
   geometry.translate(dx, dy, dz);
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
@@ -157,7 +163,7 @@ function measure(name: string, { slots, slotColors, paintSimplified }: Parsed): 
 }
 
 /** Divergence theorem over the triangles: exact for a closed mesh, an estimate for an open one. */
-function enclosedVolume(geometry: BufferGeometry): number {
+export function enclosedVolume(geometry: BufferGeometry): number {
   const p = geometry.getAttribute('position').array;
   let six = 0;
   for (let i = 0; i + 8 < p.length; i += 9) {

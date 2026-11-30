@@ -1,5 +1,5 @@
 {
-  "name": "@plastix/core",
+  "name": "@taktils/core",
   "private": true,
   "type": "module",
   "exports": {

@@ -48,7 +48,7 @@
 - [ ] **Step 1: `git init -b main` di root repo.**
 - [ ] **Step 2: Tulis file konfigurasi.**
   - `.gitattributes`: `* text=auto eol=lf`, plus `*.png *.jpg *.stl *.3mf *.glb binary`.
-  - `.gitignore`: basis `../plastix/.gitignore` (node_modules, .next, dist, .turbo, *.tsbuildinfo, .env*, kecuali `!.env.example`, logs, Python caches, `storage/`, `tmp/`), tanpa entri `.impeccable` lama.
+  - `.gitignore`: basis `../plastix/.gitignore` (node_modules, .next, dist, .turbo, *.tsbuildinfo, .env*, kecuali `!.env.example`, logs, Python caches, `storage/`, `tmp/`).
   - `.node-version`: `26`. `.editorconfig`: utf-8, lf, indent 2 spasi.
   - `package.json`: `name: "plastix"`, `private: true`, `type: "module"`, `packageManager: "pnpm@12.23.0"`, `engines.node: ">=26 <27"`, scripts `lint: "biome ci ."`, `format: "biome format --write ."`, `typecheck: "turbo run typecheck"`, `test: "turbo run test"`, `check: "pnpm lint && pnpm typecheck && pnpm test"`; devDependencies `@biomejs/biome: "2.6.9"`, `turbo: "^2.11.13"`, `typescript: "^7.0.2"`, `@types/node: "^26.6.11"`, `vitest: "^5.1.2"`.
   - `pnpm-workspace.yaml`: `packages: [apps/*, packages/*]`, `engineStrict: true`.

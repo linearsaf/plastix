@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-const KEY = 'plastix.visit';
+const KEY = 'taktils.visit';
 
 /**
  * Counts a visit once per browser session for the funnel (M9-Q7). Staff pages are skipped so

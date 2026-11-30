@@ -1,10 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '../../../messages/en.json';
 import id from '../../../messages/id.json';
-import { SiteHeader } from './site-header.tsx';
+import { isApplePlatform, SiteHeader } from './site-header.tsx';
 
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
@@ -32,9 +32,9 @@ describe('mobile menu', () => {
     const menu = screen.getByRole('navigation', { name: 'Menu navigasi' });
     const links = within(menu).getAllByRole('link');
     expect(links.slice(0, 3).map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['Library', '/library'],
-      ['Lacak pesanan', '/lacak'],
-      ['Masuk', '/masuk'],
+      ['Library', '/id/library'],
+      ['Lacak pesanan', '/id/lacak'],
+      ['Masuk', '/id/masuk'],
     ]);
     expect(document.activeElement).toBe(links[0]);
 
@@ -64,5 +64,35 @@ describe('mobile menu', () => {
       }),
     );
     expect(screen.queryByRole('navigation', { name: 'Navigation menu' })).toBeNull();
+  });
+});
+
+describe('touch targets', () => {
+  it('keeps the navbar controls at 38 px', () => {
+    renderHeader();
+    const search = screen.getAllByRole('button', { name: 'Cari model siap cetak…' });
+    // The compact icon button (below md) is the one that hides at md; the field above it is a desktop mouse target.
+    expect(search.find((b) => /\bmd:hidden\b/.test(b.className))?.className).toMatch(/\bsize-\[38px\]/);
+    expect(screen.getByRole('button', { name: 'Menu' }).className).toMatch(/\bsize-\[38px\]/);
+    expect(screen.getByRole('link', { name: 'Taktils, ke beranda' }).className).toMatch(/\bh-\[38px\]/);
+    expect(screen.getByRole('link', { name: /Keranjang/ }).className).toMatch(/\bh-\[38px\]/);
+  });
+});
+
+describe('search shortcut key cap', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('reads macOS from User-Agent Client Hints', () => {
+    vi.stubGlobal('navigator', { userAgentData: { platform: 'macOS' }, platform: '', userAgent: '' });
+    expect(isApplePlatform()).toBe(true);
+  });
+
+  it('falls back to navigator.platform, and leaves Windows on Ctrl', () => {
+    vi.stubGlobal('navigator', { platform: 'MacIntel', userAgent: '' });
+    expect(isApplePlatform()).toBe(true);
+    vi.stubGlobal('navigator', { userAgentData: { platform: 'Windows' }, platform: 'Win32', userAgent: '' });
+    expect(isApplePlatform()).toBe(false);
   });
 });

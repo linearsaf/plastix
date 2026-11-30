@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { auditLogs, cartItems, carts, filaments, materials, printerNozzles, shopSettings } from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
+import { auditLogs, cartItems, carts, filaments, materials, printerNozzles, shopSettings } from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getCartSnapshot } from '../cart.ts';
@@ -206,7 +206,7 @@ describe.skipIf(!dockerAvailable)('printers, materials, pricing and settings (M9
     });
     await updateShopSettings(ctx.db, OWNER, {
       softLaunch: true,
-      checkoutAllowlist: [' Saf@Plastix.id ', 'saf@plastix.id', 'teman@example.test'],
+      checkoutAllowlist: [' Saf@Taktils.com ', 'saf@taktils.com', 'teman@example.test'],
       printHoursPerDay: 14,
       workDays: [6, 1, 2, 2],
       holidays: ['2026-12-25'],
@@ -215,7 +215,7 @@ describe.skipIf(!dockerAvailable)('printers, materials, pricing and settings (M9
     const settings = await getShopSettings(ctx.db);
     expect(settings).toMatchObject({
       softLaunch: true,
-      checkoutAllowlist: ['saf@plastix.id', 'teman@example.test'],
+      checkoutAllowlist: ['saf@taktils.com', 'teman@example.test'],
       printHoursPerDay: 14,
       workDays: [1, 2, 6],
       holidays: ['2026-12-25'],

@@ -1,4 +1,4 @@
-import { loadEnv, valkeyEnv } from '@plastix/env';
+import { loadEnv, valkeyEnv } from '@taktils/env';
 import { Redis } from 'ioredis';
 
 export interface RateLimitResult {
@@ -24,13 +24,13 @@ export function createValkeyRateLimiter(redis: Redis): RateLimiter {
 }
 
 // One client per server process, built on first use so `next build` never needs VALKEY_URL.
-const cache = globalThis as unknown as { plastixRateLimiter?: RateLimiter };
+const cache = globalThis as unknown as { taktilsRateLimiter?: RateLimiter };
 
 export function getRateLimiter(): RateLimiter {
-  cache.plastixRateLimiter ??= createValkeyRateLimiter(
+  cache.taktilsRateLimiter ??= createValkeyRateLimiter(
     new Redis(loadEnv(valkeyEnv, process.env).VALKEY_URL, { maxRetriesPerRequest: 3 }),
   );
-  return cache.plastixRateLimiter;
+  return cache.taktilsRateLimiter;
 }
 
 /** First `x-forwarded-for` entry (set by the reverse proxy), else `x-real-ip`, else `'unknown'`. */

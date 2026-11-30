@@ -1,4 +1,4 @@
-import { ac, roles } from '@plastix/auth/roles';
+import { ac, roles } from '@taktils/auth/roles';
 import { adminClient, anonymousClient } from 'better-auth/client/plugins';
 import { createAuthClient } from 'better-auth/react';
 

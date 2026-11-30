@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const ci = process.env.CI === 'true';
-const baseURL = 'http://localhost:3000';
+const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
 
 // Needs the running stack: Postgres, Valkey, the slicer sandbox and the worker (see CLAUDE.md).
 export default defineConfig({

@@ -199,7 +199,8 @@ async function startQuote(user: ReturnType<typeof userEvent.setup>, name = 'kubu
   fireEvent.drop(screen.getByRole('region', { name: 'Area unggah' }), {
     dataTransfer: { types: ['Files'], files: [new File(['solid'], name)] },
   });
-  await waitFor(() => expect(api.streamQuote).toHaveBeenCalled());
+  // Drop → parse → upload → quote → stream: past the default 1 s on a busy CI runner.
+  await waitFor(() => expect(api.streamQuote).toHaveBeenCalled(), { timeout: 5_000 });
 }
 
 describe('UploadWorkspace', () => {
@@ -748,7 +749,7 @@ describe('UploadWorkspace', () => {
     await user.click(addBtn);
     await waitFor(() => expect(screen.getByText('Masuk ke keranjang.')).toBeTruthy());
     expect(fetchMock).toHaveBeenCalledWith('/api/cart', expect.objectContaining({ method: 'POST' }));
-    expect(screen.getByRole('link', { name: 'Lihat keranjang' }).getAttribute('href')).toBe('/keranjang');
+    expect(screen.getByRole('link', { name: 'Lihat keranjang' }).getAttribute('href')).toBe('/id/keranjang');
     fetchMock.mockRestore();
   });
 });

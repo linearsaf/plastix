@@ -10,7 +10,7 @@ describe('order emails', () => {
       orderNumber: 'PLX-20261129-0001',
       totalIdr: 50_000,
       expiresAt: new Date('2026-11-30T10:00:00Z'),
-      paymentUrl: 'https://plastix.id/pesanan/PLX-20261129-0001',
+      paymentUrl: 'https://taktils.com/pesanan/PLX-20261129-0001',
       vaNumber: '700123456',
     });
     expect(awaitId.subject).toContain('Selesaikan pembayaran');
@@ -24,7 +24,7 @@ describe('order emails', () => {
       orderNumber: 'PLX-20261129-0001',
       totalIdr: 50_000,
       estimatedShipDate: '2026-12-03',
-      orderUrl: 'https://plastix.id/en/orders/PLX-20261129-0001',
+      orderUrl: 'https://taktils.com/en/orders/PLX-20261129-0001',
       invoicePdf: pdf,
     });
     expect(paidEn.subject).toContain('Payment received');
@@ -39,7 +39,7 @@ describe('order emails', () => {
       customerName: 'Budi',
       orderNumber: 'PLX-20261129-0001',
       totalIdr: 50_000,
-      libraryUrl: 'https://plastix.id/library',
+      libraryUrl: 'https://taktils.com/library',
     });
     expect(expId.subject).toContain('dibatalkan otomatis');
   });

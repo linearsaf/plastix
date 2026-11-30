@@ -21,7 +21,7 @@ describe('storageEnv', () => {
     const env = loadEnv(storageEnv, {
       STORAGE_DRIVER: 's3',
       S3_ENDPOINT: 'https://abc123.r2.cloudflarestorage.com',
-      S3_BUCKET: 'plastix-prod',
+      S3_BUCKET: 'taktils-prod',
       S3_ACCESS_KEY_ID: 'b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6',
       S3_SECRET_ACCESS_KEY: R2_SECRET,
     });
@@ -51,7 +51,7 @@ describe('storageEnv', () => {
       loadEnv(storageEnv, {
         STORAGE_DRIVER: 's3',
         S3_ENDPOINT: 'http://abc123.r2.cloudflarestorage.com',
-        S3_BUCKET: 'plastix-prod',
+        S3_BUCKET: 'taktils-prod',
         S3_ACCESS_KEY_ID: 'b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6',
         S3_SECRET_ACCESS_KEY: R2_SECRET,
       }),

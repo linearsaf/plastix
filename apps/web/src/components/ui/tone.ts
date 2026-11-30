@@ -7,7 +7,7 @@
 export type Tone = 'paper' | 'glacier' | 'dark';
 
 export const focusRing: Record<Tone, string> = {
-  paper: 'focus-visible:outline-glacier-deep',
+  paper: 'focus-visible:outline-ink',
   glacier: 'focus-visible:outline-ink',
   dark: 'focus-visible:outline-glacier',
 };

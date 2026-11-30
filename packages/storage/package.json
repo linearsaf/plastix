@@ -1,5 +1,5 @@
 {
-  "name": "@plastix/storage",
+  "name": "@taktils/storage",
   "private": true,
   "type": "module",
   "exports": {
@@ -12,7 +12,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1178.0",
     "@aws-sdk/s3-request-presigner": "^3.1178.0",
-    "@plastix/env": "workspace:*"
+    "@taktils/env": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

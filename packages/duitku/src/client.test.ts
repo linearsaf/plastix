@@ -21,15 +21,15 @@ const inquiry = {
   merchantOrderId: 'ORD-0001-1',
   paymentAmount: 100_500,
   paymentMethod: 'SP',
-  productDetails: 'Cetak 3D Plastix',
+  productDetails: 'Cetak 3D Taktils',
   email: 'pembeli@contoh.com',
   customerVaName: 'Pembeli',
   itemDetails: [
     { name: 'Cetak PLA Standar', price: 45_000, quantity: 2 },
     { name: 'Ongkir J&T', price: 10_500, quantity: 1 },
   ],
-  callbackUrl: 'https://plastix.id/api/duitku/callback',
-  returnUrl: 'https://plastix.id/pesanan/ORD-0001',
+  callbackUrl: 'https://taktils.com/api/duitku/callback',
+  returnUrl: 'https://taktils.com/pesanan/ORD-0001',
   expiryPeriod: 1440,
 };
 

@@ -1,5 +1,5 @@
 {
-  "name": "@plastix/auth",
+  "name": "@taktils/auth",
   "private": true,
   "type": "module",
   "exports": {
@@ -13,9 +13,9 @@
     "create-owner": "node --env-file-if-exists=../../.env src/scripts/create-owner.ts"
   },
   "dependencies": {
-    "@plastix/db": "workspace:*",
-    "@plastix/env": "workspace:*",
-    "@plastix/mail": "workspace:*",
+    "@taktils/db": "workspace:*",
+    "@taktils/env": "workspace:*",
+    "@taktils/mail": "workspace:*",
     "better-auth": "1.7.28",
     "drizzle-orm": "0.45.4",
     "ioredis": "^6.1.0"

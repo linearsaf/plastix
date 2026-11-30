@@ -1,4 +1,4 @@
-import type { SlicerEnv } from '@plastix/env';
+import type { SlicerEnv } from '@taktils/env';
 import { DockerExecTransport } from './docker-exec-transport.ts';
 import { createJobsDir, type JobsDir } from './jobs-dir.ts';
 import { SocketTransport } from './socket-transport.ts';

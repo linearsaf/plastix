@@ -3,16 +3,16 @@ import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { assessments, modelFiles, seed, sliceResults } from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
+import { assessments, modelFiles, seed, sliceResults } from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
 import {
   connectionFromUrl,
   createSliceQueue,
   enqueueSlice,
   QUEUE_SLICE,
   type SliceJobData,
-} from '@plastix/queue';
-import { buildUploadKey, FsStorageDriver } from '@plastix/storage';
+} from '@taktils/queue';
+import { buildUploadKey, FsStorageDriver } from '@taktils/storage';
 import { Worker } from 'bullmq';
 import { eq } from 'drizzle-orm';
 import { GenericContainer, type StartedTestContainer } from 'testcontainers';
@@ -148,7 +148,7 @@ describe.skipIf(!dockerAvailable)('slice processor', () => {
   beforeAll(async () => {
     ctx = await startMigratedDb();
     await seed(ctx.db);
-    root = await mkdtemp(join(tmpdir(), 'plastix-worker-'));
+    root = await mkdtemp(join(tmpdir(), 'taktils-worker-'));
     jobsHost = join(root, 'jobs');
     const storage = new FsStorageDriver({
       rootDir: join(root, 'storage'),

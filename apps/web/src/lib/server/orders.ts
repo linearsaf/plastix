@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { generateInvoicePdf, type OrderStatus, transition } from '@plastix/core';
+import { generateInvoicePdf, type OrderStatus, transition } from '@taktils/core';
 import {
   addresses,
   auditLogs,
@@ -13,11 +13,12 @@ import {
   shipments,
   shopSettings,
   user as userTable,
-} from '@plastix/db';
-import { isDuitkuIp, verifyCallback } from '@plastix/duitku';
-import { type Mailer, type OrderEmailLocale, orderAwaitingPaymentEmail, orderPaidEmail } from '@plastix/mail';
+} from '@taktils/db';
+import { isDuitkuIp, verifyCallback } from '@taktils/duitku';
+import { type Mailer, type OrderEmailLocale, orderAwaitingPaymentEmail, orderPaidEmail } from '@taktils/mail';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
+import { getPathname } from '@/i18n/navigation.ts';
 import { audit } from './admin/audit.ts';
 import { createProductionJobsForOrder, syncOrderProgress } from './admin/production-sync.ts';
 import { getCartSnapshot } from './cart.ts';
@@ -164,14 +165,17 @@ export async function createCheckoutOrder(
   const orderNumber = generateOrderNumber();
   const paymentExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
   const appUrl = deps.appUrl ?? process.env.APP_URL ?? 'http://localhost:3000';
-  const orderPath = input.locale === 'en' ? `/en/orders/${orderNumber}` : `/pesanan/${orderNumber}`;
+  const orderPath = getPathname({
+    locale: input.locale === 'en' ? 'en' : 'id',
+    href: { pathname: '/pesanan/[orderNumber]', params: { orderNumber } },
+  });
   const duitku = deps.duitku ?? getDuitkuRuntime();
 
   const inquiry = await duitku.createInquiry({
     merchantOrderId: orderNumber,
     paymentAmount: totalIdr,
     paymentMethod: input.paymentMethod,
-    productDetails: `Plastix 3D Print ${orderNumber}`,
+    productDetails: `Taktils 3D Print ${orderNumber}`,
     email: customer.email,
     customerVaName: resolvedAddress.recipientName.slice(0, 60),
     itemDetails: [
@@ -342,7 +346,7 @@ export async function buildOrderInvoiceData(db: Database, orderNumber: string) {
   const pdfBytes = await generateInvoicePdf({
     orderNumber: order.orderNumber,
     paidAt: order.paidAt ?? order.createdAt,
-    customerName: customer?.name ?? 'Pelanggan Plastix',
+    customerName: customer?.name ?? 'Pelanggan Taktils',
     customerEmail: customer?.email ?? '',
     shippingAddress: formatShippingAddress(order.shippingAddressSnapshotJson),
     shippingService: `J&T ${shipment?.serviceCode ?? 'EZ'}`,
@@ -499,13 +503,16 @@ export async function processDuitkuWebhook(
       if (invoiceBundle?.customer?.email) {
         const appUrl = deps.appUrl ?? process.env.APP_URL ?? 'http://localhost:3000';
         const locale = deps.locale ?? 'id';
-        const orderUrl = `${appUrl}${locale === 'en' ? '/en/orders/' : '/pesanan/'}${order.orderNumber}`;
+        const orderUrl = `${appUrl}${getPathname({
+          locale: locale === 'en' ? 'en' : 'id',
+          href: { pathname: '/pesanan/[orderNumber]', params: { orderNumber: order.orderNumber } },
+        })}`;
         const etaDate = (order.estimatedCompletionAt ?? paidAt).toISOString().slice(0, 10);
         await mailer.send(
           orderPaidEmail({
             to: invoiceBundle.customer.email,
             locale,
-            customerName: invoiceBundle.customer.name || 'Pelanggan Plastix',
+            customerName: invoiceBundle.customer.name || 'Pelanggan Taktils',
             orderNumber: order.orderNumber,
             totalIdr: order.totalIdr,
             estimatedShipDate: etaDate,

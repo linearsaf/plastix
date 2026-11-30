@@ -1,4 +1,4 @@
-import { type Grams, type OrderStatus, progressEvents, reservationsFor, transition } from '@plastix/core';
+import { type Grams, type OrderStatus, progressEvents, reservationsFor, transition } from '@taktils/core';
 import {
   filaments,
   modelFiles,
@@ -7,7 +7,7 @@ import {
   printers,
   productionJobs,
   sliceResults,
-} from '@plastix/db';
+} from '@taktils/db';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { audit, type DbOrTx } from './audit.ts';
 

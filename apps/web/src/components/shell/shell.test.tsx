@@ -45,7 +45,7 @@ describe('account menu', () => {
   it('shows Masuk to guests and anonymous visitors', () => {
     renderIn(<SiteHeader />);
     const nav = screen.getByRole('navigation', { name: 'Navigasi utama' });
-    expect(within(nav).getByRole('link', { name: 'Masuk' })).toHaveAttribute('href', '/masuk');
+    expect(within(nav).getByRole('link', { name: 'Masuk' })).toHaveAttribute('href', '/id/masuk');
     expect(screen.queryByRole('button', { name: /Menu akun/ })).toBeNull();
   });
 
@@ -58,11 +58,11 @@ describe('account menu', () => {
     await user.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     const menu = screen.getByRole('navigation', { name: 'Menu akun' });
-    expect(within(menu).getByRole('link', { name: 'Akun' })).toHaveAttribute('href', '/akun');
+    expect(within(menu).getByRole('link', { name: 'Akun' })).toHaveAttribute('href', '/id/akun');
     expect(within(menu).queryByRole('link', { name: 'Admin' })).toBeNull();
     await user.click(within(menu).getByRole('button', { name: 'Keluar' }));
     expect(client.signOut).toHaveBeenCalled();
-    expect(nav.hardNavigate).toHaveBeenCalledWith('/');
+    expect(nav.hardNavigate).toHaveBeenCalledWith('/id');
   });
 
   it('adds Admin for staff, and closes on Esc returning focus', async () => {
@@ -72,8 +72,8 @@ describe('account menu', () => {
     const trigger = screen.getByRole('button', { name: 'Account menu: Rina Putri' });
     await user.click(trigger);
     const menu = screen.getByRole('navigation', { name: 'Account menu' });
-    expect(within(menu).getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/en/admin');
-    expect(within(menu).getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/en/account');
+    expect(within(menu).getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
+    expect(within(menu).getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('navigation', { name: 'Account menu' })).toBeNull();
     expect(document.activeElement).toBe(trigger);
@@ -85,7 +85,7 @@ describe('account menu', () => {
     renderIn(<SiteHeader />);
     await user.click(screen.getByRole('button', { name: 'Menu' }));
     const menu = screen.getByRole('navigation', { name: 'Menu navigasi' });
-    expect(within(menu).getByRole('link', { name: 'Akun' })).toHaveAttribute('href', '/akun');
+    expect(within(menu).getByRole('link', { name: 'Akun' })).toHaveAttribute('href', '/id/akun');
     expect(within(menu).queryByRole('link', { name: 'Masuk' })).toBeNull();
   });
 });
@@ -136,17 +136,20 @@ describe('footer and placeholders', () => {
     const footer = screen.getByRole('contentinfo');
     expect(within(footer).getByRole('link', { name: 'Kebijakan toko' })).toHaveAttribute(
       'href',
-      '/kebijakan',
+      '/id/kebijakan',
     );
-    expect(within(footer).getByRole('link', { name: 'Cara kerja' })).toHaveAttribute('href', '/cara-kerja');
-    expect(within(footer).getByRole('link', { name: 'Lacak pesanan' })).toHaveAttribute('href', '/lacak');
+    expect(within(footer).getByRole('link', { name: 'Cara kerja' })).toHaveAttribute(
+      'href',
+      '/id/cara-kerja',
+    );
+    expect(within(footer).getByRole('link', { name: 'Lacak pesanan' })).toHaveAttribute('href', '/id/lacak');
     expect(within(footer).getByRole('group', { name: 'Bahasa' })).toBeInTheDocument();
   });
 
   it('gives every placeholder a title, one sentence and a way back', () => {
     renderIn(<PlaceholderPage page="upload" />, 'en');
     expect(screen.getByRole('heading', { level: 1, name: 'Upload a file' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/en');
+    expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/');
   });
 });
 

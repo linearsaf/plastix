@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { THEME_COLOR } from '../lib/theme-color.ts';
 
 const srcDir = join(import.meta.dirname, '..');
 const css = readFileSync(join(import.meta.dirname, 'globals.css'), 'utf8');
@@ -8,6 +9,10 @@ const HEX = /#[0-9a-f]{3,8}\b/gi;
 const HAS_HEX = /#[0-9a-f]{3,8}\b/i;
 /** The one source file allowed to hold hex colours: the sample filament stock. */
 const FILAMENT_DATA = join(srcDir, 'lib', 'demo-filaments.ts');
+/** The browser theme colour: a meta tag cannot use CSS variables, so it mirrors --color-paper. */
+const THEME_COLOR_FILE = join(srcDir, 'lib', 'theme-color.ts');
+/** The homepage sample's own filament colours, copied from its 3MF (file data, like the stock). */
+const SAMPLE_FILE = join(srcDir, 'lib', 'home-sample.ts');
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -31,6 +36,7 @@ describe('design tokens', () => {
         '#e4002b',
         '#c40025',
         '#181c20',
+        '#4f6f85',
         '#576e7f',
         '#8fa3b0',
         '#d6e2ea',
@@ -45,9 +51,9 @@ describe('design tokens', () => {
         '#151b22',
         '#2a3542',
         '#181f27',
-        '#232931',
-        '#191e25',
-        '#12161b',
+        '#2e343e',
+        '#f0c77f',
+        '#f0c77f',
         '#0b0e12',
       ]),
     );
@@ -59,7 +65,12 @@ describe('design tokens', () => {
     );
     const filesWithHex = files.filter((f) => HAS_HEX.test(readFileSync(f, 'utf8')));
     // Filament colours are stock data (later Filament.colorHex from the database), not UI tokens.
-    expect(filesWithHex).toEqual([FILAMENT_DATA]);
+    expect(filesWithHex.sort()).toEqual([FILAMENT_DATA, SAMPLE_FILE, THEME_COLOR_FILE].sort());
+  });
+
+  it('keeps the theme-color meta value equal to the paper token', () => {
+    const paper = css.match(/--color-paper:\s*(#[0-9a-f]{6})/i)?.[1];
+    expect(THEME_COLOR.toLowerCase()).toBe(paper?.toLowerCase());
   });
 
   it('zeroes animation and transition under prefers-reduced-motion', () => {

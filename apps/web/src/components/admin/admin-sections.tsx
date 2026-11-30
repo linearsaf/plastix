@@ -1,4 +1,4 @@
-import { can, type Permission } from '@plastix/auth/roles';
+import { can, type Permission } from '@taktils/auth/roles';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation.ts';
 import type { StaticPathname } from '@/i18n/routing.ts';

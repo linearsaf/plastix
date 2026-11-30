@@ -1,5 +1,5 @@
-import { computeLinePrice } from '@plastix/core';
-import { type Database, filaments, pricingConfigs, printers, sliceResults } from '@plastix/db';
+import { computeLinePrice } from '@taktils/core';
+import { type Database, filaments, pricingConfigs, printers, sliceResults } from '@taktils/db';
 import { and, asc, desc, eq, inArray, lte, sql } from 'drizzle-orm';
 import { filamentOffered } from './filament-stock.ts';
 

@@ -1,6 +1,6 @@
-import { transition } from '@plastix/core';
-import { auditLogs, type Database, orders, shipments, user as userTable } from '@plastix/db';
-import { type Mailer, orderCompletedEmail } from '@plastix/mail';
+import { transition } from '@taktils/core';
+import { auditLogs, type Database, orders, shipments, user as userTable } from '@taktils/db';
+import { type Mailer, orderCompletedEmail } from '@taktils/mail';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Tracker } from './tracker.ts';

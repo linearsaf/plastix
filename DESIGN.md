@@ -1,5 +1,5 @@
 ---
-name: Plastix
+name: Taktils
 description: Toko jasa cetak 3D FDM dengan harga dari slicing nyata; beranda adalah slicer yang sudah menyala.
 colors:
   paper: "#f1f3f4"
@@ -23,57 +23,53 @@ colors:
   fail-dark: "#f87171"
 typography:
   display:
-    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Space Grotesk, ui-sans-serif, system-ui, sans-serif"
     fontSize: "72px"
-    fontWeight: 800
+    fontWeight: 700
     lineHeight: 0.94
     letterSpacing: "-0.025em"
-    fontVariation: "'wdth' 120"
   headline:
-    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Space Grotesk, ui-sans-serif, system-ui, sans-serif"
     fontSize: "28px"
-    fontWeight: 800
+    fontWeight: 700
     lineHeight: 1
     letterSpacing: "-0.025em"
-    fontVariation: "'wdth' 120"
   title:
-    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Space Grotesk, ui-sans-serif, system-ui, sans-serif"
     fontSize: "15px"
-    fontWeight: 800
+    fontWeight: 700
     lineHeight: 1
     letterSpacing: "-0.01em"
-    fontVariation: "'wdth' 110"
   body:
-    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Space Grotesk, ui-sans-serif, system-ui, sans-serif"
     fontSize: "15px"
     fontWeight: 400
     lineHeight: 1.55
-    fontVariation: "'wdth' 100"
   lede:
-    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Space Grotesk, ui-sans-serif, system-ui, sans-serif"
     fontSize: "16.5px"
     fontWeight: 400
     lineHeight: 1.58
   label:
-    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Space Grotesk, ui-sans-serif, system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 600
     lineHeight: "16px"
   figure:
-    fontFamily: "Fragment Mono, ui-monospace, monospace"
+    fontFamily: "JetBrains Mono, ui-monospace, monospace"
     fontSize: "20px"
     fontWeight: 400
     lineHeight: 1
     fontFeature: "'tnum'"
   figure-price:
-    fontFamily: "Fragment Mono, ui-monospace, monospace"
+    fontFamily: "JetBrains Mono, ui-monospace, monospace"
     fontSize: "24px"
     fontWeight: 600
     lineHeight: 1
     letterSpacing: "-0.02em"
     fontFeature: "'tnum'"
   mono-label:
-    fontFamily: "Fragment Mono, ui-monospace, monospace"
+    fontFamily: "JetBrains Mono, ui-monospace, monospace"
     fontSize: "11.5px"
     fontWeight: 400
     lineHeight: 1.45
@@ -101,20 +97,22 @@ spacing:
   touch: "44px"
 ---
 
-# Design System: Plastix (Clean Industrial-Tech 60-30-10 & Apple Squircles)
+# Design System: Taktils (Clean Industrial-Tech 60-30-10 & Apple Squircles)
 
 ## Overview
 
 **Creative North Star: "Meja Kerja Slicer Clean Industrial-Tech"**
 
-Plastix memakai sistem desain **60-30-10 Clean Industrial-Tech** dengan sudut kontinu **Apple Continuous Corners (Squircles)**:
+Taktils memakai sistem desain **60-30-10 Clean Industrial-Tech** dengan sudut kontinu **Apple Continuous Corners (Squircles)**:
 - **60% Main Canvas:** `Polar White` (`#F1F3F4`) dan `Pure Surface` (`#FFFFFF`) untuk kanvas halaman, navbar, footer, kartu kategori, search bar, tombol segmen aktif, dialog, dan titik pusat **Light Studio Stage**.
 - **30% Secondary Surface:** `Glacier Blue` (`#9CC6E0`, gradasi halus `#A9CFE6 → #9CC6E0`, border `#86B6D4`) untuk panel konfigurator cetak kiri dan panel workspace `/unggah`.
-- **10% Accent CTA:** `Racing Red` (`#E4002B`, hover `#C40025`, `shadow-cta-red`) dipakai sangat disiplin hanya untuk logo mark `[P]`, teks aksen `pelat P1S.` pada H1 (tanpa kotak stabilo), tombol CTA utama (`Pilih file` / aksi primer), dan badge keranjang saat `count > 0`.
+- **10% Accent CTA:** `Racing Red` (`#E4002B`, hover `#C40025`, `shadow-cta-red`) dipakai sangat disiplin hanya untuk aksen logo Taktils (`public/brand/taktils-logo.svg`, favicon `src/app/icon.svg`), teks aksen baris kedua H1 beranda (`Tangible.`) (tanpa kotak stabilo), tombol CTA utama (`Unggah File 3D` / aksi primer), dan badge keranjang saat `count > 0`.
 
 ## Colors & WCAG AA Compliance
 
 - **Ink / Carbon (`#181C20`)**: teks utama, tombol `Keranjang`, dan angka metrik tabular.
+- **Slate (`#4F6F85`)**: warna logo Taktils; baris pertama H1, judul section beranda, tombol Cart, harga, segmen aktif, tag "Rekomendasi", tautan sekunder, label dimensi stage (≥ 4,7:1 di `paper`).
+- **Panel konfigurator beranda:** permukaan putih `raised` dengan border `glacier` 35 %, garis dalam `line`; bar progres dan titik pemeriksaan lolos (stage Light) memakai `glacier`.
 - **Ink Soft / Steel Slate (`#576E7F`)**: sub-teks, link nav non-aktif, label teknis (kontras ≥ 4,75:1 di `paper` dan ≥ 5,28:1 di `raised`).
 - **Ink Muted (`#8FA3B0`)**: pemisah dekoratif & placeholder ringan saja (bukan teks esensial).
 - **Glacier Deep (`#84B5D4`) & Glacier Ink (`#243B4B`)**: border hover, garis bawah tautan, dan label kontras tinggi di atas panel `Glacier Blue` (≥ 6,4:1).
@@ -137,7 +135,7 @@ Hierarki konsentris didefinisikan di `apps/web/src/styles/globals.css` menggunak
 - `.sq-group` & `.sq-cta` (`16px`) — track `radiogroup` segmen & tombol CTA utama
 - `.sq-tile` (`14px`) — kartu kategori, dock swatch filamen, menu akun, dropzone card
 - `.sq-control` (`12px`) — segmen aktif, search field, input, tombol Keranjang, tombol dropzone
-- `.sq-mark` (`10px`) — mark logo `[P]`, switcher `Light`/`Dark` stage
+- `.sq-mark` (`10px`) — switcher `Light`/`Dark` stage
 - `.sq-badge` (`8px`) — badge hitungan keranjang, ikon kategori, badge dimensi CAD
 - `.sq-swatch` (`7px`) — swatch warna filamen, `<kbd>`, checkbox hak cipta
 
@@ -145,14 +143,14 @@ Hierarki konsentris didefinisikan di `apps/web/src/styles/globals.css` menggunak
 
 ## Typography
 
-- **Display & Body:** `Archivo` (variable width `100..125`, weight `400..900`); display memakai `font-stretch: 120%`, weight `800`, tracking `-0.025em`.
-- **Mono & Angka:** `Fragment Mono` dengan `font-variant-numeric: tabular-nums` wajib untuk seluruh berat, waktu mesin, harga Rupiah, dimensi `mm`, dan label teknis HUD.
+- **Display & Body:** `Space Grotesk` (weight `300..700`); display memakai weight `700`, tracking `-0.03em`.
+- **Mono & Angka:** `JetBrains Mono` dengan `font-variant-numeric: tabular-nums` wajib untuk seluruh berat, waktu mesin, harga Rupiah, dimensi `mm`, dan label teknis HUD.
 
 ## 3D Build Plate Viewport (Light Studio & Cool Dark)
 
 - **Default:** `.stage-light` (`radial-gradient(circle at 50% 48%, #FFFFFF 0%, #E7EDF0 82%)`).
 - **Toggle:** switcher **Light / Dark** di kanan atas HUD stage beralih ke `.stage-dark` (`radial-gradient(circle at 50% 46%, #232C36 0%, #151B22 86%)`).
-- **Canvas Transparan:** `<Canvas gl={{ alpha: true }}>` membiarkan backdrop gradien CSS tampil natural di belakang pelat Carbon-Slate PEI (`#232931` / `#12161B`).
+- **Canvas Transparan:** `<Canvas gl={{ alpha: true }}>` membiarkan backdrop gradien CSS tampil natural di belakang pelat Carbon-Slate PEI: permukaan `#2E343E`, tepi baja emas `#F0C77F`, tebal 0,6 mm, dengan bayangan lembut di bawahnya.
 - **Overlay CAD:** garis margin 6 mm & garis dimensi memakai `Glacier Blue` (`#9CC6E0`); badge dimensi memakai `.sq-badge` (`#FFFFFF` di Light, `#181F27` di Dark); 4 sudut L-brackets tipis di dalam container stage.
 - **Filament Swatch Dock:** dock tegak rata kanan bawah (`WARNA · {material}`) dengan swatch `.sq-swatch` dan popover multi-slot AMS (`Slot 1..4`).
 

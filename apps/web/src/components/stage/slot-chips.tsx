@@ -172,6 +172,8 @@ export interface SlotChipsProps {
   slots: readonly string[];
   /** Slot a single-colour material prints in: its chip stands for this slot, not slot 1. */
   primary?: number;
+  /** The filament each slot shows when it is not a stock colour (the homepage sample's own). */
+  slotFilaments?: readonly DemoFilament[] | undefined;
   stageMode?: StageMode;
   onChange: (slot: number, colorId: string) => void;
   /** A colour list opened or closed: the stage keeps the plate still while one is open. */
@@ -186,6 +188,7 @@ export function SlotChips({
   material,
   slots,
   primary = 0,
+  slotFilaments,
   stageMode = 'light',
   onChange,
   onOpenChange,
@@ -289,7 +292,8 @@ export function SlotChips({
         </span>
         <div className="flex items-center gap-1.5">
           {shown.map((_, slot) => {
-            const colour = slotColor(material, slots, realSlot(slot), primary);
+            const colour =
+              slotFilaments?.[realSlot(slot)] ?? slotColor(material, slots, realSlot(slot), primary);
             const name = t('chip', { slot: realSlot(slot) + 1, color: colour.label });
             const expanded = openSlot === slot;
             return (

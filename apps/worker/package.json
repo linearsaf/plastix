@@ -1,5 +1,5 @@
 {
-  "name": "@plastix/worker",
+  "name": "@taktils/worker",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,13 +8,13 @@
     "start": "node --env-file-if-exists=../../.env src/index.ts"
   },
   "dependencies": {
-    "@plastix/core": "workspace:*",
-    "@plastix/db": "workspace:*",
-    "@plastix/env": "workspace:*",
-    "@plastix/mail": "workspace:*",
-    "@plastix/queue": "workspace:*",
-    "@plastix/search": "workspace:*",
-    "@plastix/storage": "workspace:*",
+    "@taktils/core": "workspace:*",
+    "@taktils/db": "workspace:*",
+    "@taktils/env": "workspace:*",
+    "@taktils/mail": "workspace:*",
+    "@taktils/queue": "workspace:*",
+    "@taktils/search": "workspace:*",
+    "@taktils/storage": "workspace:*",
     "bullmq": "6.7.10",
     "drizzle-orm": "0.45.4",
     "zod": "^4.6.7"

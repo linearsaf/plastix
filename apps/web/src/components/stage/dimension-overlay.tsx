@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import { type Color, type Group, type Object3D, Vector3 } from 'three';
 import { type Dimension, dimensions, type Vec3 } from '@/lib/plate-geometry.ts';
-import { momentAt } from '@/lib/stage-motion.ts';
+import { momentAt, momentRunning } from '@/lib/stage-motion.ts';
 import { DimensionLabel } from './dimension-label.tsx';
 import { useSceneMoment } from './scene-moment.ts';
 import type { StageMode } from './stage-frame.tsx';
@@ -57,7 +57,10 @@ function Measure({ dim, color, final, slot, elapsed }: MeasureProps) {
   const span = minus(dim.to, dim.from);
 
   useFrame((state) => {
-    const k = momentAt(elapsed(state.clock.elapsedTime), false).measure[dim.axis];
+    const ms = elapsed(state.clock.elapsedTime);
+    // A scene that renders on demand needs a frame requested for every tick of the measure moment.
+    if (momentRunning(ms)) state.invalidate();
+    const k = momentAt(ms, false).measure[dim.axis];
     reach.current?.scale.setScalar(Math.max(k, 1e-4));
     tip.current?.position.set(span[0] * k, span[1] * k, span[2] * k);
     if (tip.current) tip.current.visible = k > 0;

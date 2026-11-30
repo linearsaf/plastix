@@ -1,4 +1,4 @@
-import { loadEnv, valkeyEnv } from '@plastix/env';
+import { loadEnv, valkeyEnv } from '@taktils/env';
 import {
   connectionFromUrl,
   createSliceQueue,
@@ -7,42 +7,42 @@ import {
   type SliceQueue,
   type SliceQueueEvents,
   sliceOutcome,
-} from '@plastix/queue';
+} from '@taktils/queue';
 import { Queue } from 'bullmq';
 import type { RequoteJob } from './reorder.ts';
 
 // One queue and one event listener per server process, built on first use so `next build` never
 // needs VALKEY_URL. Every SSE client shares the same QueueEvents connection.
 const cache = globalThis as unknown as {
-  plastixMaintenanceQueue?: Queue;
-  plastixSliceQueue?: SliceQueue;
-  plastixSliceEvents?: SliceQueueEvents;
+  taktilsMaintenanceQueue?: Queue;
+  taktilsSliceQueue?: SliceQueue;
+  taktilsSliceEvents?: SliceQueueEvents;
 };
 
 const valkeyUrl = () => loadEnv(valkeyEnv, process.env).VALKEY_URL;
 
 export function getSliceQueue(): SliceQueue {
-  cache.plastixSliceQueue ??= createSliceQueue(valkeyUrl());
-  return cache.plastixSliceQueue;
+  cache.taktilsSliceQueue ??= createSliceQueue(valkeyUrl());
+  return cache.taktilsSliceQueue;
 }
 
 export function getSliceQueueEvents(): SliceQueueEvents {
-  if (!cache.plastixSliceEvents) {
+  if (!cache.taktilsSliceEvents) {
     const events = createSliceQueueEvents(valkeyUrl());
     // One listener set per open SSE stream; their number is bounded by the connections.
     events.setMaxListeners(0);
     // Without a listener an 'error' event would crash the process; BullMQ reconnects by itself.
     events.on('error', (err) => console.error('[quotes] queue events:', err.message));
-    cache.plastixSliceEvents = events;
+    cache.taktilsSliceEvents = events;
   }
-  return cache.plastixSliceEvents;
+  return cache.taktilsSliceEvents;
 }
 
 const maintenanceQueue = (): Queue => {
-  cache.plastixMaintenanceQueue ??= new Queue(QUEUE_MAINTENANCE, {
+  cache.taktilsMaintenanceQueue ??= new Queue(QUEUE_MAINTENANCE, {
     connection: connectionFromUrl(valkeyUrl()),
   });
-  return cache.plastixMaintenanceQueue;
+  return cache.taktilsMaintenanceQueue;
 };
 
 /**

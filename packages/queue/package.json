@@ -1,5 +1,5 @@
 {
-  "name": "@plastix/queue",
+  "name": "@taktils/queue",
   "private": true,
   "type": "module",
   "exports": {

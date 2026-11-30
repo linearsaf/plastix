@@ -103,19 +103,19 @@ describe('sign in', () => {
     const { unmount } = renderIn(<SignInForm next="/" googleEnabled={false} />);
     expect(screen.queryByRole('button', { name: 'Lanjut dengan Google' })).toBeNull();
     unmount();
-    renderIn(<SignInForm next="/en/account" googleEnabled />, 'en');
+    renderIn(<SignInForm next="/account" googleEnabled />, 'en');
     await user.click(screen.getByRole('button', { name: 'Continue with Google' }));
     expect(client.signIn.social).toHaveBeenCalledWith({
       provider: 'google',
-      callbackURL: '/en/account',
-      errorCallbackURL: '/en/sign-in?error=google',
+      callbackURL: '/account',
+      errorCallbackURL: '/sign-in?error=google',
     });
   });
 
   it('links to forgot password and sign up', () => {
     renderIn(<SignInForm next="/" googleEnabled={false} />);
-    expect(screen.getByRole('link', { name: 'Lupa kata sandi?' })).toHaveAttribute('href', '/lupa-sandi');
-    expect(screen.getByRole('link', { name: 'Daftar' })).toHaveAttribute('href', '/daftar');
+    expect(screen.getByRole('link', { name: 'Lupa kata sandi?' })).toHaveAttribute('href', '/id/lupa-sandi');
+    expect(screen.getByRole('link', { name: 'Daftar' })).toHaveAttribute('href', '/id/daftar');
   });
 });
 
@@ -130,7 +130,7 @@ describe('sign up', () => {
   it('asks for a new password of 10+ characters and confirms by email', async () => {
     client.signUp.email.mockResolvedValue(ok);
     const user = userEvent.setup();
-    renderIn(<SignUpForm next="/akun" googleEnabled={false} />);
+    renderIn(<SignUpForm next="/id/akun" googleEnabled={false} />);
     expect(screen.getByLabelText('Nama')).toHaveAttribute('autocomplete', 'name');
     expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'username');
     const password = screen.getByLabelText(/^Kata sandi/, { selector: 'input' });
@@ -141,10 +141,10 @@ describe('sign up', () => {
       name: 'Rina',
       email: 'rina@example.com',
       password: 'kata-sandi-panjang',
-      callbackURL: '/verifikasi-email',
+      callbackURL: '/id/verifikasi-email',
     });
     expect(await screen.findByRole('status')).toHaveTextContent('rina@example.com');
-    expect(screen.getByRole('link', { name: 'Lanjut' })).toHaveAttribute('href', '/akun');
+    expect(screen.getByRole('link', { name: 'Lanjut' })).toHaveAttribute('href', '/id/akun');
   });
 
   it('does not confirm that an email is registered', async () => {
@@ -167,7 +167,7 @@ describe('forgot password', () => {
     await user.click(screen.getByRole('button', { name: 'Send link' }));
     expect(client.requestPasswordReset).toHaveBeenCalledWith({
       email: 'who@example.com',
-      redirectTo: '/en/reset-password',
+      redirectTo: '/reset-password',
     });
     expect(await screen.findByRole('status')).toHaveTextContent('If who@example.com has an account');
   });
@@ -186,7 +186,7 @@ describe('reset password', () => {
   it('turns an expired link into a request for a new one', () => {
     renderIn(<ResetForm token={null} error="INVALID_TOKEN" />);
     expect(screen.getByRole('heading', { name: 'Tautan kedaluwarsa' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Minta tautan baru' })).toHaveAttribute('href', '/lupa-sandi');
+    expect(screen.getByRole('link', { name: 'Minta tautan baru' })).toHaveAttribute('href', '/id/lupa-sandi');
     expect(screen.queryByLabelText('Kata sandi baru', { selector: 'input' })).toBeNull();
   });
 
@@ -200,7 +200,7 @@ describe('reset password', () => {
     await user.click(screen.getByRole('button', { name: 'Simpan kata sandi' }));
     expect(client.resetPassword).toHaveBeenCalledWith({ newPassword: 'kata-sandi-baru-1', token: 'tok123' });
     expect(await screen.findByRole('status')).toHaveTextContent('Kata sandi diperbarui');
-    expect(screen.getByRole('link', { name: 'Masuk' })).toHaveAttribute('href', '/masuk');
+    expect(screen.getByRole('link', { name: 'Masuk' })).toHaveAttribute('href', '/id/masuk');
   });
 
   it('shows the expired state when the token is rejected on submit', async () => {
@@ -222,7 +222,7 @@ describe('verify email', () => {
     await user.click(screen.getByRole('button', { name: 'Kirim ulang tautan' }));
     expect(client.sendVerificationEmail).toHaveBeenCalledWith({
       email: 'rina@example.com',
-      callbackURL: '/verifikasi-email',
+      callbackURL: '/id/verifikasi-email',
     });
     expect(await screen.findByRole('status')).toHaveTextContent('Tautan baru sudah dikirim');
   });
@@ -238,14 +238,14 @@ describe('verify email', () => {
     expect(screen.getByText('Masuk dulu untuk meminta tautan verifikasi baru.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Masuk' })).toHaveAttribute(
       'href',
-      '/masuk?next=%2Fverifikasi-email',
+      '/id/masuk?next=%2Fid%2Fverifikasi-email',
     );
   });
 
   it('confirms a verified email and continues', () => {
-    renderIn(<VerifyPanel state="done" email="rina@example.com" next="/akun" />);
+    renderIn(<VerifyPanel state="done" email="rina@example.com" next="/id/akun" />);
     expect(screen.getByRole('heading', { name: 'Email terverifikasi' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Lanjut' })).toHaveAttribute('href', '/akun');
+    expect(screen.getByRole('link', { name: 'Lanjut' })).toHaveAttribute('href', '/id/akun');
   });
 });
 
@@ -289,6 +289,6 @@ describe('account', () => {
     renderIn(<SignOutButton />, 'en');
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(client.signOut).toHaveBeenCalled();
-    expect(nav.hardNavigate).toHaveBeenCalledWith('/en');
+    expect(nav.hardNavigate).toHaveBeenCalledWith('/');
   });
 });

@@ -1,5 +1,5 @@
-import type { FunnelStage } from '@plastix/core';
-import { type Database, funnelEvents } from '@plastix/db';
+import type { FunnelStage } from '@taktils/core';
+import { type Database, funnelEvents } from '@taktils/db';
 
 const BOT =
   /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|headless|lighthouse|curl|wget|python|httpclient|axios|node-fetch/i;

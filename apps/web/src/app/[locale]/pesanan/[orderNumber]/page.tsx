@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: OrderPageProps) {
   const { locale, orderNumber } = await params;
   const t = await getTranslations({ locale, namespace: 'order' });
   return {
-    title: `${t('title', { orderNumber })} · Plastix`,
+    title: `${t('title', { orderNumber })} · Taktils`,
     robots: { index: false, follow: false },
   };
 }

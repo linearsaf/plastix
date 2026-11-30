@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { filaments, materials, seed } from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
+import { filaments, materials, seed } from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { catalogMaterialsResponse, listCatalog } from './catalog.ts';

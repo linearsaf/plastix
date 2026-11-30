@@ -1,11 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { checkLicense, type LicenseKind, parseBulkImportCsv, slugifyTitle } from '@plastix/core';
+import { checkLicense, type LicenseKind, parseBulkImportCsv, slugifyTitle } from '@taktils/core';
 import {
   auditLogs,
   catalogItems,
   catalogItemTags,
   categories,
   type Database,
+  filaments,
   licenses,
   materials,
   modelFiles,
@@ -15,20 +16,22 @@ import {
   searchMissLogs,
   sliceResults,
   tags,
-} from '@plastix/db';
-import { CURATED_PRESLICE, enqueueSlice, type SliceQueue } from '@plastix/queue';
-import { type MeiliClient, syncCatalogItem } from '@plastix/search';
+} from '@taktils/db';
+import { CURATED_PRESLICE, enqueueSlice, type SliceQueue } from '@taktils/queue';
+import { type MeiliClient, syncCatalogItem } from '@taktils/search';
 import {
   buildCatalogPhotoKey,
   buildLicenseProofKey,
   buildUploadKey,
   type StorageDriver,
-} from '@plastix/storage';
+} from '@taktils/storage';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { unzipSync } from 'three/addons/libs/fflate.module.js';
 import { z } from 'zod';
+import { buildCatalogRenderKey, nextRenderIndex, placeRender } from '../catalog-render.ts';
 import { CUSTOMER_NOZZLE_MM } from './cart.ts';
-import { revalidateCatalog } from './library.ts';
+import { filamentOffered } from './filament-stock.ts';
+import { type ProductFilamentOption, revalidateCatalog } from './library.ts';
 
 const MAX_ZIP_ENTRIES = 500;
 const MAX_ZIP_BYTES = 256 * 1024 * 1024;
@@ -61,6 +64,10 @@ export interface AdminCatalogItemSummary {
   ipCleared: boolean;
   noFoodSafeClaim: boolean;
   hasPreviewGlb: boolean;
+  /** Storage key of the preview mesh a render is made from. */
+  previewStorageKey: string | null;
+  /** The colour a render is drawn in: the cheapest offered filament of the first allowed material (PLA first). */
+  renderFilament: ProductFilamentOption | null;
   photoCount: number;
   updatedAt: string;
 }
@@ -191,8 +198,31 @@ function countExpectedCurated(
   ).length;
 }
 
+/** PLA first (the catalog's baseline look), then the other allowed materials; cheapest colour in stock. */
+function pickRenderFilament(
+  allowedMaterialCodes: readonly string[],
+  rows: ReadonlyArray<{ filament: typeof filaments.$inferSelect; materialCode: string }>,
+): ProductFilamentOption | null {
+  const order = [...allowedMaterialCodes].sort((a, b) => Number(b === 'PLA') - Number(a === 'PLA'));
+  for (const code of order) {
+    const row = rows.find((r) => r.materialCode === code);
+    if (!row) continue;
+    const f = row.filament;
+    return {
+      id: f.id,
+      slug: f.slug,
+      colorName: f.colorName,
+      colorHex: f.colorHex,
+      finish: f.finish,
+      translucent: f.translucent,
+      pricePerKgIdr: f.pricePerKgIdr,
+    };
+  }
+  return null;
+}
+
 export async function listAdminCatalog(db: Database): Promise<AdminCatalogItemSummary[]> {
-  const [itemRows, catRows, licRows, modelRows, presetRows, sliceRows] = await Promise.all([
+  const [itemRows, catRows, licRows, modelRows, presetRows, sliceRows, filamentRows] = await Promise.all([
     db.select().from(catalogItems).orderBy(desc(catalogItems.updatedAt), asc(catalogItems.title)),
     db.select({ id: categories.id, name: categories.name, slug: categories.slug }).from(categories),
     db.select({ id: licenses.id, type: licenses.type }).from(licenses),
@@ -220,6 +250,12 @@ export async function listAdminCatalog(db: Database): Promise<AdminCatalogItemSu
           eq(printers.status, 'ACTIVE'),
         ),
       ),
+    db
+      .select({ filament: filaments, materialCode: materials.code })
+      .from(filaments)
+      .innerJoin(materials, eq(materials.id, filaments.materialId))
+      .where(filamentOffered())
+      .orderBy(asc(filaments.pricePerKgIdr), asc(filaments.createdAt)),
   ]);
 
   const catMap = new Map(catRows.map((c) => [c.id, c]));
@@ -276,6 +312,8 @@ export async function listAdminCatalog(db: Database): Promise<AdminCatalogItemSu
       ipCleared: item.ipCleared,
       noFoodSafeClaim: item.noFoodSafeClaim,
       hasPreviewGlb: Boolean(model?.previewStorageKey),
+      previewStorageKey: model?.previewStorageKey ?? null,
+      renderFilament: pickRenderFilament(item.allowedMaterialCodes, filamentRows),
       photoCount: item.photosJson.length,
       updatedAt: item.updatedAt.toISOString(),
     };
@@ -624,6 +662,55 @@ export async function triggerCatalogPreslice(
     payloadJson: { queued: jobIds.length },
   });
   return { queued: jobIds.length };
+}
+
+/**
+ * Stores a render the curator made in the browser as the item's next catalog photo. Real photos
+ * keep the lead: the render goes behind them, or in front when the item has none yet. The search
+ * document is re-synced after commit so library cards pick up a new lead image; a failed sync only
+ * warns, the render stays stored.
+ */
+export async function appendCatalogRender(
+  db: Database,
+  storage: StorageDriver,
+  meili: MeiliClient | null,
+  itemId: string,
+  png: Uint8Array,
+  actorId: string,
+): Promise<{ key: string }> {
+  const { key, slug } = await db.transaction(async (tx) => {
+    const [item] = await tx
+      .select({ slug: catalogItems.slug, photosJson: catalogItems.photosJson })
+      .from(catalogItems)
+      .where(eq(catalogItems.id, itemId))
+      .limit(1)
+      .for('update');
+    if (!item) throw new AdminCatalogNotFoundError('Model katalog tidak ditemukan.');
+
+    const renderKey = buildCatalogRenderKey(itemId, nextRenderIndex(item.photosJson, itemId));
+    await storage.putObject({ key: renderKey, body: Buffer.from(png), contentType: 'image/png' });
+    await tx
+      .update(catalogItems)
+      .set({ photosJson: placeRender(item.photosJson, renderKey) })
+      .where(eq(catalogItems.id, itemId));
+    await tx.insert(auditLogs).values({
+      actorId,
+      action: 'catalog.render_added',
+      entityType: 'catalog_item',
+      entityId: itemId,
+      payloadJson: { key: renderKey },
+    });
+    return { key: renderKey, slug: item.slug };
+  });
+  if (meili) {
+    try {
+      await syncCatalogItem(db, meili, itemId);
+    } catch (err) {
+      console.warn('[admin-catalog] meilisearch sync warning:', err instanceof Error ? err.message : err);
+    }
+  }
+  revalidateCatalog(slug);
+  return { key };
 }
 
 export async function listSearchMisses(db: Database, limit = 50) {

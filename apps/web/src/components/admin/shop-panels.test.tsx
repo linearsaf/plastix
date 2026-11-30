@@ -116,7 +116,7 @@ const pricingProps = {
     holidays: [],
     dailyOrderCap: null,
     softLaunch: true,
-    checkoutAllowlist: ['saf@plastix.id'],
+    checkoutAllowlist: ['saf@taktils.com'],
     updatedAt: '2026-11-01T00:00:00.000Z',
   },
   canEditPricing: true,
@@ -146,7 +146,7 @@ describe('PricingPanel', () => {
     wrap(<PricingPanel {...pricingProps} />);
     fireEvent.click(screen.getByLabelText('Sab'));
     fireEvent.change(screen.getByLabelText(/Allowlist checkout/), {
-      target: { value: 'saf@plastix.id\nteman@example.test' },
+      target: { value: 'saf@taktils.com\nteman@example.test' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Simpan pengaturan' }));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
@@ -155,7 +155,7 @@ describe('PricingPanel', () => {
       workDays: [1, 2, 3, 4, 5],
       dailyOrderCap: null,
       softLaunch: true,
-      checkoutAllowlist: ['saf@plastix.id', 'teman@example.test'],
+      checkoutAllowlist: ['saf@taktils.com', 'teman@example.test'],
     });
   });
 

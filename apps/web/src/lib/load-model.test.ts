@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { zipSync } from 'three/addons/libs/fflate.module.js';
 import { describe, expect, it } from 'vitest';
+import { HOME_SAMPLE } from './home-sample.ts';
 import { loadModel, MAX_MODEL_BYTES, ModelLoadError } from './load-model.ts';
 import { read3mf, wanted3mfEntry } from './model/read-3mf.ts';
+import { dominantSlot } from './model-colors.ts';
 
 type Vec3 = [number, number, number];
 
@@ -217,14 +219,17 @@ describe('loadModel', () => {
     expect(box?.max.toArray()).toEqual([5, 5, 10]);
   });
 
-  it('reads the binary sample model shipped with the homepage', async () => {
-    const bytes = readFileSync(join(import.meta.dirname, '../../public/samples/stand-hp-meja.stl'));
-    const model = await loadModel(file(bytes, 'stand-hp-meja.stl'));
+  it('reads the homepage sample as four slots, at the size and colours HOME_SAMPLE states', async () => {
+    const bytes = readFileSync(join(import.meta.dirname, '../../public', HOME_SAMPLE.url));
+    const model = await loadModel(file(bytes, HOME_SAMPLE.name));
 
-    expect(model.sizeMm[0]).toBeCloseTo(70, 3);
-    expect(model.sizeMm[1]).toBeCloseTo(80, 3);
-    expect(model.sizeMm[2]).toBeCloseTo(77.18, 2);
-    expect(model.volumeMm3).toBeGreaterThan(50_000);
+    for (const axis of [0, 1, 2] as const)
+      expect(model.sizeMm[axis]).toBeCloseTo(HOME_SAMPLE.sizeMm[axis], 1);
+    expect(model.slotCount).toBe(HOME_SAMPLE.filaments.length);
+    expect(model.slotColors.map((hex) => hex?.toLowerCase())).toEqual(
+      HOME_SAMPLE.filaments.map((filament) => filament.hex.toLowerCase()),
+    );
+    expect(dominantSlot(model.parts)).toBe(HOME_SAMPLE.primarySlot);
   });
 
   it('merges every object of a 3MF into one geometry', async () => {

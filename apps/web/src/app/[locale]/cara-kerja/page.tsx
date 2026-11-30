@@ -5,7 +5,7 @@ import { type PageProps, pageLocale } from '@/lib/page-params.ts';
 export async function generateMetadata({ params }: PageProps) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'placeholder' });
-  return { title: `${t('how.title')} · Plastix` };
+  return { title: `${t('how.title')} · Taktils` };
 }
 
 export default async function Page({ params }: PageProps) {

@@ -1,4 +1,4 @@
-import { type Database, filaments, materials, qualityPresets } from '@plastix/db';
+import { type Database, filaments, materials, qualityPresets } from '@taktils/db';
 import { and, asc, eq } from 'drizzle-orm';
 import { filamentOffered } from './filament-stock.ts';
 

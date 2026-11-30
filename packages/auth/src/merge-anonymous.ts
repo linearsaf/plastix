@@ -1,4 +1,4 @@
-import { cartItems, carts, type Database, modelFiles } from '@plastix/db';
+import { cartItems, carts, type Database, modelFiles } from '@taktils/db';
 import { eq } from 'drizzle-orm';
 
 const MAX_QUANTITY = 100;

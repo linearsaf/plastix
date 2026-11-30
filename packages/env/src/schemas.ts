@@ -83,7 +83,7 @@ export const mailEnv = z
       .min(8)
       .refine((v) => !isPlaceholder(v), 'must not be a placeholder value')
       .optional(),
-    /** `Plastix <halo@plastix.id>` or a bare address. */
+    /** `Taktils <halo@taktils.com>` or a bare address. */
     MAIL_FROM: z
       .string()
       .regex(/^([^<>]+<[^<>\s]+@[^<>\s]+>|[^<>\s]+@[^<>\s]+)$/, 'must be "Name <address>" or an address'),

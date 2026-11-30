@@ -1,4 +1,4 @@
-import { auditLogs, type Database } from '@plastix/db';
+import { auditLogs, type Database } from '@taktils/db';
 
 /** A database or an open transaction: audit rows are written inside the change they describe. */
 export type DbOrTx = Database | Parameters<Parameters<Database['transaction']>[0]>[0];

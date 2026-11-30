@@ -1,4 +1,4 @@
-import { databaseEnv, loadEnv } from '@plastix/env';
+import { databaseEnv, loadEnv } from '@taktils/env';
 import { createDb } from '../client.ts';
 import { seed } from '../seed.ts';
 

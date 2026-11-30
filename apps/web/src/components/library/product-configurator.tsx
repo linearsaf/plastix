@@ -1,30 +1,40 @@
 'use client';
 
-import { computeLinePrice } from '@plastix/core';
+import { computeLinePrice } from '@taktils/core';
 import { Calendar, Check, Clock, Minus, Plus, Scale, ShoppingBag } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
+import { Segmented } from '@/components/ui/segmented.tsx';
 import { Link } from '@/i18n/navigation.ts';
 import { ensureAnonymousSession } from '@/lib/auth/client.ts';
 import { notifyCartChanged } from '@/lib/cart/cart-store.ts';
-import { cx } from '@/lib/cx.ts';
 import { formatIdr, splitDuration } from '@/lib/library-format.ts';
+import { pickDefaultCombination } from '@/lib/product-defaults.ts';
 import type { CartSnapshot } from '@/lib/server/cart.ts';
 import type {
   CatalogProductDetail,
   ProductFilamentOption,
   ProductSliceOption,
 } from '@/lib/server/library.ts';
+import { FilamentSwatches } from './filament-swatches.tsx';
+import { StickyBuyBar } from './sticky-buy-bar.tsx';
 
 export interface ProductConfiguratorProps {
   product: CatalogProductDetail;
-  onActiveColorChange?: (colorHex: string | undefined) => void;
+  /** The material and the active filament per AMS slot (one entry for a single colour). */
+  onSelectionChange?: (selection: ProductSelection) => void;
+}
+
+export interface ProductSelection {
+  materialCode: string;
+  filaments: ProductFilamentOption[];
 }
 
 const MAX_QTY = 100;
+const BAR_NOTICE_MS = 4000;
 
-export function ProductConfigurator({ product, onActiveColorChange }: ProductConfiguratorProps) {
+export function ProductConfigurator({ product, onSelectionChange }: ProductConfiguratorProps) {
   const t = useTranslations('library.detail');
   const tLib = useTranslations('library');
   const tCart = useTranslations('cart');
@@ -38,7 +48,12 @@ export function ProductConfigurator({ product, onActiveColorChange }: ProductCon
     return Array.from(seen.entries()).map(([code, name]) => ({ code, name }));
   }, [product.combinations]);
 
-  const initialCombo = product.combinations[0];
+  const initialCombo = pickDefaultCombination(product.combinations);
+  const quantityLabelId = useId();
+  const layerFormat = useMemo(
+    () => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'id-ID', { minimumFractionDigits: 2 }),
+    [locale],
+  );
   const [materialCode, setMaterialCode] = useState(initialCombo?.materialCode ?? 'PLA');
   const [presetCode, setPresetCode] = useState(initialCombo?.presetCode ?? 'standar');
   const [selectedFilamentIds, setSelectedFilamentIds] = useState<string[]>(() => {
@@ -50,6 +65,35 @@ export function ProductConfigurator({ product, onActiveColorChange }: ProductCon
   const [submitting, setSubmitting] = useState(false);
   const [added, setAdded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const ctaRef = useRef<HTMLDivElement>(null);
+  const [ctaInView, setCtaInView] = useState(true);
+  const [footerInView, setFooterInView] = useState(false);
+  const [barAdded, setBarAdded] = useState(false);
+
+  // The phone buy bar stands in for the primary CTA whenever that button is scrolled out of view.
+  useEffect(() => {
+    const node = ctaRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setCtaInView(entry?.isIntersecting ?? true));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  // The bar also steps aside while the site footer is on screen, so it never covers it.
+  useEffect(() => {
+    const footer = document.querySelector('body > footer');
+    if (!footer || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setFooterInView(entry?.isIntersecting ?? false));
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, []);
+
+  // A short confirmation in the bar: the in-card notice is off screen when the bar is the one tapped.
+  useEffect(() => {
+    if (!barAdded) return;
+    const timer = setTimeout(() => setBarAdded(false), BAR_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [barAdded]);
 
   const presetsForMaterial = useMemo(
     () => product.combinations.filter((c) => c.materialCode === materialCode),
@@ -65,11 +109,6 @@ export function ProductConfigurator({ product, onActiveColorChange }: ProductCon
     combo?.supportsMultiColor && combo.slotCount > 1 && combo.slotWeightsG.length === combo.slotCount,
   );
 
-  function syncColorPreview(nextIds: readonly string[], options: readonly ProductFilamentOption[]) {
-    const primary = options.find((f) => f.id === nextIds[0]) ?? options[0];
-    onActiveColorChange?.(primary?.colorHex);
-  }
-
   function handleSelectMaterial(nextMaterial: string) {
     setMaterialCode(nextMaterial);
     setAdded(false);
@@ -81,7 +120,6 @@ export function ProductConfigurator({ product, onActiveColorChange }: ProductCon
     const defaultId = nextCombo.filaments[0]?.id ?? '';
     const nextIds = Array.from({ length: Math.max(1, nextCombo.slotCount) }, () => defaultId);
     setSelectedFilamentIds(nextIds);
-    syncColorPreview(nextIds, nextCombo.filaments);
   }
 
   function handleSelectPreset(nextPreset: string) {
@@ -100,7 +138,6 @@ export function ProductConfigurator({ product, onActiveColorChange }: ProductCon
       idx === slotIdx ? filamentId : (selectedFilamentIds[idx] ?? fallback),
     );
     setSelectedFilamentIds(next);
-    syncColorPreview(next, combo.filaments);
   }
 
   const activeFilaments = useMemo(() => {
@@ -112,6 +149,11 @@ export function ProductConfigurator({ product, onActiveColorChange }: ProductCon
       return combo.filaments.find((f) => f.id === id) ?? fallback;
     }).filter((f): f is ProductFilamentOption => Boolean(f));
   }, [combo, isMultiSlot, selectedFilamentIds]);
+
+  // Report the initial choice and every later change of material, preset or slot colour.
+  useEffect(() => {
+    onSelectionChange?.({ materialCode, filaments: activeFilaments });
+  }, [materialCode, activeFilaments, onSelectionChange]);
 
   const totalPriceIdr = useMemo(() => {
     if (!combo) return 0;
@@ -158,6 +200,7 @@ export function ProductConfigurator({ product, onActiveColorChange }: ProductCon
     setSubmitting(true);
     setError(null);
     setAdded(false);
+    setBarAdded(false);
     try {
       await ensureAnonymousSession();
       const body = isMultiSlot
@@ -188,6 +231,7 @@ export function ProductConfigurator({ product, onActiveColorChange }: ProductCon
       const snapshot = (await res.json()) as CartSnapshot;
       notifyCartChanged(snapshot.itemCount);
       setAdded(true);
+      setBarAdded(true);
     } catch {
       setError(t('addError'));
     } finally {
@@ -196,230 +240,205 @@ export function ProductConfigurator({ product, onActiveColorChange }: ProductCon
   }
 
   return (
-    <section
-      aria-label={t('configure')}
-      data-squircle={24}
-      className="sq-tile flex flex-col gap-5 border border-line bg-raised p-5 sm:p-6"
-    >
-      <div>
-        <h2 className="display text-[20px] text-ink">{t('configure')}</h2>
-        <p className="mt-1 text-[13px] text-ink-soft">{t('curatedOnly')}</p>
-      </div>
-
-      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="font-mono text-[11.5px] tracking-[0.06em] text-ink-soft uppercase">
-          {t('material')}
-        </legend>
-        <div className="flex flex-wrap gap-2">
-          {materials.map((mat) => {
-            const active = mat.code === materialCode;
-            return (
-              <button
-                key={mat.code}
-                type="button"
-                aria-pressed={active}
-                onClick={() => handleSelectMaterial(mat.code)}
-                className={cx(
-                  'sq-control h-9 cursor-pointer border px-3.5 font-mono text-[13px] font-semibold transition-colors',
-                  active
-                    ? 'border-ink bg-ink text-raised'
-                    : 'border-line bg-paper text-ink hover:border-line-strong',
-                )}
-              >
-                {mat.name}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="font-mono text-[11.5px] tracking-[0.06em] text-ink-soft uppercase">
-          {t('preset')}
-        </legend>
-        <div className="grid grid-cols-2 gap-2">
-          {presetsForMaterial.map((opt) => {
-            const active = opt.presetCode === combo?.presetCode;
-            return (
-              <button
-                key={opt.presetCode}
-                type="button"
-                aria-pressed={active}
-                onClick={() => handleSelectPreset(opt.presetCode)}
-                className={cx(
-                  'sq-control flex cursor-pointer items-center justify-between border px-3 py-2 text-left transition-colors',
-                  active
-                    ? 'border-ink bg-ink text-raised'
-                    : 'border-line bg-paper text-ink hover:border-line-strong',
-                )}
-              >
-                <span className="text-[13.5px] font-semibold">{opt.presetName}</span>
-                <span className="font-mono text-[11.5px] opacity-80">{opt.layerHeightMm} mm</span>
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      {combo && (
-        <div className="flex flex-col gap-3">
-          {(isMultiSlot ? combo.slotWeightsG : [combo.weightG]).map((slotWeight, slotIdx) => {
-            const chosen = activeFilaments[slotIdx];
-            const slotNumber = slotIdx + 1;
-            return (
-              // biome-ignore lint/suspicious/noArrayIndexKey: ordered printer AMS slot index
-              <fieldset key={slotIdx} className="m-0 flex flex-col gap-2 border-0 p-0">
-                <legend className="font-mono text-[11.5px] tracking-[0.06em] text-ink-soft uppercase">
-                  {isMultiSlot
-                    ? `${t('slotColor', { slot: slotNumber })} · ${chosen?.colorName ?? ''} (${Math.round(slotWeight)} g)`
-                    : `${t('color')} · ${chosen?.colorName ?? ''}`}
-                </legend>
-                <div className="flex flex-wrap gap-2">
-                  {combo.filaments.map((filament) => {
-                    const active = chosen?.id === filament.id;
-                    return (
-                      <button
-                        key={filament.id}
-                        type="button"
-                        aria-label={filament.colorName}
-                        aria-pressed={active}
-                        title={filament.colorName}
-                        onClick={() => handleSelectSlotColor(slotIdx, filament.id)}
-                        className={cx(
-                          'sq-badge flex size-9 cursor-pointer items-center justify-center border-2 p-0.5 transition-transform',
-                          active ? 'scale-105 border-ink' : 'border-line hover:border-line-strong',
-                        )}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="size-full rounded-[4px] inset-ring inset-ring-current/15"
-                          style={{ backgroundColor: filament.colorHex }}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            );
-          })}
-        </div>
-      )}
-
-      <div className="flex items-center justify-between gap-4 border-line border-t pt-4">
-        <span className="font-mono text-[12px] tracking-[0.06em] text-ink-soft uppercase">
-          {t('quantity')}
-        </span>
-        <div className="sq-control inline-flex items-center border border-line bg-paper">
-          <button
-            type="button"
-            aria-label="-"
-            disabled={quantity <= 1}
-            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-            className="flex size-9 cursor-pointer items-center justify-center text-ink disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Minus className="size-4" aria-hidden="true" />
-          </button>
-          <span className="min-w-10 text-center font-mono text-[14px] font-semibold text-ink">
-            {quantity}
-          </span>
-          <button
-            type="button"
-            aria-label="+"
-            disabled={quantity >= MAX_QTY}
-            onClick={() => setQuantity((q) => Math.min(MAX_QTY, q + 1))}
-            className="flex size-9 cursor-pointer items-center justify-center text-ink disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Plus className="size-4" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-
-      {combo && (
-        <dl className="grid grid-cols-2 gap-3 border-line border-t pt-4 text-[13px]">
-          <div className="flex items-center gap-2 text-ink-soft">
-            <Scale className="size-4 shrink-0" aria-hidden="true" />
-            <div>
-              <dt className="font-mono text-[11px] uppercase">{t('weight')}</dt>
-              <dd className="font-mono font-semibold text-ink">
-                {tCart('weight', { weight: Math.round(combo.weightG * quantity) })}
-              </dd>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 text-ink-soft">
-            <Clock className="size-4 shrink-0" aria-hidden="true" />
-            <div>
-              <dt className="font-mono text-[11px] uppercase">{t('printTime')}</dt>
-              <dd className="font-mono font-semibold text-ink">{tLib('printTime', duration)}</dd>
-            </div>
-          </div>
-          <div className="col-span-2 flex items-center gap-2 text-ink-soft">
-            <Calendar className="size-4 shrink-0" aria-hidden="true" />
-            <div>
-              <dt className="font-mono text-[11px] uppercase">{t('estimatedShip')}</dt>
-              <dd className="font-mono font-semibold text-ink">
-                {shipLabel}{' '}
-                <span className="font-sans text-[12px] font-normal text-ink-soft">
-                  — {t('estimatedShipHint')}
-                </span>
-              </dd>
-            </div>
-          </div>
-        </dl>
-      )}
-
-      <div className="border-line border-t pt-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="font-mono text-[12px] tracking-[0.06em] text-ink-soft uppercase">
-            {t('price')}
-          </span>
-          {product.provisional && (
-            <span className="sq-badge border border-line bg-paper px-2 py-0.5 font-mono text-[11px] text-ink-soft">
-              {t('provisionalPrice')}
-            </span>
-          )}
-        </div>
-        <p data-testid="product-price" className="mt-1 font-mono text-[28px] font-bold text-ink">
-          Rp {formatIdr(totalPriceIdr)}
-        </p>
-        {product.provisional && <p className="mt-1 text-[12px] text-ink-soft">{t('provisionalNote')}</p>}
-      </div>
-
-      <Button
-        type="button"
-        variant="primary"
-        size="lg"
-        disabled={!combo || submitting}
-        loading={submitting}
-        onClick={() => void handleAddToCart()}
-        className="w-full"
+    <>
+      <section
+        aria-label={t('configure')}
+        data-squircle={14}
+        className="sq-tile flex flex-col gap-5 border border-line bg-raised p-5 sm:p-6 lg:gap-4 xl:grid xl:grid-cols-[auto_minmax(0,1fr)]"
       >
-        <ShoppingBag className="size-4" aria-hidden="true" />
-        {submitting ? t('adding') : t('addToCart')}
-      </Button>
-
-      {error && (
-        <p role="alert" className="text-[13px] font-medium text-fail">
-          {error}
-        </p>
-      )}
-
-      {added && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-2 border border-line bg-glacier/25 px-3.5 py-2.5 text-[13.5px] text-ink"
-        >
-          <span className="inline-flex items-center gap-1.5 font-medium">
-            <Check className="size-4 text-ok" aria-hidden="true" />
-            {t('added')}
-          </span>
-          <Link
-            href="/keranjang"
-            className="font-mono text-[12.5px] font-semibold text-racing hover:underline"
-          >
-            {t('viewCart')}
-          </Link>
+        <div className="lg:order-0 xl:col-span-2">
+          <h2 className="display text-[20px] text-ink">{t('configure')}</h2>
+          <p className="mt-1 text-[13px] text-ink-soft lg:sr-only">{t('curatedOnly')}</p>
         </div>
-      )}
-    </section>
+
+        <div className="lg:order-2 xl:col-span-2">
+          <Segmented
+            label={t('material')}
+            tone="paper"
+            options={materials.map((mat) => ({ id: mat.code, label: mat.name }))}
+            value={materialCode}
+            onChange={handleSelectMaterial}
+          />
+        </div>
+
+        <div className="lg:order-3 xl:col-span-2">
+          <Segmented
+            label={t('preset')}
+            tone="paper"
+            options={presetsForMaterial.map((opt) => ({
+              id: opt.presetCode,
+              label: opt.presetName,
+              sub: t('presetSub', {
+                layer: layerFormat.format(opt.layerHeightMm),
+                infill: opt.infillPercent,
+              }),
+            }))}
+            value={combo?.presetCode ?? presetCode}
+            onChange={handleSelectPreset}
+          />
+        </div>
+
+        {combo && (
+          <div className="flex flex-col gap-3 lg:order-4 xl:col-span-2">
+            {(isMultiSlot ? combo.slotWeightsG : [combo.weightG]).map((slotWeight, slotIdx) => {
+              const chosen = activeFilaments[slotIdx];
+              const slotNumber = slotIdx + 1;
+              return (
+                <FilamentSwatches
+                  // biome-ignore lint/suspicious/noArrayIndexKey: ordered printer AMS slot index
+                  key={slotIdx}
+                  label={
+                    isMultiSlot
+                      ? `${t('slotColor', { slot: slotNumber })} · ${chosen?.colorName ?? ''} (${Math.round(slotWeight)} g)`
+                      : `${t('color')} · ${chosen?.colorName ?? ''}`
+                  }
+                  options={combo.filaments}
+                  value={chosen?.id ?? ''}
+                  onChange={(id) => handleSelectSlotColor(slotIdx, id)}
+                />
+              );
+            })}
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-4 border-line border-t pt-4 lg:order-5 lg:border-t-0 lg:pt-0 xl:col-start-1">
+          <span
+            id={quantityLabelId}
+            className="font-mono text-[12px] tracking-[0.06em] text-ink-soft uppercase xl:sr-only"
+          >
+            {t('quantity')}
+          </span>
+          <div className="sq-control inline-flex items-center border border-line bg-paper">
+            <button
+              type="button"
+              aria-label={t('qtyDecrease')}
+              disabled={quantity <= 1}
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              className="flex size-11 cursor-pointer items-center justify-center text-ink disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Minus className="size-4" aria-hidden="true" />
+            </button>
+            <output
+              aria-live="polite"
+              aria-labelledby={quantityLabelId}
+              className="min-w-10 text-center font-mono text-[14px] font-semibold text-ink"
+            >
+              {quantity}
+            </output>
+            <button
+              type="button"
+              aria-label={t('qtyIncrease')}
+              disabled={quantity >= MAX_QTY}
+              onClick={() => setQuantity((q) => Math.min(MAX_QTY, q + 1))}
+              className="flex size-11 cursor-pointer items-center justify-center text-ink disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {combo && (
+          <dl className="grid grid-cols-2 gap-3 border-line border-t pt-4 text-[13px] lg:order-9 xl:col-span-2">
+            <div className="flex items-center gap-2 text-ink-soft">
+              <Scale className="size-4 shrink-0" aria-hidden="true" />
+              <div>
+                <dt className="font-mono text-[11px] uppercase">{t('weight')}</dt>
+                <dd className="font-mono font-semibold text-ink">
+                  {tCart('weight', { weight: Math.round(combo.weightG * quantity) })}
+                </dd>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-ink-soft">
+              <Clock className="size-4 shrink-0" aria-hidden="true" />
+              <div>
+                <dt className="font-mono text-[11px] uppercase">{t('printTime')}</dt>
+                <dd className="font-mono font-semibold text-ink">{tLib('printTime', duration)}</dd>
+              </div>
+            </div>
+            <div className="col-span-2 flex items-center gap-2 text-ink-soft">
+              <Calendar className="size-4 shrink-0" aria-hidden="true" />
+              <div>
+                <dt className="font-mono text-[11px] uppercase">{t('estimatedShip')}</dt>
+                <dd className="font-mono font-semibold text-ink">
+                  {shipLabel}{' '}
+                  <span className="font-sans text-[12px] font-normal text-ink-soft">
+                    — {t('estimatedShipHint')}
+                  </span>
+                </dd>
+              </div>
+            </div>
+          </dl>
+        )}
+
+        <div
+          data-slot="price-block"
+          className="border-line border-t pt-4 lg:order-1 lg:border-t-0 lg:pt-0 xl:col-span-2"
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-mono text-[12px] tracking-[0.06em] text-ink-soft uppercase">
+              {t('price')}
+            </span>
+            {product.provisional && (
+              <span className="sq-badge border border-line bg-paper px-2 py-0.5 font-mono text-[11px] text-ink-soft">
+                {t('provisionalPrice')}
+              </span>
+            )}
+          </div>
+          <p data-testid="product-price" className="mt-1 font-mono text-[28px] font-bold text-ink">
+            Rp {formatIdr(totalPriceIdr)}
+          </p>
+          {product.provisional && <p className="mt-1 text-[12px] text-ink-soft">{t('provisionalNote')}</p>}
+        </div>
+
+        <div ref={ctaRef} className="lg:order-6 xl:col-start-2">
+          <Button
+            type="button"
+            variant="primary"
+            size="lg"
+            disabled={!combo || submitting}
+            loading={submitting}
+            onClick={() => void handleAddToCart()}
+            className="w-full"
+          >
+            <ShoppingBag className="size-4" aria-hidden="true" />
+            {submitting ? t('adding') : t('addToCart')}
+          </Button>
+        </div>
+
+        {error && (
+          <p role="alert" className="text-[13px] font-medium text-fail lg:order-7 xl:col-span-2">
+            {error}
+          </p>
+        )}
+
+        {added && (
+          <div
+            role="status"
+            data-squircle={12}
+            className="sq-control flex flex-wrap items-center justify-between gap-2 border border-line bg-glacier/25 px-3.5 py-2.5 text-[13.5px] text-ink lg:order-8 xl:col-span-2"
+          >
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <Check className="size-4 text-ok" aria-hidden="true" />
+              {t('added')}
+            </span>
+            <Link
+              href="/keranjang"
+              className="inline-flex min-h-11 items-center font-mono text-[12.5px] font-semibold text-ink underline decoration-glacier-deep decoration-2 underline-offset-4 hover:decoration-ink"
+            >
+              {t('viewCart')}
+            </Link>
+          </div>
+        )}
+      </section>
+      <StickyBuyBar
+        priceLabel={`Rp ${formatIdr(totalPriceIdr)}`}
+        onAdd={() => void handleAddToCart()}
+        loading={submitting}
+        disabled={!combo}
+        visible={!ctaInView && !footerInView}
+        status={error ? 'error' : barAdded ? 'added' : 'idle'}
+        errorText={error ?? undefined}
+      />
+    </>
   );
 }

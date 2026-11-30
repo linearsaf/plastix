@@ -1,19 +1,19 @@
-name: plastix-v1
+name: taktils
 
 services:
   postgres:
     image: postgres:18-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: plastix
-      POSTGRES_USER: plastix
+      POSTGRES_DB: taktils
+      POSTGRES_USER: taktils
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
     ports:
       - '127.0.0.1:${PG_PORT:-5432}:5432'
     volumes:
       - pg_data:/var/lib/postgresql
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U plastix -d plastix']
+      test: ['CMD-SHELL', 'pg_isready -U taktils -d taktils']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -68,7 +68,7 @@ services:
   # SLICER_IPC_HOST_DIR (Linux) or `docker exec -i ... --stdin` (Windows dev); jobs share SLICER_JOBS_HOST_DIR.
   slicer-sandbox:
     build: ./services/slicer-sandbox
-    image: plastix-slicer-sandbox
+    image: taktils-slicer-sandbox
     restart: unless-stopped
     network_mode: none
     user: '10001:10001'

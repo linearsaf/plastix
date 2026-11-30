@@ -1,4 +1,4 @@
-import type { OrderStatus } from '@plastix/core';
+import type { OrderStatus } from '@taktils/core';
 import { ChevronRight, Search } from 'lucide-react';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { OrderStatusBadge } from '@/components/admin/order-status-badge.tsx';

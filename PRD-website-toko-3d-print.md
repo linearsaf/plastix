@@ -1,16 +1,16 @@
-# PRD — Website Toko Jasa 3D Print Filamen (Plastix)
+# PRD — Website Toko Jasa 3D Print Filamen (Taktils)
 
-Versi: 26 November 2026 (rebuild di repo `Plastix-v1`) · Merek: Plastix (`plastix.id`) · Pemilik: Saf (LinearSAF)
+Versi: 26 November 2026 (rebuild di repo `Plastix-v1`) · Merek: Taktils (`taktils.com`) · Pemilik: Saf (LinearSAF)
 
 ---
 
 ## 1. Ringkasan produk
 
-Website **Plastix** (`plastix.id`) adalah toko utama jasa cetak 3D filamen (FDM) milik Saf (LinearSAF). Pelanggan bisa upload file sendiri dan langsung mendapat harga dari hasil slicing sungguhan, atau memilih model dari library siap cetak. Setelah itu mereka membayar dan melacak pesanan tanpa harus chat manual.
+Website **Taktils** (`taktils.com`) adalah toko utama jasa cetak 3D filamen (FDM) milik Saf (LinearSAF). Pelanggan bisa upload file sendiri dan langsung mendapat harga dari hasil slicing sungguhan, atau memilih model dari library siap cetak. Setelah itu mereka membayar dan melacak pesanan tanpa harus chat manual.
 
 **Kondisi awal & keputusan Saf (diperbarui 26 Nov 2026):**
 
-- Merek toko: **Plastix** (rencana domain `plastix.id`).
+- Merek toko: **Taktils** (rencana domain `taktils.com`).
 - 1 unit printer **Bambu Lab P1s** (`256 × 256 × 256 mm`).
 - Usaha berbentuk UMKM, kategori **usaha mikro**.
 - Pengiriman dari Tuban, Jawa Timur, lewat **J&T Express** (tanpa pickup lokal).
@@ -306,7 +306,7 @@ Satu keranjang bisa berisi item upload dan item library sekaligus. Harga dikunci
 
 Transaksi online memakai **Duitku** lewat **API langsung** (inquiry v2, signature HMAC-SHA256; MD5 tidak dipakai), bukan halaman pembayaran milik Duitku (ADR 0002):
 
-- QRIS (kode QR), virtual account (nomor + tombol salin), dan hitung mundur ditampilkan di halaman bayar Plastix; e-wallet diarahkan ke `paymentUrl`.
+- QRIS (kode QR), virtual account (nomor + tombol salin), dan hitung mundur ditampilkan di halaman bayar Taktils; e-wallet diarahkan ke `paymentUrl`.
 - Metode yang aktif dibaca dari API Duitku `getPaymentMethod`.
 - Status diperbarui otomatis lewat callback webhook `/api/webhooks/duitku`: signature HMAC valid, IP berasal dari allowlist Duitku, idempoten, nominal dicocokkan dengan pesanan, dan `checkStatus` dipanggil sebelum status berubah.
 - Batas waktu bayar 24 jam (`expiryPeriod` 1440 menit).
@@ -416,7 +416,7 @@ Pelanggan wajib mencentang pernyataan berhak mencetak file yang diunggah dan buk
 
 ### Server: VPS Jakarta milik Saf, toko diprioritaskan
 
-Toko berjalan di VPS Jakarta milik Saf: 5 vCPU AMD EPYC, 9 GB RAM, 50 GB NVMe, bandwidth 5 TB/bulan. TQ-CMMS juga berjalan di VPS ini, tetapi **bukan batasan desain**: container Plastix diberi `cpu_shares` lebih tinggi dan berada di belakang reverse proxy Nginx host (`127.0.0.1:3100`).
+Toko berjalan di VPS Jakarta milik Saf: 5 vCPU AMD EPYC, 9 GB RAM, 50 GB NVMe, bandwidth 5 TB/bulan. TQ-CMMS juga berjalan di VPS ini, tetapi **bukan batasan desain**: container Taktils diberi `cpu_shares` lebih tinggi dan berada di belakang reverse proxy Nginx host (`127.0.0.1:3100`).
 
 Alokasi container produksi (`docker-compose.prod.yml`):
 
@@ -448,7 +448,7 @@ Pada lingkungan development lokal, container Docker menjalankan `postgres`, `val
 ```mermaid
 flowchart TB
     B[Browser<br/>pelanggan dan admin]
-    subgraph VPS["VPS Jakarta milik Saf (Plastix diprioritaskan)"]
+    subgraph VPS["VPS Jakarta milik Saf (Taktils diprioritaskan)"]
         NX[Nginx Host Reverse Proxy]
         W[app-web · Next.js 16.4<br/>SSR katalog, viewer 3D, API & admin]
         PG[(PostgreSQL 18<br/>data toko)]
@@ -554,7 +554,7 @@ Dua risiko terbesar tetap pada akurasi estimasi harga dan keabsahan hak atas mod
 
 | Aspek | Keputusan |
 | --- | --- |
-| Merek & domain | **Plastix** (`plastix.id`) |
+| Merek & domain | **Taktils** (`taktils.com`) |
 | Printer | 1 unit **Bambu Lab P1s** (`256 × 256 × 256 mm`) |
 | Slicer | **Bambu Studio** (Linux AppImage headless di container sandbox) |
 | Prioritas jalur | Setara antara jalur upload dan jalur library |
@@ -562,7 +562,7 @@ Dua risiko terbesar tetap pada akurasi estimasi harga dan keabsahan hak atas mod
 | Pengiriman | Dari Tuban, Jawa Timur, via **J&T Express** (`RajaOngkir Komerce v1`); tanpa pickup lokal |
 | Bentuk usaha & payment gateway | UMKM Usaha Mikro · **Duitku** (QRIS Usaha Mikro 0% ≤ Rp500.000, VA, e-wallet) |
 | Email notifikasi | **Zoho Mail SMTP** |
-| Server | VPS Jakarta milik Saf (5 vCPU, 9 GB RAM, 50 GB NVMe, 5 TB/bulan); Plastix diprioritaskan di atas TQ-CMMS |
+| Server | VPS Jakarta milik Saf (5 vCPU, 9 GB RAM, 50 GB NVMe, 5 TB/bulan); Taktils diprioritaskan di atas TQ-CMMS |
 | Storage file | `fs` lokal saat development; **Cloudflare R2** (`s3` + bucket CORS, zero egress) saat live (menggantikan Dalang T4) |
 | File digital | Mulai dijual di Fase 2 |
 | Nylon | Ditunda |

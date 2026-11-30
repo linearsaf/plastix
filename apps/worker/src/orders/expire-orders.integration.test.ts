@@ -1,6 +1,6 @@
-import { auditLogs, orders, payments, user } from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
-import type { Mailer, MailMessage } from '@plastix/mail';
+import { auditLogs, orders, payments, user } from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
+import type { Mailer, MailMessage } from '@taktils/mail';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { expireUnpaidOrders } from './expire-orders.ts';
@@ -93,7 +93,7 @@ describeWithDocker('expireUnpaidOrders integration', () => {
     };
 
     const result = await expireUnpaidOrders(db, {
-      appUrl: 'https://plastix.example.test',
+      appUrl: 'https://taktils.example.test',
       mailer,
       now,
     });

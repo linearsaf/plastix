@@ -1,5 +1,5 @@
 {
-  "name": "@plastix/search",
+  "name": "@taktils/search",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,10 +10,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@plastix/core": "workspace:*",
-    "@plastix/db": "workspace:*",
-    "@plastix/env": "workspace:*",
-    "@plastix/queue": "workspace:*",
+    "@taktils/core": "workspace:*",
+    "@taktils/db": "workspace:*",
+    "@taktils/env": "workspace:*",
+    "@taktils/queue": "workspace:*",
     "drizzle-orm": "0.45.4",
     "meilisearch": "^0.63.0"
   },

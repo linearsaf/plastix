@@ -35,7 +35,7 @@ export function DimensionLabel({
       className={cx(
         'sq-badge pointer-events-none block border px-2 py-1 font-mono text-[11.5px] font-semibold leading-none whitespace-nowrap shadow-sm select-none',
         stageMode === 'light'
-          ? 'border-line bg-raised text-ink'
+          ? 'border-line bg-raised text-slate'
           : 'border-ink-soft/40 bg-stage-dark-badge text-paper',
         className,
       )}

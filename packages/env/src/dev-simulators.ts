@@ -3,7 +3,7 @@ const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 /**
  * Whether the Duitku and RajaOngkir simulators may stand in for missing credentials.
  *
- * Always outside production. A production build (`next start`) refuses them, so plastix.id never
+ * Always outside production. A production build (`next start`) refuses them, so taktils.com never
  * takes fake payments, unless `ALLOW_DEV_SIMULATORS=1` is set and `APP_URL` is a loopback host:
  * the CI E2E job serves the production build on localhost without third-party keys.
  */

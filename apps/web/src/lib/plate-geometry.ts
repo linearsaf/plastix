@@ -16,8 +16,8 @@ export const PLATE_MM = 256;
 export const PLATE_CENTER: Vec3 = [PLATE_MM / 2, PLATE_MM / 2, 0];
 export const MARGIN_MM = 6;
 export const GRID_MM = 32;
-/** Drawn a little thicker than the real 1 mm sheet so the slab reads at stage scale. */
-export const PLATE_THICKNESS_MM = 4;
+/** The spring-steel sheet: thin, its gold steel edge showing as a fine line (Saf's tuning). */
+export const PLATE_THICKNESS_MM = 0.6;
 
 /** The spring-steel sheet overhangs the printable square slightly, with rounded corners. */
 const SHEET_LO = -2;
@@ -178,10 +178,19 @@ export function boxCorners({ min, max }: { min: Vec3; max: Vec3 }): Vec3[] {
   return corners;
 }
 
+/** Saf's framing on top of the fit: 17 % closer, and the view lowered 29 mm so the plate sits higher. */
+export const STAGE_ZOOM = 1.17;
+export const STAGE_PAN_V_MM = -29;
+
 /** What the stage frames: the whole sheet plus the model's box (with room for its labels). */
 export function stageFrame(sizeMm?: Vec3): Frame {
-  if (!sizeMm) return frameOf(PLATE_FRAME_POINTS);
-  return frameOf([...PLATE_FRAME_POINTS, ...boxCorners(modelBox(sizeMm))]);
+  const fit = frameOf(sizeMm ? [...PLATE_FRAME_POINTS, ...boxCorners(modelBox(sizeMm))] : PLATE_FRAME_POINTS);
+  return {
+    u: fit.u,
+    v: fit.v + STAGE_PAN_V_MM,
+    halfWidth: fit.halfWidth / STAGE_ZOOM,
+    halfHeight: fit.halfHeight / STAGE_ZOOM,
+  };
 }
 
 export type Axis = 0 | 1 | 2;

@@ -35,7 +35,7 @@ test.describe('checkout to paid webhook flow', () => {
     const pdfBytes = await pdfRes.body();
     expect(pdfBytes.subarray(0, 5).toString('ascii')).toBe('%PDF-');
 
-    await page.goto('/lacak');
+    await page.goto('/id/lacak');
     await expect(page.getByText(orderNumber)).toBeVisible({ timeout: 15_000 });
 
     // Check Mailpit if running locally with SMTP configured

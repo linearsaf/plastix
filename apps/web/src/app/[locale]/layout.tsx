@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -8,14 +8,22 @@ import { SiteFooter } from '@/components/shell/site-footer.tsx';
 import { SquircleProvider } from '@/components/ui/squircle-provider.tsx';
 import { VisitBeacon } from '@/components/visit-beacon.tsx';
 import { routing } from '@/i18n/routing.ts';
-import { archivo, fragmentMono } from '@/lib/fonts.ts';
+import { jetbrainsMono, spaceGrotesk } from '@/lib/fonts.ts';
+import { THEME_COLOR } from '@/lib/theme-color.ts';
 import '@/styles/globals.css';
+import { getPathname } from '@/i18n/navigation.ts';
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
-const SITE_URL = 'https://plastix.id';
+const SITE_URL = 'https://taktils.com';
+
+/** `cover` lets the phone buy bar pad for the home indicator via `env(safe-area-inset-bottom)`. */
+export const viewport: Viewport = {
+  viewportFit: 'cover',
+  themeColor: THEME_COLOR,
+};
 
 export async function generateMetadata({
   params,
@@ -31,11 +39,14 @@ export async function generateMetadata({
     description: t('description'),
     alternates: {
       canonical: locale === routing.defaultLocale ? '/' : `/${locale}`,
-      languages: { id: '/', en: '/en' },
+      languages: {
+        id: getPathname({ locale: 'id', href: '/' }),
+        en: getPathname({ locale: 'en', href: '/' }),
+      },
     },
     openGraph: {
       type: 'website',
-      siteName: 'Plastix',
+      siteName: 'Taktils',
       title: t('title'),
       description: t('description'),
       locale: t('ogLocale'),
@@ -57,7 +68,7 @@ export default async function LocaleLayout({
   const skip = (await getTranslations({ locale, namespace: 'home.header' }))('skip');
 
   return (
-    <html lang={locale} className={`${archivo.variable} ${fragmentMono.variable}`}>
+    <html lang={locale} className={`${spaceGrotesk.variable} ${jetbrainsMono.variable}`}>
       <body className="flex min-h-dvh flex-col">
         <NextIntlClientProvider>
           <SquircleProvider />

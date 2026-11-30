@@ -203,39 +203,39 @@ importers:
 
   apps/web:
     dependencies:
-      '@plastix/auth':
-        specifier: workspace:*
-        version: link:../../packages/auth
-      '@plastix/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@plastix/db':
-        specifier: workspace:*
-        version: link:../../packages/db
-      '@plastix/duitku':
-        specifier: workspace:*
-        version: link:../../packages/duitku
-      '@plastix/env':
-        specifier: workspace:*
-        version: link:../../packages/env
-      '@plastix/mail':
-        specifier: workspace:*
-        version: link:../../packages/mail
-      '@plastix/queue':
-        specifier: workspace:*
-        version: link:../../packages/queue
-      '@plastix/search':
-        specifier: workspace:*
-        version: link:../../packages/search
-      '@plastix/storage':
-        specifier: workspace:*
-        version: link:../../packages/storage
       '@react-three/drei':
         specifier: 10.7.9
         version: 10.7.9(@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(@types/react@19.3.3)(@types/three@0.187.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
       '@react-three/fiber':
         specifier: 9.8.2
         version: 9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
+      '@taktils/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
+      '@taktils/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@taktils/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@taktils/duitku':
+        specifier: workspace:*
+        version: link:../../packages/duitku
+      '@taktils/env':
+        specifier: workspace:*
+        version: link:../../packages/env
+      '@taktils/mail':
+        specifier: workspace:*
+        version: link:../../packages/mail
+      '@taktils/queue':
+        specifier: workspace:*
+        version: link:../../packages/queue
+      '@taktils/search':
+        specifier: workspace:*
+        version: link:../../packages/search
+      '@taktils/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
       better-auth:
         specifier: 1.7.28
         version: 1.7.28(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(next@16.4.6(@playwright/test@1.65.1)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
@@ -327,25 +327,25 @@ importers:
 
   apps/worker:
     dependencies:
-      '@plastix/core':
+      '@taktils/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@plastix/db':
+      '@taktils/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@plastix/env':
+      '@taktils/env':
         specifier: workspace:*
         version: link:../../packages/env
-      '@plastix/mail':
+      '@taktils/mail':
         specifier: workspace:*
         version: link:../../packages/mail
-      '@plastix/queue':
+      '@taktils/queue':
         specifier: workspace:*
         version: link:../../packages/queue
-      '@plastix/search':
+      '@taktils/search':
         specifier: workspace:*
         version: link:../../packages/search
-      '@plastix/storage':
+      '@taktils/storage':
         specifier: workspace:*
         version: link:../../packages/storage
       bullmq:
@@ -376,13 +376,13 @@ importers:
 
   packages/auth:
     dependencies:
-      '@plastix/db':
+      '@taktils/db':
         specifier: workspace:*
         version: link:../db
-      '@plastix/env':
+      '@taktils/env':
         specifier: workspace:*
         version: link:../env
-      '@plastix/mail':
+      '@taktils/mail':
         specifier: workspace:*
         version: link:../mail
       better-auth:
@@ -432,10 +432,10 @@ importers:
 
   packages/db:
     dependencies:
-      '@plastix/core':
+      '@taktils/core':
         specifier: workspace:*
         version: link:../core
-      '@plastix/env':
+      '@taktils/env':
         specifier: workspace:*
         version: link:../env
       drizzle-orm:
@@ -497,7 +497,7 @@ importers:
 
   packages/mail:
     dependencies:
-      '@plastix/env':
+      '@taktils/env':
         specifier: workspace:*
         version: link:../env
       nodemailer:
@@ -547,16 +547,16 @@ importers:
 
   packages/search:
     dependencies:
-      '@plastix/core':
+      '@taktils/core':
         specifier: workspace:*
         version: link:../core
-      '@plastix/db':
+      '@taktils/db':
         specifier: workspace:*
         version: link:../db
-      '@plastix/env':
+      '@taktils/env':
         specifier: workspace:*
         version: link:../env
-      '@plastix/queue':
+      '@taktils/queue':
         specifier: workspace:*
         version: link:../queue
       drizzle-orm:
@@ -590,7 +590,7 @@ importers:
       '@aws-sdk/s3-request-presigner':
         specifier: ^3.1178.0
         version: 3.1178.0
-      '@plastix/env':
+      '@taktils/env':
         specifier: workspace:*
         version: link:../env
     devDependencies:

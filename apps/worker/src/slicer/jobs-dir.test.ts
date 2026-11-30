@@ -7,7 +7,7 @@ import { createJobsDir } from './jobs-dir.ts';
 describe('jobs dir pruning', () => {
   let root = '';
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'plastix-jobs-'));
+    root = await mkdtemp(join(tmpdir(), 'taktils-jobs-'));
   });
   afterEach(async () => {
     await rm(root, { recursive: true, force: true });

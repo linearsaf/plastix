@@ -7,6 +7,7 @@ import { Component, type DragEvent, type ReactNode, useEffect, useMemo, useRef, 
 import { cx } from '@/lib/cx.ts';
 import type { DemoFilament } from '@/lib/demo-filaments.ts';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
+import { HOME_SAMPLE } from '@/lib/home-sample.ts';
 import type { LoadedModel } from '@/lib/load-model.ts';
 import { dominantSlot, isMulticolor, slotColor } from '@/lib/model-colors.ts';
 import {
@@ -18,7 +19,7 @@ import {
   type ModelLoading,
   megabytes,
 } from '@/lib/model-state.ts';
-import { PlateFallback, SAMPLE_SIZE_MM } from './plate-fallback.tsx';
+import { PlateFallback } from './plate-fallback.tsx';
 import { SlotChips } from './slot-chips.tsx';
 import { StageFrame, type StageMode } from './stage-frame.tsx';
 
@@ -71,8 +72,6 @@ export interface PlateStageProps {
   slots: readonly string[];
   /** A slot's colour was picked on the plate. */
   onSlotChange: (slot: number, colorId: string) => void;
-  /** Loads the multi-colour sample file. */
-  onTryMulticolor?: () => void;
   /** The visitor's model. The sample stand sits on the plate until there is one. */
   model?: LoadedModel | undefined;
   /** A file being read. */
@@ -81,8 +80,9 @@ export interface PlateStageProps {
   error?: ModelErrorInfo | undefined;
   /** A file dropped anywhere on the stage: handled by the workbench. */
   onFile: (file: File) => void;
-  onChooseFile: () => void;
-  onDismissError: () => void;
+  /** Shows the HUD's dashed "Pilih file" button; the homepage leaves it out (its panel CTA uploads). */
+  onChooseFile?: (() => void) | undefined;
+  onDismissError?: () => void;
   /** One colour for the whole model (the upload workspace's chosen filament), instead of the AMS slots. */
   filament?: DemoFilament | undefined;
   /** Per-slot filaments when caller owns multi-colour selection (the upload workspace). */
@@ -111,7 +111,6 @@ export function PlateStage({
   material,
   slots,
   onSlotChange,
-  onTryMulticolor,
   model,
   loading,
   error,
@@ -202,9 +201,9 @@ export function PlateStage({
   const dark = stageMode === 'dark';
 
   const code = material.toUpperCase();
-  const primary = useMemo(() => (model ? dominantSlot(model.parts) : 0), [model]);
+  const primary = useMemo(() => (model ? dominantSlot(model.parts) : HOME_SAMPLE.primarySlot), [model]);
   const notes = [
-    (model?.slotCount ?? 1) > 1 &&
+    (model?.slotCount ?? slots.length) > 1 &&
       !isMulticolor(material) &&
       t('singleColorOnly', { material: code, slot: primary + 1 }),
     model?.paintSimplified && t('paintSimplified'),
@@ -235,7 +234,7 @@ export function PlateStage({
           '-my-1 -mr-1 grid size-7 shrink-0 cursor-pointer place-items-center transition-colors duration-(--duration-fast) ease-out',
           dark
             ? 'text-paper/70 hover:text-paper focus-visible:outline-glacier'
-            : 'text-ink-soft hover:text-ink focus-visible:outline-glacier-deep',
+            : 'text-ink-soft hover:text-ink focus-visible:outline-ink',
         )}
       >
         <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
@@ -266,29 +265,15 @@ export function PlateStage({
     </>
   );
 
-  const tryMulticolor = onTryMulticolor && (
-    <button
-      type="button"
-      onClick={onTryMulticolor}
-      className={cx(
-        'inline-flex min-h-8 cursor-pointer items-center text-[12px] font-semibold leading-none pointer-coarse:min-h-11',
-        'opacity-80 underline decoration-glacier-deep underline-offset-4 transition-opacity hover:opacity-100 hover:decoration-racing',
-        dark ? 'focus-visible:outline-glacier' : 'focus-visible:outline-glacier-deep',
-      )}
-    >
-      {t('tryMulticolor')}
-    </button>
-  );
-
   return (
     <StageFrame
       stageMode={stageMode}
       onStageModeChange={setStageMode}
       onChooseFile={onChooseFile}
       fileLabel={fileLabel ?? (shown ? t('local', { name: shown.name }) : t('sample'))}
-      checks={checks ?? checkStates(shown?.sizeMm ?? SAMPLE_SIZE_MM)}
+      // The sample has been sliced (all six pass); a visitor's own model waits for its slice.
+      checks={checks ?? checkStates(shown?.sizeMm)}
       notice={notice}
-      action={tryMulticolor}
       dragging={dragging}
       aria-busy={loading ? true : undefined}
       onDragEnter={handleDragEnter}
@@ -379,6 +364,30 @@ export function PlateStage({
             </div>
           )}
 
+          {/* The 3D view (and the sample on it) is still on its way: say so over the empty plate. */}
+          {!loading && !sceneVisible && webgl !== 'unavailable' && !sceneFailed && (
+            <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
+              <div
+                role="status"
+                data-squircle={14}
+                className={cx(
+                  'sq-tile flex flex-col items-center gap-2 border px-4 py-3 font-mono text-[12px] leading-4 shadow-pop',
+                  dark
+                    ? 'border-ink-soft/40 bg-stage-dark-badge/95 text-paper'
+                    : 'border-line bg-raised/95 text-ink',
+                )}
+              >
+                <span>{t('loadingScene')}</span>
+                <span
+                  aria-hidden="true"
+                  className={cx('relative h-px w-28 overflow-hidden', dark ? 'bg-paper/20' : 'bg-ink/15')}
+                >
+                  <span className="absolute inset-y-0 left-0 w-1/3 animate-[stage-scan_1100ms_var(--ease-out)_infinite] bg-glacier motion-reduce:animate-none" />
+                </span>
+              </div>
+            </div>
+          )}
+
           {dragging && (
             <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
               <p
@@ -401,6 +410,7 @@ export function PlateStage({
             material={material}
             slots={slots}
             primary={primary}
+            slotFilaments={slotFilaments}
             stageMode={stageMode}
             onChange={onSlotChange}
             onOpenChange={setListOpen}

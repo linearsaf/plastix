@@ -1,7 +1,5 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
-
 ## Platform
 
 web
@@ -21,7 +19,7 @@ Jalur upload dan jalur library berbobot setara.
 
 ## Product Purpose
 
-Plastix (`plastix.id`) adalah toko jasa cetak 3D FDM milik Saf (LinearSAF), usaha mikro di Tuban, Jawa Timur. Pelanggan mengunggah file dan langsung mendapat harga dari hasil slicing sungguhan, atau memilih model dari library siap cetak, lalu membayar dan melacak pesanan tanpa chat manual. Berhasil bila harga estimasi akurat (berat ≤ 5 %, waktu ≤ 15 % dari aktual) dan pesanan nyata berjalan lancar dari upload sampai resi.
+Taktils (`taktils.com`) adalah toko jasa cetak 3D FDM milik Saf (LinearSAF), usaha mikro di Tuban, Jawa Timur. Pelanggan mengunggah file dan langsung mendapat harga dari hasil slicing sungguhan, atau memilih model dari library siap cetak, lalu membayar dan melacak pesanan tanpa chat manual. Berhasil bila harga estimasi akurat (berat ≤ 5 %, waktu ≤ 15 % dari aktual) dan pesanan nyata berjalan lancar dari upload sampai resi.
 
 ## Positioning
 
@@ -47,9 +45,9 @@ Plastix (`plastix.id`) adalah toko jasa cetak 3D FDM milik Saf (LinearSAF), usah
 
 ## Brand Commitments
 
-- Nama **Plastix**, domain `plastix.id`.
+- Nama **Taktils**, domain `taktils.com`.
 - Nada: menyapa dengan **"kamu"**, santai tapi teliti — akrab seperti bengkel langganan, sementara angka, satuan, dan istilah teknis selalu presisi.
-- **Arah UI dipatok Saf (26 Nov 2026): bahasa desain createwithaihub.com** — "arah ui bisa kesini: https://createwithaihub.com/", setelah menolak semua arah hasil roll. Yang diikuti: kanvas kertas hangat terang, tinta hampir hitam dengan satu aksen, garis hairline dan grid sel tanpa celah, radius kecil dan kontrol bersudut tegas, shadow hanya saat hover, tile kategori berwarna dengan kilap, heading grotesk melebar, sidebar kategori + topbar sticky, pencarian Ctrl+K, dan micro-motion taktil (sapuan cahaya di tombol, kartu terangkat, scroll reveal, rail yang bisa di-drag) — semuanya menghormati reduced-motion. Plastix tidak menyalin wordmark, warna aksen, font, maupun konten situs itu; craft-nya yang jadi patokan.
+- **Arah UI dipatok Saf (26 Nov 2026): bahasa desain createwithaihub.com** — "arah ui bisa kesini: https://createwithaihub.com/", setelah menolak semua arah hasil roll. Yang diikuti: kanvas kertas hangat terang, tinta hampir hitam dengan satu aksen, garis hairline dan grid sel tanpa celah, radius kecil dan kontrol bersudut tegas, shadow hanya saat hover, tile kategori berwarna dengan kilap, heading grotesk melebar, sidebar kategori + topbar sticky, pencarian Ctrl+K, dan micro-motion taktil (sapuan cahaya di tombol, kartu terangkat, scroll reveal, rail yang bisa di-drag) — semuanya menghormati reduced-motion. Taktils tidak menyalin wordmark, warna aksen, font, maupun konten situs itu; craft-nya yang jadi patokan.
 - **Palet dipatok Saf (26 Nov 2026)**, dengan perannya:
   - Aksen utama — Electric Chartreuse `#C4F000`: wordmark, penanda, sorotan teks kinetik.
   - Dasar gelap — Deep Forest Green `#13382C`: latar gelap utama, border, grafis kontras rendah.

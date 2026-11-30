@@ -201,8 +201,8 @@ describe('CartView', () => {
     );
 
     await waitFor(() => expect(screen.getByText('Keranjang masih kosong')).toBeTruthy());
-    expect(screen.getByRole('link', { name: 'Jelajahi Library' }).getAttribute('href')).toBe('/library');
-    expect(screen.getByRole('link', { name: 'Unggah file' }).getAttribute('href')).toBe('/unggah');
+    expect(screen.getByRole('link', { name: 'Jelajahi Library' }).getAttribute('href')).toBe('/id/library');
+    expect(screen.getByRole('link', { name: 'Unggah file' }).getAttribute('href')).toBe('/id/unggah');
   });
 
   it('updates quantity, links to /checkout when clear, and removes items cleanly', async () => {
@@ -240,7 +240,9 @@ describe('CartView', () => {
     );
 
     expect(screen.getByTestId('cart-subtotal').textContent).toBe('Rp 25.000');
-    expect(screen.getByRole('link', { name: 'Lanjut ke checkout' }).getAttribute('href')).toBe('/checkout');
+    expect(screen.getByRole('link', { name: 'Lanjut ke checkout' }).getAttribute('href')).toBe(
+      '/id/checkout',
+    );
 
     await user.click(screen.getByRole('button', { name: 'Jumlah +' }));
     await waitFor(() => expect(screen.getByTestId('cart-subtotal').textContent).toBe('Rp 45.000'));

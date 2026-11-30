@@ -41,8 +41,8 @@ export function orderShippedEmail(
   return compose(
     input,
     en
-      ? `Your Plastix order ${input.orderNumber} has shipped`
-      : `Pesanan Plastix ${input.orderNumber} sudah dikirim`,
+      ? `Your Taktils order ${input.orderNumber} has shipped`
+      : `Pesanan Taktils ${input.orderNumber} sudah dikirim`,
     [
       en
         ? `Order ${input.orderNumber} is on its way with ${service}.`
@@ -58,12 +58,12 @@ export function orderCompletedEmail(input: Base): MailMessage {
   return compose(
     input,
     en
-      ? `Your Plastix order ${input.orderNumber} was delivered`
-      : `Pesanan Plastix ${input.orderNumber} sudah diterima`,
+      ? `Your Taktils order ${input.orderNumber} was delivered`
+      : `Pesanan Taktils ${input.orderNumber} sudah diterima`,
     [
       en
-        ? `Order ${input.orderNumber} has been delivered. Thank you for printing with Plastix.`
-        : `Pesanan ${input.orderNumber} sudah diterima. Terima kasih sudah mencetak di Plastix.`,
+        ? `Order ${input.orderNumber} has been delivered. Thank you for printing with Taktils.`
+        : `Pesanan ${input.orderNumber} sudah diterima. Terima kasih sudah mencetak di Taktils.`,
       en
         ? 'You can download the invoice and tap "Order again" on the order page.'
         : 'Invoice bisa diunduh dan tombol "Pesan lagi" tersedia di halaman pesanan.',
@@ -77,10 +77,10 @@ export function orderCancelledEmail(input: Base & { reason: string; refundPendin
   return compose(
     input,
     en
-      ? `Plastix order ${input.orderNumber} was cancelled`
-      : `Pesanan Plastix ${input.orderNumber} dibatalkan`,
+      ? `Taktils order ${input.orderNumber} was canceled`
+      : `Pesanan Taktils ${input.orderNumber} dibatalkan`,
     [
-      en ? `We cancelled order ${input.orderNumber}.` : `Kami membatalkan pesanan ${input.orderNumber}.`,
+      en ? `We canceled order ${input.orderNumber}.` : `Kami membatalkan pesanan ${input.orderNumber}.`,
       en ? `Reason: ${input.reason}` : `Alasan: ${input.reason}`,
       input.refundPending
         ? en
@@ -100,7 +100,7 @@ export function orderRefundedEmail(
   const date = formatDate(input.transferDate, input.locale);
   return compose(
     input,
-    en ? `Refund sent for Plastix order ${input.orderNumber}` : `Refund pesanan Plastix ${input.orderNumber}`,
+    en ? `Refund sent for Taktils order ${input.orderNumber}` : `Refund pesanan Taktils ${input.orderNumber}`,
     [
       en
         ? `We transferred a refund of ${amount} on ${date}.`

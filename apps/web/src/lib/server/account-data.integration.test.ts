@@ -10,8 +10,8 @@ import {
   orders,
   session,
   user,
-} from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
+} from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
@@ -169,7 +169,7 @@ describe.skipIf(!dockerAvailable)('self-service data deletion (M9-Q5)', () => {
     const [u] = await ctx.db.select().from(user).where(eq(user.id, c.id));
     expect(u).toMatchObject({
       name: 'Pelanggan terhapus',
-      email: `deleted+${c.id}@invalid.plastix.id`,
+      email: `deleted+${c.id}@invalid.taktils.com`,
       phone: null,
     });
     expect(u?.anonymizedAt).toBeInstanceOf(Date);

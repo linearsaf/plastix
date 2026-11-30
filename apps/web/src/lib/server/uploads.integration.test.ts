@@ -2,9 +2,9 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { funnelEvents, modelFiles, user } from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
-import { FsStorageDriver, signFsToken, type UploadTarget } from '@plastix/storage';
+import { funnelEvents, modelFiles, user } from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
+import { FsStorageDriver, signFsToken, type UploadTarget } from '@taktils/storage';
 import { eq } from 'drizzle-orm';
 import { Redis } from 'ioredis';
 import { GenericContainer, type StartedTestContainer } from 'testcontainers';
@@ -38,7 +38,7 @@ describe.skipIf(!dockerAvailable)('uploads', () => {
     valkey = await new GenericContainer('valkey/valkey:9-alpine').withExposedPorts(6379).start();
     redis = new Redis(`redis://${valkey.getHost()}:${valkey.getMappedPort(6379)}`);
     limiter = createValkeyRateLimiter(redis);
-    root = await mkdtemp(join(tmpdir(), 'plastix-uploads-'));
+    root = await mkdtemp(join(tmpdir(), 'taktils-uploads-'));
     storage = new FsStorageDriver({ rootDir: root, baseUrl: BASE, hmacSecret: SECRET });
   }, 180_000);
   afterAll(async () => {

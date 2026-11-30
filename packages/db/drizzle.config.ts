@@ -1,7 +1,7 @@
 import { defineConfig } from 'drizzle-kit';
 
 // `generate` only diffs the schema against earlier migrations and needs no database;
-// `migrate`/`studio` read DATABASE_URL from the environment (no default — see @plastix/env).
+// `migrate`/`studio` read DATABASE_URL from the environment (no default — see @taktils/env).
 export default defineConfig({
   dialect: 'postgresql',
   schema: './src/schema/index.ts',

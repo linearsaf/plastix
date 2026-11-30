@@ -1,4 +1,4 @@
-import { can } from '@plastix/auth/roles';
+import { can } from '@taktils/auth/roles';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';

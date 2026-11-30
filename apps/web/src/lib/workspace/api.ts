@@ -1,4 +1,4 @@
-import type { SliceProgress } from '@plastix/queue';
+import type { SliceProgress } from '@taktils/queue';
 import { ensureAnonymousSession } from '@/lib/auth/client.ts';
 import type { Catalog } from '@/lib/server/catalog.ts';
 import type { QuoteResult, QuoteSnapshot } from '@/lib/server/quotes.ts';

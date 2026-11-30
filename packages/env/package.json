@@ -1,5 +1,5 @@
 {
-  "name": "@plastix/env",
+  "name": "@taktils/env",
   "private": true,
   "type": "module",
   "exports": {

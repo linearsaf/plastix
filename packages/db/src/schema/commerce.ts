@@ -1,4 +1,4 @@
-import { ORDER_STATUSES } from '@plastix/core';
+import { ORDER_STATUSES } from '@taktils/core';
 import { sql } from 'drizzle-orm';
 import {
   boolean,

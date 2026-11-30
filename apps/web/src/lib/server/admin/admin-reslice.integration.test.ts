@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { auditLogs, modelFiles, orderItems, productionJobs, sliceResults } from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
-import { type SliceJobData, sliceJobId } from '@plastix/queue';
+import { auditLogs, modelFiles, orderItems, productionJobs, sliceResults } from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
+import { type SliceJobData, sliceJobId } from '@taktils/queue';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { sliceJobDataFor } from '../slice-job-data.ts';

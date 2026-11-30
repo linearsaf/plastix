@@ -11,7 +11,7 @@ import type { Account } from '@/lib/auth/use-account.ts';
 import { cx } from '@/lib/cx.ts';
 
 const row =
-  'sq-control flex h-10 w-full cursor-pointer items-center gap-2.5 px-3 text-left text-[14.5px] text-ink transition-[background-color] duration-(--duration-fast) ease-out hover:bg-paper focus-visible:outline-glacier-deep';
+  'sq-control flex h-10 w-full cursor-pointer items-center gap-2.5 px-3 text-left text-[14.5px] text-ink transition-[background-color] duration-(--duration-fast) ease-out hover:bg-paper focus-visible:outline-ink';
 
 /**
  * Disclosure for a signed-in person: their name opens Akun, Admin (staff only; the server still
@@ -56,7 +56,7 @@ export function AccountMenu({ account, className }: { account: Account; classNam
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((v) => !v)}
         className={cx(
-          'inline-flex h-10 max-w-[12rem] cursor-pointer items-center gap-1.5 text-[14.5px] font-medium text-ink transition-colors hover:text-ink-soft',
+          'inline-flex h-[38px] max-w-[12rem] cursor-pointer items-center gap-1.5 text-[14.5px] font-medium text-ink transition-colors hover:text-ink-soft',
           focusRing.paper,
         )}
       >

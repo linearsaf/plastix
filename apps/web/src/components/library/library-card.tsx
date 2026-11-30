@@ -1,18 +1,30 @@
 'use client';
 
-import type { CatalogSearchDocument } from '@plastix/search';
+import type { CatalogSearchDocument } from '@taktils/search';
 import { Box, Clock } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation.ts';
+import { isRenderKey } from '@/lib/gallery-slides.ts';
 import { catalogMediaUrl, formatIdr, splitDuration } from '@/lib/library-format.ts';
 
 export interface LibraryCardProps {
   item: CatalogSearchDocument;
   provisional?: boolean;
+  /** Above-the-fold card: load the image eagerly. */
+  priority?: boolean;
+  /** Heading level of the title; 3 when the card sits under a section h2. */
+  headingLevel?: 2 | 3;
 }
 
-export function LibraryCard({ item, provisional = false }: LibraryCardProps) {
+export function LibraryCard({
+  item,
+  provisional = false,
+  priority = false,
+  headingLevel = 2,
+}: LibraryCardProps) {
+  const Heading = `h${headingLevel}` as const;
   const t = useTranslations('library');
+  const tGallery = useTranslations('library.gallery');
   const locale = useLocale();
   const title = locale === 'en' && item.titleEn ? item.titleEn : item.title;
   const { hours, minutes } = splitDuration(item.minPrintTimeSec);
@@ -22,8 +34,8 @@ export function LibraryCard({ item, provisional = false }: LibraryCardProps) {
   return (
     <Link
       href={{ pathname: '/library/[slug]', params: { slug: item.slug } }}
-      data-squircle={20}
-      className="sq-tile group flex flex-col overflow-hidden border border-line bg-raised transition-[border-color,transform,box-shadow] duration-(--duration-fast) ease-out hover:-translate-y-0.5 hover:border-line-strong hover:shadow-card"
+      data-squircle={14}
+      className="sq-tile group flex flex-col overflow-hidden border border-line bg-raised transition-[border-color,transform,box-shadow] duration-(--duration-fast) ease-out active:scale-[0.98] hover:-translate-y-0.5 hover:border-line-strong hover:shadow-card"
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden border-line border-b bg-paper">
         {item.thumbnailKey ? (
@@ -31,7 +43,7 @@ export function LibraryCard({ item, provisional = false }: LibraryCardProps) {
           <img
             src={catalogMediaUrl(item.thumbnailKey)}
             alt={title}
-            loading="lazy"
+            loading={priority ? 'eager' : 'lazy'}
             className="size-full object-cover transition-transform duration-(--duration-base) ease-out group-hover:scale-[1.03]"
           />
         ) : (
@@ -61,30 +73,48 @@ export function LibraryCard({ item, provisional = false }: LibraryCardProps) {
           </div>
         )}
 
-        <span className="sq-badge absolute top-2.5 left-2.5 border border-line bg-raised/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-ink">
-          {item.sizeClass}
-        </span>
-
-        {provisional && (
-          <span className="sq-badge absolute top-2.5 right-2.5 border border-line bg-raised/90 px-2 py-0.5 font-mono text-[10.5px] text-ink-soft">
-            {t('provisionalBadge')}
+        <div
+          data-testid="card-badges"
+          className="absolute top-2.5 right-2.5 left-2.5 flex flex-wrap items-start gap-1"
+        >
+          <span
+            data-squircle={8}
+            className="sq-badge border border-line bg-raised/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-ink"
+          >
+            {item.sizeClass}
           </span>
-        )}
+          {provisional && (
+            <span
+              data-squircle={8}
+              className="sq-badge border border-line bg-raised/90 px-2 py-0.5 font-mono text-[11px] text-ink-soft"
+            >
+              {t('provisionalBadge')}
+            </span>
+          )}
+          {item.thumbnailKey && isRenderKey(item.thumbnailKey) && (
+            <span
+              data-squircle={8}
+              className="sq-badge border border-line bg-raised/90 px-2 py-0.5 font-mono text-[11px] text-ink-soft"
+            >
+              {tGallery('renderBadge')}
+            </span>
+          )}
+        </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 p-4">
+      <div className="flex flex-1 flex-col gap-2 p-3 sm:gap-3 sm:p-4">
         <div className="flex flex-col gap-1">
           {primaryCat && (
             <span className="truncate font-mono text-[11px] tracking-[0.06em] text-ink-soft uppercase">
               {primaryCat}
             </span>
           )}
-          <h2 className="line-clamp-2 text-[16px] leading-snug font-semibold text-ink group-hover:text-racing">
+          <Heading className="line-clamp-2 text-[14px] leading-snug font-semibold text-ink decoration-glacier-deep decoration-2 underline-offset-4 group-hover:underline sm:text-[16px]">
             {title}
-          </h2>
+          </Heading>
         </div>
 
-        <div className="mt-auto flex flex-wrap items-center gap-1.5">
+        <div className="mt-auto hidden flex-wrap items-center gap-1.5 sm:flex">
           {item.recommendedMaterials.map((mat) => (
             <span
               key={mat}
@@ -95,7 +125,7 @@ export function LibraryCard({ item, provisional = false }: LibraryCardProps) {
           ))}
         </div>
 
-        <div className="flex items-baseline justify-between gap-2 border-line border-t pt-3">
+        <div className="flex items-baseline justify-between gap-x-2 gap-y-0.5 border-line border-t pt-2 max-sm:flex-wrap sm:pt-3">
           <span className="font-mono text-[14px] font-bold text-ink">
             {t('fromPrice', { price: formatIdr(item.minPriceIdr) })}
           </span>

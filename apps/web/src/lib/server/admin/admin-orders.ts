@@ -10,7 +10,7 @@ import {
   type TrackingEvent,
   transition,
   validateRefund,
-} from '@plastix/core';
+} from '@taktils/core';
 import {
   auditLogs,
   type Database,
@@ -23,7 +23,7 @@ import {
   refunds,
   shipments,
   user,
-} from '@plastix/db';
+} from '@taktils/db';
 import {
   type Mailer,
   type OrderEmailLocale,
@@ -31,9 +31,10 @@ import {
   orderCompletedEmail,
   orderRefundedEmail,
   orderShippedEmail,
-} from '@plastix/mail';
+} from '@taktils/mail';
 import { and, count, desc, eq, ilike, inArray, or, sql, sum } from 'drizzle-orm';
 import { z } from 'zod';
+import { getPathname } from '@/i18n/navigation.ts';
 import { audit } from './audit.ts';
 import { releaseJobReservation } from './production-sync.ts';
 
@@ -240,7 +241,7 @@ async function customerOf(db: Database, userId: string) {
 }
 
 const orderUrl = (deps: AdminOrderDeps, orderNumber: string) =>
-  `${deps.appUrl}${deps.locale === 'en' ? '/en/orders/' : '/pesanan/'}${orderNumber}`;
+  `${deps.appUrl}${getPathname({ locale: deps.locale === 'en' ? 'en' : 'id', href: { pathname: '/pesanan/[orderNumber]', params: { orderNumber } } })}`;
 
 async function sendSafely(deps: AdminOrderDeps, build: () => Parameters<Mailer['send']>[0] | null) {
   if (!deps.mailer) return;

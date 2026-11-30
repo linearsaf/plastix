@@ -10,7 +10,7 @@ import { listCustomerOrders } from '@/lib/server/orders.ts';
 export async function generateMetadata({ params }: PageProps) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'track' });
-  return { title: `${t('title')} · Plastix` };
+  return { title: `${t('title')} · Taktils` };
 }
 
 export default async function TrackOrdersPage({ params }: PageProps) {

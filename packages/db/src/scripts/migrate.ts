@@ -1,4 +1,4 @@
-import { databaseEnv, loadEnv } from '@plastix/env';
+import { databaseEnv, loadEnv } from '@taktils/env';
 import { createDb, runMigrations } from '../client.ts';
 
 const { DATABASE_URL } = loadEnv(databaseEnv);

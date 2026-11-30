@@ -17,13 +17,20 @@ const KEY_SHORTCUTS = 'Control+K Meta+K';
 
 /** Text link look; the display class (`inline-flex` or `hidden lg:inline-flex`) is added per link. */
 const navLink =
-  'h-10 items-center text-[14.5px] font-medium whitespace-nowrap text-ink-soft underline decoration-transparent decoration-2 underline-offset-[6px] transition-colors duration-(--duration-fast) ease-out hover:text-ink hover:decoration-glacier-deep';
+  'h-[38px] items-center text-[14.5px] font-medium whitespace-nowrap text-ink-soft underline decoration-transparent decoration-2 underline-offset-[6px] transition-colors duration-(--duration-fast) ease-out hover:text-ink hover:decoration-glacier-deep';
 
 /** The links the menu holds below `lg`, where the bar has no room for them. */
 const MENU_LINKS = [
   { href: '/library', key: 'library' },
   { href: '/lacak', key: 'track' },
 ] as const;
+
+/** macOS and iOS (⌘ instead of Ctrl): User-Agent Client Hints first, the older fields as a fallback. */
+export function isApplePlatform(): boolean {
+  const hints = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData;
+  const platform = hints?.platform || navigator.platform || navigator.userAgent;
+  return /mac|iphone|ipad|ipod/i.test(platform);
+}
 
 /** Sticky, blurred topbar: wordmark, Ctrl K search, Library, order tracking, sign-in and cart. */
 export function SiteHeader() {
@@ -79,21 +86,25 @@ export function SiteHeader() {
 
   // The key cap follows the platform; decided after hydration so server and client markup agree.
   useEffect(() => {
-    if (/Mac|iPhone|iPad/.test(navigator.platform)) setShortcut('⌘ K');
+    if (isApplePlatform()) setShortcut('⌘K');
   }, []);
 
   return (
     <header className="sticky top-0 z-40 border-line border-b bg-paper/85 backdrop-blur-md">
       <div className="mx-auto flex h-[64px] max-w-[1440px] items-center gap-3 px-4 sm:px-10 md:gap-6">
-        <Link href="/" aria-label={t('homeLink')} className="group flex shrink-0 items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            data-squircle={10}
-            className="sq-mark gloss grid size-[32px] place-items-center bg-racing font-display text-[16px] font-black leading-none text-raised transition-colors duration-(--duration-fast) font-stretch-[120%] group-hover:bg-racing-hover"
-          >
-            P
-          </span>
-          <span className="display text-[22px] leading-none text-ink font-stretch-[118%]">Plastix</span>
+        <Link
+          href="/"
+          aria-label={t('homeLink')}
+          className="group flex h-[38px] shrink-0 items-center gap-2.5"
+        >
+          {/* biome-ignore lint/performance/noImgElement: static brand SVG, no optimisation needed */}
+          <img
+            src="/brand/taktils-logo.svg"
+            alt=""
+            width={128}
+            height={28}
+            className="h-7 w-auto transition-opacity duration-(--duration-fast) group-hover:opacity-85"
+          />
         </Link>
 
         <div className="hidden min-w-0 max-w-[380px] flex-1 md:block">
@@ -113,7 +124,7 @@ export function SiteHeader() {
             aria-label={t('search')}
             aria-haspopup="dialog"
             aria-keyshortcuts={KEY_SHORTCUTS}
-            className="sq-control grid size-10 cursor-pointer place-items-center border border-line bg-raised text-ink transition-colors duration-(--duration-fast) ease-out hover:border-glacier-deep focus-visible:outline-glacier-deep md:hidden"
+            className="sq-control grid size-[38px] cursor-pointer place-items-center border border-line bg-raised text-ink transition-colors duration-(--duration-fast) ease-out hover:border-glacier-deep focus-visible:outline-ink md:hidden"
           >
             <Search aria-hidden="true" className="size-4" strokeWidth={1.75} />
           </button>
@@ -125,7 +136,7 @@ export function SiteHeader() {
             aria-label={t('menu')}
             aria-expanded={menuOpen}
             aria-controls={menuOpen ? menuId : undefined}
-            className="sq-control grid size-10 cursor-pointer place-items-center border border-line bg-raised text-ink transition-colors duration-(--duration-fast) ease-out hover:border-glacier-deep focus-visible:outline-glacier-deep lg:hidden"
+            className="sq-control grid size-[38px] cursor-pointer place-items-center border border-line bg-raised text-ink transition-colors duration-(--duration-fast) ease-out hover:border-glacier-deep focus-visible:outline-ink lg:hidden"
           >
             {menuOpen ? (
               <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
@@ -154,7 +165,7 @@ export function SiteHeader() {
             <Link
               href="/keranjang"
               data-squircle={12}
-              className="sq-control gloss inline-flex h-10 items-center gap-2 bg-ink pr-2 pl-3 text-[14.5px] font-semibold leading-none text-raised transition-[translate,box-shadow] duration-(--duration-fast) ease-out hover:-translate-y-px hover:shadow-pop active:translate-y-0 sm:pl-3.5"
+              className="sq-control gloss inline-flex h-[38px] items-center gap-2 bg-slate pr-2 pl-3 text-[14.5px] font-semibold leading-none text-raised transition-[translate,box-shadow] duration-(--duration-fast) ease-out hover:-translate-y-px hover:shadow-pop active:translate-y-0 sm:pl-3.5"
             >
               <ShoppingBag aria-hidden="true" className="size-4 sm:hidden" strokeWidth={1.75} />
               <span className="sr-only sm:not-sr-only">{t('cart')}</span>
@@ -191,7 +202,7 @@ export function SiteHeader() {
                 <Link
                   href={href}
                   onClick={() => setMenuOpen(false)}
-                  className="flex h-12 items-center text-[16px] font-medium text-ink hover:text-glacier-deep focus-visible:outline-glacier-deep"
+                  className="flex h-12 items-center text-[16px] font-medium text-ink hover:text-glacier-deep focus-visible:outline-ink"
                 >
                   {t(key)}
                 </Link>

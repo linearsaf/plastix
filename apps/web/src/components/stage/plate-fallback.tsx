@@ -2,6 +2,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { cx } from '@/lib/cx.ts';
 import { DEMO_FILAMENTS, type DemoFilament } from '@/lib/demo-filaments.ts';
 import { edgeColorFor } from '@/lib/edge-color.ts';
+import { HOME_SAMPLE } from '@/lib/home-sample.ts';
 import { shade } from '@/lib/model-colors.ts';
 import { MM_FORMAT } from '@/lib/model-state.ts';
 import {
@@ -28,8 +29,8 @@ import type { StageMode } from './stage-frame.tsx';
 export const VIEW_W = 640;
 export const VIEW_H = 400;
 
-/** The sample's bounding size, measured from public/samples/stand-hp-meja.stl. */
-export const SAMPLE_SIZE_MM: Vec3 = [70, 80, 77.18];
+/** The sample's bounding size (see HOME_SAMPLE). */
+export const SAMPLE_SIZE_MM: Vec3 = HOME_SAMPLE.sizeMm;
 
 type Project = (p: Vec3) => [number, number];
 
@@ -73,44 +74,6 @@ function boxFaces(project: Project, [x0, y0, z0]: Vec3, [x1, y1, z1]: Vec3) {
       [x0, y0, z1],
     ]),
   };
-}
-
-type Faces = ReturnType<typeof boxFaces>;
-
-/**
- * The sample stand from its STL: a 70 × 80 × 5 mm base, a front lip split by a cable slot, and a
- * back rest leaning 23 mm. Placed like the slicer does, centred on the plate; drawn back to front.
- */
-function sampleParts(project: Project): Faces[] {
-  const ox = PLATE_MM / 2 - SAMPLE_SIZE_MM[0] / 2;
-  const oy = PLATE_MM / 2 - SAMPLE_SIZE_MM[1] / 2;
-  const at = (x: number, y: number, z: number): Vec3 => [ox + x, oy + y, z];
-  const box = (a: Vec3, b: Vec3) => boxFaces(project, at(...a), at(...b));
-  const rest: [number, number][] = [
-    [48.65, 5],
-    [72.1, 77.18],
-    [76.86, 75.64],
-    [53.91, 5],
-  ];
-  const restFaces: Faces = {
-    top: points(project, [
-      at(0, 72.1, 77.18),
-      at(70, 72.1, 77.18),
-      at(70, 76.86, 75.64),
-      at(0, 76.86, 75.64),
-    ]),
-    front: points(project, [at(0, 48.65, 5), at(70, 48.65, 5), at(70, 72.1, 77.18), at(0, 72.1, 77.18)]),
-    left: points(
-      project,
-      rest.map(([y, z]) => at(0, y, z)),
-    ),
-  };
-  return [
-    box([0, 0, 0], [70, 80, 5]),
-    restFaces,
-    box([44, 6, 5], [70, 11, 18]),
-    box([0, 6, 5], [26, 11, 18]),
-  ];
 }
 
 const alpha = (a: string, pct: number) => `color-mix(in srgb, var(--color-${a}) ${pct}%, transparent)`;
@@ -162,7 +125,7 @@ const pct = ([x, y]: readonly [number, number]) => ({
 export interface PlateFallbackProps {
   /** Filament the model is drawn in (slot 1's: the drawing shows the model as one box). */
   filament?: DemoFilament;
-  /** The visitor's model: drawn as its bounding box. The sample stand when omitted. */
+  /** The visitor's model, drawn as its bounding box; an empty plate when omitted. */
   model?: { name: string; sizeMm: readonly [number, number, number] } | undefined;
   stageMode?: StageMode;
   /** Sizing from the stage; full width when omitted. The box keeps the drawing's 8:5 ratio. */
@@ -201,9 +164,8 @@ export function PlateFallback({
 
   const half = [PLATE_MM / 2 - sizeMm[0] / 2, PLATE_MM / 2 - sizeMm[1] / 2] as const;
   const far = [PLATE_MM / 2 + sizeMm[0] / 2, PLATE_MM / 2 + sizeMm[1] / 2] as const;
-  const parts = model
-    ? [boxFaces(project, [half[0], half[1], 0], [far[0], far[1], sizeMm[2]])]
-    : sampleParts(project);
+  // The homepage sample is a detailed model, not a box: until its 3D view is up, the plate stays empty.
+  const parts = model ? [boxFaces(project, [half[0], half[1], 0], [far[0], far[1], sizeMm[2]])] : [];
   /** Contact shadow: the footprint pushed back-right, away from the front-left light. */
   const shadow = points(project, [
     [half[0] + 3, half[1] + 6, 0],
@@ -211,7 +173,7 @@ export function PlateFallback({
     [far[0] + 9, far[1] + 10, 0],
     [half[0] + 3, far[1] + 10, 0],
   ]);
-  const dims = dimensions(sizeMm);
+  const dims = model ? dimensions(sizeMm) : [];
 
   const label = model
     ? t('modelAlt', { name: model.name, x: mm(sizeMm[0]), y: mm(sizeMm[1]), z: mm(sizeMm[2]) })
@@ -281,7 +243,7 @@ export function PlateFallback({
           strokeDasharray="5 6"
           style={{ stroke: alpha('glacier', 55) }}
         />
-        <polygon points={shadow} style={{ fill: 'rgba(0, 0, 0, 0.42)' }} />
+        {model && <polygon points={shadow} style={{ fill: 'rgba(0, 0, 0, 0.42)' }} />}
 
         <g strokeWidth={0.7} strokeLinejoin="round">
           {parts.map((part) => (

@@ -6,6 +6,7 @@ import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState
 import {
   Box3,
   type BufferGeometry,
+  CanvasTexture,
   ExtrudeGeometry,
   Float32BufferAttribute,
   type Group,
@@ -16,9 +17,11 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { cx } from '@/lib/cx.ts';
 import type { DemoFilament } from '@/lib/demo-filaments.ts';
 import type { DemoMaterial } from '@/lib/demo-quote.ts';
 import { disposeModel } from '@/lib/dispose-model.ts';
+import { HOME_SAMPLE } from '@/lib/home-sample.ts';
 import { type LoadedModel, loadModel } from '@/lib/load-model.ts';
 import { slotColor } from '@/lib/model-colors.ts';
 import {
@@ -44,13 +47,10 @@ import { ModelMesh } from './model-mesh.tsx';
 import { filamentLook, readPalette, type ScenePalette } from './scene-palette.ts';
 import type { StageMode } from './stage-frame.tsx';
 
-const SAMPLE_URL = '/samples/stand-hp-meja.stl';
-const SAMPLE_NAME = 'stand-hp-meja.stl';
-
 /** Idle turntable: a slow sway either side of the composed view, not a spin, so labels stay readable. */
 const SWAY_RAD = 0.14;
 const SWAY_PERIOD_S = 16;
-/** Dragging turns the plate this much per pixel, up to ±60°; it settles back when let go. */
+/** Dragging turns the plate this much per pixel, up to ±60° by default; it settles back when let go. */
 const DRAG_RAD_PER_PX = 0.006;
 const DRAG_MAX_RAD = Math.PI / 3;
 /** Camera refits (a taller model, a resize) glide on the site's ease-out. */
@@ -75,6 +75,12 @@ const CAMERA = {
 const GL = { antialias: true, alpha: true, powerPreference: 'high-performance' } as const;
 const DPR: [number, number] = [1, 2];
 const CANVAS_STYLE = { overflow: 'visible', touchAction: 'pan-y' } as const;
+const CANVAS_STYLE_PASSIVE = { overflow: 'visible', pointerEvents: 'none' } as const;
+
+/** R3F's wrapper divs re-enable pointer events, so a passive stage must switch them off on the canvas itself. */
+export function canvasStyle(interactive: boolean) {
+  return interactive ? CANVAS_STYLE : CANVAS_STYLE_PASSIVE;
+}
 const v2 = ([x, y]: Vec2) => new Vector2(x, y);
 const loop = (ring: readonly Vec2[], z: number): [number, number, number][] =>
   [...ring, ring[0] as Vec2].map(([x, y]) => [x, y, z]);
@@ -93,7 +99,7 @@ function frameBox(frame: Frame): Box3 {
   return new Box3(center.clone().sub(half), center.clone().add(half));
 }
 
-/** The sheet as a 4 mm slab: top in the Carbon-Slate PEI tone, walls toned by the way they face. */
+/** The sheet as a thin slab: top in the Carbon-Slate PEI tone, walls toned by the way they face. */
 function plateGeometry(palette: ScenePalette): BufferGeometry {
   const shape = new Shape(PLATE_OUTLINE.outer.map(v2));
   shape.holes = PLATE_OUTLINE.holes.map((hole) => new Path(hole.map(v2)));
@@ -114,6 +120,62 @@ function plateGeometry(palette: ScenePalette): BufferGeometry {
   }
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
   return geometry;
+}
+
+/** Canvas pixels for the bed shadow's texture. */
+const SHADOW_PX = 512;
+
+/** The soft shadow under the bed (Saf's tuning): sizes in mm, opacity over the shadow token. */
+const BED_SHADOW = { opacity: 0.5, blurMm: 31, scale: 1.02, offsetX: 1, offsetY: -9, gapMm: 5.5 } as const;
+
+/**
+ * A white, transparent-edged texture holding the bed's footprint, feathered by `blurMm`, on a
+ * square `spanMm` wide. Drawn off-canvas with its shadow cast back in, so the edge is a true blur.
+ */
+function bedShadowTexture(spanMm: number, footprintMm: number, blurMm: number): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = SHADOW_PX;
+  const ctx = canvas.getContext('2d');
+  const px = SHADOW_PX / spanMm;
+  if (ctx) {
+    const size = footprintMm * px;
+    const at = (SHADOW_PX - size) / 2;
+    ctx.shadowColor = 'white';
+    ctx.shadowBlur = blurMm * px;
+    ctx.shadowOffsetX = SHADOW_PX * 2;
+    ctx.fillStyle = 'white';
+    ctx.beginPath();
+    ctx.roundRect(at - SHADOW_PX * 2, at, size, size, 6 * px);
+    ctx.fill();
+  }
+  return new CanvasTexture(canvas);
+}
+
+/** A soft shadow on an invisible floor under the bed, so the sheet reads as lifted off the page. */
+function BedShadow({ palette }: { palette: ScenePalette }) {
+  const footprint = PLATE_MM * BED_SHADOW.scale;
+  const span = footprint + BED_SHADOW.blurMm * 4;
+  const texture = useMemo(() => bedShadowTexture(span, footprint, BED_SHADOW.blurMm), [span, footprint]);
+  useEffect(() => () => texture.dispose(), [texture]);
+  return (
+    <mesh
+      position={[
+        PLATE_CENTER[0] + BED_SHADOW.offsetX,
+        PLATE_CENTER[1] + BED_SHADOW.offsetY,
+        -PLATE_THICKNESS_MM - BED_SHADOW.gapMm,
+      ]}
+      renderOrder={-1}
+    >
+      <planeGeometry args={[span, span]} />
+      <meshBasicMaterial
+        color={palette.shadow}
+        map={texture}
+        transparent
+        opacity={BED_SHADOW.opacity}
+        depthWrite={false}
+      />
+    </mesh>
+  );
 }
 
 function Plate({ palette }: { palette: ScenePalette }) {
@@ -289,15 +351,15 @@ function Turntable({
   return <group ref={group}>{children}</group>;
 }
 
-/** The sample stand, read from public/ with the same loader a visitor's file goes through. */
+/** The homepage sample, read from public/ with the same loader a visitor's file goes through. */
 function useSample(): LoadedModel | undefined {
   const [sample, setSample] = useState<LoadedModel>();
   useEffect(() => {
     let alive = true;
     let loaded: LoadedModel | undefined;
-    fetch(SAMPLE_URL)
+    fetch(HOME_SAMPLE.url)
       .then((response) => response.arrayBuffer())
-      .then((bytes) => loadModel(new File([bytes], SAMPLE_NAME)))
+      .then((bytes) => loadModel(new File([bytes], HOME_SAMPLE.name)))
       .then((model) => {
         if (alive) {
           loaded = model;
@@ -349,6 +411,10 @@ export interface PlateSceneProps {
   stageMode?: StageMode;
   /** A colour list is open over the plate: keep the plate still under it. */
   holdSway?: boolean;
+  /** Whether the visitor can turn the plate (default). Off: no pointer handlers, no idle sway, the page owns every touch. */
+  interactive?: boolean;
+  /** Furthest the plate turns either way, in radians (default ±60°). Infinity turns freely all the way round. */
+  turnLimitRad?: number;
   /** Locale number format for the dimension labels (they render outside next-intl's tree). */
   formatMm: (mm: number) => string;
   /** The first framed frame with a model on the plate has been drawn. */
@@ -371,6 +437,8 @@ export function PlateScene({
   slotFilaments,
   stageMode = 'light',
   holdSway = false,
+  interactive = true,
+  turnLimitRad = DRAG_MAX_RAD,
   formatMm,
   onReady,
   onFail,
@@ -381,7 +449,7 @@ export function PlateScene({
   const reducedMotion = useReducedMotion();
   const host = useRef<HTMLDivElement>(null);
   const onScreen = useOnScreen(host);
-  const { idleSway, frameloop } = sceneMotion({ reducedMotion, visible: onScreen });
+  const { idleSway, frameloop } = sceneMotion({ reducedMotion, visible: onScreen, interactive });
   const [framedOnce, setFramedOnce] = useState(false);
   const turn = useRef<TurnState>({ offset: 0, dragging: false, fromX: 0, fromOffset: 0 });
   const invalidate = useRef<(() => void) | undefined>(undefined);
@@ -406,7 +474,7 @@ export function PlateScene({
     const t = turn.current;
     if (!t.dragging) return;
     const next = t.fromOffset + (event.clientX - t.fromX) * DRAG_RAD_PER_PX;
-    t.offset = Math.max(-DRAG_MAX_RAD, Math.min(DRAG_MAX_RAD, next));
+    t.offset = Math.max(-turnLimitRad, Math.min(turnLimitRad, next));
     invalidate.current?.();
   }
 
@@ -431,11 +499,18 @@ export function PlateScene({
   return (
     <div
       ref={host}
-      className="relative size-full cursor-grab touch-pan-y select-none active:cursor-grabbing"
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerEnd}
-      onPointerCancel={onPointerEnd}
+      className={cx(
+        'relative size-full select-none',
+        interactive ? 'cursor-grab touch-pan-y active:cursor-grabbing' : 'pointer-events-none',
+      )}
+      {...(interactive
+        ? {
+            onPointerDown,
+            onPointerMove,
+            onPointerUp: onPointerEnd,
+            onPointerCancel: onPointerEnd,
+          }
+        : {})}
     >
       <Canvas
         orthographic
@@ -445,7 +520,7 @@ export function PlateScene({
         shadows="percentage"
         gl={GL}
         camera={CAMERA}
-        style={CANVAS_STYLE}
+        style={canvasStyle(interactive)}
         onCreated={(state) => {
           // The light turns with the plate, so the shadow only changes while a model lands.
           state.gl.shadowMap.autoUpdate = false;
@@ -463,8 +538,13 @@ export function PlateScene({
           interpolateFunc={easeOut}
         >
           <Framing frame={frame} onFramed={current ? handleFramed : undefined} />
-          <Turntable idleSway={idleSway && !holdSway} settleDrag={!reducedMotion} turn={turn}>
+          <Turntable
+            idleSway={idleSway && !holdSway}
+            settleDrag={!reducedMotion && Number.isFinite(turnLimitRad)}
+            turn={turn}
+          >
             <group rotation={SLICER_ROTATION} position={SLICER_POSITION}>
+              <BedShadow palette={palette} />
               <Lights palette={palette} stageMode={stageMode} />
               <Plate palette={palette} />
               {current && parts && (

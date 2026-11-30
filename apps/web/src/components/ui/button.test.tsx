@@ -50,6 +50,6 @@ describe('Button', () => {
     );
 
     const link = screen.getByRole('link', { name: 'Library' });
-    expect(link.getAttribute('href')).toBe('/en/library');
+    expect(link.getAttribute('href')).toBe('/library');
   });
 });

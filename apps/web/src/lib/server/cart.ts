@@ -1,4 +1,4 @@
-import { computeLinePrice, isFilamentAvailable } from '@plastix/core';
+import { computeLinePrice, isFilamentAvailable } from '@taktils/core';
 import {
   assessments,
   cartItems,
@@ -13,8 +13,8 @@ import {
   printers,
   qualityPresets,
   sliceResults,
-} from '@plastix/db';
-import { CURATED_PRESLICE } from '@plastix/queue';
+} from '@taktils/db';
+import { CURATED_PRESLICE } from '@taktils/queue';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { latestPricingConfig, MAX_QUANTITY, pickFilament } from './price.ts';

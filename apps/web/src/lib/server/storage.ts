@@ -1,5 +1,5 @@
-import { baseEnv, loadEnv, storageEnv } from '@plastix/env';
-import { createStorage, type StorageDriver } from '@plastix/storage';
+import { baseEnv, loadEnv, storageEnv } from '@taktils/env';
+import { createStorage, type StorageDriver } from '@taktils/storage';
 
 interface ServerStorage {
   driver: StorageDriver;
@@ -8,16 +8,16 @@ interface ServerStorage {
 }
 
 // One driver per server process, built on first use so `next build` never needs storage env.
-const cache = globalThis as unknown as { plastixStorage?: ServerStorage };
+const cache = globalThis as unknown as { taktilsStorage?: ServerStorage };
 
 export function getStorage(): ServerStorage {
-  if (!cache.plastixStorage) {
+  if (!cache.taktilsStorage) {
     const env = loadEnv(storageEnv, process.env);
     const { APP_URL } = loadEnv(baseEnv, process.env);
-    cache.plastixStorage = {
+    cache.taktilsStorage = {
       driver: createStorage(env, { appUrl: APP_URL }),
       fsSecret: env.STORAGE_DRIVER === 'fs' ? env.STORAGE_HMAC_SECRET : null,
     };
   }
-  return cache.plastixStorage;
+  return cache.taktilsStorage;
 }

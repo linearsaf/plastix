@@ -1,7 +1,7 @@
-import type { WaybillTracking } from '@plastix/core';
-import { auditLogs, orders, shipments, user } from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
-import type { Mailer, MailMessage } from '@plastix/mail';
+import type { WaybillTracking } from '@taktils/core';
+import { auditLogs, orders, shipments, user } from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
+import type { Mailer, MailMessage } from '@taktils/mail';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { trackShipments } from './track-shipments.ts';
@@ -11,7 +11,7 @@ const describeWithDocker = dockerAvailable ? describe : describe.skip;
 
 const now = new Date('2026-11-30T05:00:00.000Z');
 const deliveredAt = new Date('2026-11-30T03:30:00.000Z');
-const appUrl = 'https://plastix.example.test';
+const appUrl = 'https://taktils.example.test';
 
 const inTransit: WaybillTracking = {
   delivered: false,
@@ -150,7 +150,7 @@ describeWithDocker('trackShipments integration', () => {
     expect(auto[0]?.payloadJson).toEqual({ awb: 'JP-DELIVERED-1', from: 'shipped', to: 'completed' });
 
     expect(sent).toHaveLength(1);
-    expect(sent[0]?.subject).toBe(`Pesanan Plastix ${order.orderNumber} sudah diterima`);
+    expect(sent[0]?.subject).toBe(`Pesanan Taktils ${order.orderNumber} sudah diterima`);
     expect(sent[0]?.text).toContain(`${appUrl}/pesanan/${order.orderNumber}`);
   });
 

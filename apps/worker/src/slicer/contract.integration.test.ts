@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { loadEnv, slicerEnv } from '@plastix/env';
+import { loadEnv, slicerEnv } from '@taktils/env';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createJobsDirFromEnv, createSlicerTransport } from './create-transport.ts';
 import { asciiCubeStl } from './test-meshes.ts';

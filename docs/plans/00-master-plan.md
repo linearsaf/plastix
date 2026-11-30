@@ -1,4 +1,4 @@
-# Rencana Implementasi — Plastix MVP (`Plastix-v1`)
+# Rencana Implementasi — Taktils MVP (`Plastix-v1`)
 
 > Salinan rencana induk yang disetujui Saf. Stack: Node 26 LTS, TypeScript 7.0, Vitest 5, pnpm 12. PRD tetap di root (`PRD-website-toko-3d-print.md`); ADR di `docs/adr/`.
 
@@ -20,7 +20,7 @@ Hasil yang dituju: repo baru yang dibangun milestone demi milestone dengan TDD, 
 | Q3 | Port backend lama **test-first**; UI, webhook, fungsi harga ditulis ulang |
 | Q4/Q11/Q12/Q21 | Identitas Solarpunk PRD §10 dibatalkan. Arah baru diturunkan (bukan klon) dari referensi: **createwithaihub.com** (kertas hangat, tinta gelap, satu aksen, hairline, radius kecil, shadow hanya saat hover, micro-motion taktil), **makerworld.com** (listing), **printables.com/slice** (workspace). Kepribadian: *bengkel kurasi yang presisi*. 2 arah comp → Saf pilih → `DESIGN.md` + token `@theme`. Alur pengguna PRD dipertahankan |
 | Q5 | `SlicerTransport`: Unix socket (prod/Linux/CI) + `docker exec` ke sandbox long-running (dev Windows) |
-| Q6 | Duitku **API langsung** (inquiry v2, HMAC-SHA256): QR/VA/countdown di halaman Plastix; e-wallet via `paymentUrl` |
+| Q6 | Duitku **API langsung** (inquiry v2, HMAC-SHA256): QR/VA/countdown di halaman Taktils; e-wallet via `paymentUrl` |
 | Q7 | Upload/quote/keranjang anonim (Better Auth `anonymous`); **checkout wajib akun**; merge via `onLinkAccount` |
 | Q8 | Pre-slice library hanya **kombinasi dikurasi** (default PLA semua preset + PETG Standar); prioritas di bawah upload |
 | Q9 | Berat ongkir = `max(berat filamen + kemasan, P×L×T/6000)` |
@@ -122,7 +122,7 @@ Ketergantungan: M0 → (M1 ∥ M2 → M3 → M4) → M5 → M6 → M7 → M8 →
 | Awal tiap milestone | `superpowers:writing-plans` → rencana task kecil di `docs/plans/M<n>-*.md` |
 | Eksekusi | `superpowers:subagent-driven-development`, `superpowers:test-driven-development`, `superpowers:verification-before-completion`, `superpowers:systematic-debugging` (saat ada bug) |
 | M2 | `mattpocock-skills:domain-modeling` (state machine pesanan, glosarium ID/EN) |
-| M1 & tiap halaman UI | `impeccable` (arah, comp, critique, polish), `no-ai-design-slop`, `tailwindcss`, `modern-web-guidance` (wajib untuk HTML/CSS/JS klien), `emil-design-eng` + `animate` + `optimize-web-animations` (micro-motion), `mobile-native` |
+| M1 & tiap halaman UI | `no-ai-design-slop` (critique & polish), `tailwindcss`, `modern-web-guidance` (wajib untuk HTML/CSS/JS klien), `emil-design-eng` + `animate` + `optimize-web-animations` (micro-motion), `mobile-native` |
 | M6–M7 viewer | `threejs`, `3d-orbit-inspect-demo` (pola interaksi orbit/inspect) |
 | M9 laporan | `dataviz` |
 | Akhir milestone | `superpowers:requesting-code-review` / `code-review`, `run` (jalankan app), `superpowers:finishing-a-development-branch` |
@@ -132,7 +132,7 @@ Ketergantungan: M0 → (M1 ∥ M2 → M3 → M4) → M5 → M6 → M7 → M8 →
 ## Verifikasi
 
 - **CI per PR:** Biome, `tsc`, Vitest (unit + integrasi Testcontainers), pytest di container sandbox, Playwright 3 alur kritis di stack compose, build image.
-- **Per milestone:** jalankan `docker compose up` + `pnpm dev`, ikuti gerbang "selesai bila"; screenshot 390 & 1440 px dibandingkan dengan `DESIGN.md` + critique `impeccable`.
+- **Per milestone:** jalankan `docker compose up` + `pnpm dev`, ikuti gerbang "selesai bila"; screenshot 390 & 1440 px dibandingkan dengan `DESIGN.md` + critique `no-ai-design-slop`.
 - **End-to-end sebelum soft launch:** upload STL sampel → harga ≤60 detik → keranjang + item library → checkout (Duitku sandbox) → callback → Dibayar → antrean produksi → catat aktual → resi J&T → Selesai → invoice PDF + email; lalu "Pesan lagi" dan hapus data mandiri.
 - **Gerbang fisik:** laporan kalibrasi dari cetak nyata Saf (berat ≤5%, waktu ≤15%); laporan harus **gagal** jika data tidak ada.
 

@@ -6,7 +6,7 @@ Diterima (M4, 27 Nov 2026). Melengkapi ADR 0001 (transport) dan ADR 0003 (pre-sl
 
 ## Konteks
 
-Harga di Plastix berasal dari hasil slicing nyata (PRD §5–§6). Slicer berjalan di container tanpa jaringan dan menerima file dari pelanggan, jadi runtime-nya harus dipin, terisolasi, dan terukur.
+Harga di Taktils berasal dari hasil slicing nyata (PRD §5–§6). Slicer berjalan di container tanpa jaringan dan menerima file dari pelanggan, jadi runtime-nya harus dipin, terisolasi, dan terukur.
 
 ## Keputusan
 

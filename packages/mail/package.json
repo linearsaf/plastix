@@ -1,5 +1,5 @@
 {
-  "name": "@plastix/mail",
+  "name": "@taktils/mail",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@plastix/env": "workspace:*",
+    "@taktils/env": "workspace:*",
     "nodemailer": "^10.6.1"
   },
   "devDependencies": {

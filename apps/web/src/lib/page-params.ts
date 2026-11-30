@@ -22,5 +22,5 @@ export async function pageLocale(params: PageProps['params']): Promise<Locale> {
 export async function privatePageMetadata(params: PageProps['params'], key: string): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale });
-  return { title: `${t(key as never)} · Plastix`, robots: { index: false, follow: false } };
+  return { title: `${t(key as never)} · Taktils`, robots: { index: false, follow: false } };
 }

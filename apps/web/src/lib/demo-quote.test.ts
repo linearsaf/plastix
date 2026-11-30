@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DEMO_MATERIALS, DEMO_PRESETS, demoQuote } from './demo-quote.ts';
 
 describe('demoQuote', () => {
-  it('matches the sample slice for PLA Standar (stand-hp-meja.stl)', () => {
-    expect(demoQuote('pla', 'standar')).toEqual({ weightG: 41, timeMin: 138, priceIdr: 38500 });
+  it('matches the sample slice for PLA Standar (armored-mewtwo.3mf)', () => {
+    expect(demoQuote('pla', 'standar')).toEqual({ weightG: 633, timeMin: 1840, priceIdr: 424500 });
   });
 
   it('rounds every price up to a multiple of Rp 500', () => {
@@ -20,11 +20,11 @@ describe('demoQuote', () => {
 
   it('prices ASA from its own density and machine time', () => {
     const asa = demoQuote('asa', 'standar');
-    expect(asa.weightG).toBe(Math.round(41 * (1.07 / 1.24)));
-    expect(asa.timeMin).toBe(Math.round(138 * 1.05));
+    expect(asa.weightG).toBe(Math.round(633 * (1.07 / 1.24)));
+    expect(asa.timeMin).toBe(Math.round(1840 * 1.05));
   });
 
   it('uses more filament for Kuat (35 % infill) than for Standar', () => {
-    expect(demoQuote('pla', 'kuat')).toEqual({ weightG: 54, timeMin: 179, priceIdr: 48000 });
+    expect(demoQuote('pla', 'kuat')).toEqual({ weightG: 836, timeMin: 2392, priceIdr: 551500 });
   });
 });

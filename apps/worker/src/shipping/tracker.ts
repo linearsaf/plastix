@@ -1,4 +1,4 @@
-import { RajaOngkirClient, type WaybillTracking } from '@plastix/core';
+import { RajaOngkirClient, type WaybillTracking } from '@taktils/core';
 import type { WorkerEnv } from '../env.ts';
 
 export type Tracker = (awb: string) => Promise<WaybillTracking>;

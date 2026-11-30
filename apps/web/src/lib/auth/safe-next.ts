@@ -1,4 +1,4 @@
-const PROBE = 'http://plastix.invalid';
+const PROBE = 'http://taktils.invalid';
 
 /**
  * Where to go after signing in: only a path on this site (no other origin, no `//host`,

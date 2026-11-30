@@ -1,8 +1,8 @@
-# Plastix
+# Taktils
 
 [![CI](https://github.com/linearsaf/plastix/actions/workflows/ci.yml/badge.svg)](https://github.com/linearsaf/plastix/actions/workflows/ci.yml)
 
-**On-demand FDM 3D printing storefront and production pipeline for [plastix.id](https://plastix.id).**
+**On-demand FDM 3D printing storefront and production pipeline for [taktils.com](https://taktils.com).**
 
 Customers upload their own 3D models (`STL`, `3MF`, `OBJ`) or configure ready-to-print designs from a curated library. Filament weights and machine times are calculated by slicing against real **Bambu Lab P1S** profiles inside an isolated slicer sandbox—rather than volumetric guesswork.
 
@@ -53,22 +53,22 @@ flowchart LR
 
 ## Monorepo Layout
 
-Plastix is structured as a `pnpm` workspace orchestrated with Turborepo. Internal TypeScript packages export directly from `src/` (`erasableSyntaxOnly` + `.ts` relative imports so Node 26 runs source TS natively).
+Taktils is structured as a `pnpm` workspace orchestrated with Turborepo. Internal TypeScript packages export directly from `src/` (`erasableSyntaxOnly` + `.ts` relative imports so Node 26 runs source TS natively).
 
 | Path | Package / Service | Responsibility |
 |---|---|---|
-| [`apps/web`](apps/web) | `@plastix/web` | Next.js 16.4 storefront, API routes, SSE quote stream, admin UI, Playwright E2E |
-| [`apps/worker`](apps/worker) | `@plastix/worker` | BullMQ worker (`slice`, `preslice`, GLB preview export, Meilisearch sync, 24h unpaid-order expiry, nightly upload retention) |
-| [`services/slicer-sandbox`](services/slicer-sandbox) | `plastix-slicer-sandbox` | Hardened Ubuntu container wrapping Python mesh checks, GLB preview export, and Bambu Studio CLI |
-| [`packages/core`](packages/core) | `@plastix/core` | Domain logic: pricing (`ceil` rounding), volumetric shipping weight, PDF invoice generator, order state machine, ETA, bulk CSV parser, license gates, calibration report, RajaOngkir client |
-| [`packages/db`](packages/db) | `@plastix/db` | Drizzle ORM schema, generated SQL migrations, and idempotent seed script |
-| [`packages/auth`](packages/auth) | `@plastix/auth` | Better Auth factory (`createAuthFromEnv`), RBAC permissions (`owner` / `operator` / `curator`), anonymous session merge |
-| [`packages/search`](packages/search) | `@plastix/search` | Meilisearch v1.58 client, ID↔EN synonym sync, faceted query & index helpers |
-| [`packages/storage`](packages/storage) | `@plastix/storage` | Storage abstraction for Local FS (HMAC-signed URLs) and Cloudflare R2 (`@aws-sdk/client-s3`), `HeadObject` size verification |
-| [`packages/queue`](packages/queue) | `@plastix/queue` | Shared BullMQ `slice` & `maintenance` queue contracts, priorities (`upload = 1`, `preslice = 10`), deterministic job IDs & cache keys |
-| [`packages/env`](packages/env) | `@plastix/env` | Strict Zod environment schemas (rejects missing or placeholder secrets on startup) |
-| [`packages/duitku`](packages/duitku) | `@plastix/duitku` | Duitku API v2 client, HMAC-SHA256 signatures, webhook callback verification & IP allowlist |
-| [`packages/mail`](packages/mail) | `@plastix/mail` | Nodemailer SMTP transport (`Mailpit` locally, Zoho SMTP in production) |
+| [`apps/web`](apps/web) | `@taktils/web` | Next.js 16.4 storefront, API routes, SSE quote stream, admin UI, Playwright E2E |
+| [`apps/worker`](apps/worker) | `@taktils/worker` | BullMQ worker (`slice`, `preslice`, GLB preview export, Meilisearch sync, 24h unpaid-order expiry, nightly upload retention) |
+| [`services/slicer-sandbox`](services/slicer-sandbox) | `taktils-slicer-sandbox` | Hardened Ubuntu container wrapping Python mesh checks, GLB preview export, and Bambu Studio CLI |
+| [`packages/core`](packages/core) | `@taktils/core` | Domain logic: pricing (`ceil` rounding), volumetric shipping weight, PDF invoice generator, order state machine, ETA, bulk CSV parser, license gates, calibration report, RajaOngkir client |
+| [`packages/db`](packages/db) | `@taktils/db` | Drizzle ORM schema, generated SQL migrations, and idempotent seed script |
+| [`packages/auth`](packages/auth) | `@taktils/auth` | Better Auth factory (`createAuthFromEnv`), RBAC permissions (`owner` / `operator` / `curator`), anonymous session merge |
+| [`packages/search`](packages/search) | `@taktils/search` | Meilisearch v1.58 client, ID↔EN synonym sync, faceted query & index helpers |
+| [`packages/storage`](packages/storage) | `@taktils/storage` | Storage abstraction for Local FS (HMAC-signed URLs) and Cloudflare R2 (`@aws-sdk/client-s3`), `HeadObject` size verification |
+| [`packages/queue`](packages/queue) | `@taktils/queue` | Shared BullMQ `slice` & `maintenance` queue contracts, priorities (`upload = 1`, `preslice = 10`), deterministic job IDs & cache keys |
+| [`packages/env`](packages/env) | `@taktils/env` | Strict Zod environment schemas (rejects missing or placeholder secrets on startup) |
+| [`packages/duitku`](packages/duitku) | `@taktils/duitku` | Duitku API v2 client, HMAC-SHA256 signatures, webhook callback verification & IP allowlist |
+| [`packages/mail`](packages/mail) | `@taktils/mail` | Nodemailer SMTP transport (`Mailpit` locally, Zoho SMTP in production) |
 
 ---
 
@@ -102,32 +102,32 @@ cp .env.example .env
 
 Edit `.env` with real non-placeholder secrets (`openssl rand -hex 32` for `POSTGRES_PASSWORD`, `MEILISEARCH_MASTER_KEY`, `BETTER_AUTH_SECRET`, and `STORAGE_HMAC_SECRET`) plus absolute paths for `STORAGE_FS_ROOT` and `SLICER_JOBS_HOST_DIR`.
 
-- **Windows local dev:** Keep `SLICER_TRANSPORT=docker-exec` and `SLICER_CONTAINER=plastix-v1-slicer-sandbox-1` in `.env` (since Windows-host Unix sockets do not cross into Linux containers).
+- **Windows local dev:** Keep `SLICER_TRANSPORT=docker-exec` and `SLICER_CONTAINER=taktils-slicer-sandbox-1` in `.env` (since Windows-host Unix sockets do not cross into Linux containers).
 - **Linux / CI / Prod:** Use `SLICER_TRANSPORT=socket` pointing to `SLICER_SOCKET_PATH` (see [ADR 0001](docs/adr/0001-slicer-transport-ganda.md)).
 
 ### 2. Install Dependencies & Start Local Infrastructure
 
 ```bash
 pnpm install
-docker build -t plastix-slicer-sandbox services/slicer-sandbox
+docker build -t taktils-slicer-sandbox services/slicer-sandbox
 pnpm infra:up
 ```
 
 ### 3. Migrate, Seed & Start Apps
 
 ```bash
-pnpm --filter @plastix/db db:migrate
-pnpm --filter @plastix/db db:seed
+pnpm --filter @taktils/db db:migrate
+pnpm --filter @taktils/db db:seed
 ```
 
 Run the worker and Next.js web app in separate terminals:
 
 ```bash
 # Terminal 1 — BullMQ slicer & preslice worker
-pnpm --filter @plastix/worker start
+pnpm --filter @taktils/worker start
 
 # Terminal 2 — Web application (http://localhost:3000)
-pnpm --filter @plastix/web dev
+pnpm --filter @taktils/web dev
 ```
 
 Useful local URLs:
@@ -139,7 +139,7 @@ Useful local URLs:
 ### 4. Bootstrap First Owner Account (Optional for `/admin`)
 
 ```bash
-pnpm --filter @plastix/auth create-owner -- --email owner@example.com --name "Saf"
+pnpm --filter @taktils/auth create-owner -- --email owner@example.com --name "Saf"
 ```
 
 This creates the initial `owner` user and sends a password-reset email to Mailpit (`http://localhost:8025`); no password is printed to stdout.
@@ -164,10 +164,10 @@ This creates the initial `owner` user and sends a password-reset email to Mailpi
   ```bash
   docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL \
     --security-opt no-new-privileges --pids-limit 256 --memory 3g \
-    plastix-slicer-sandbox pytest -q
+    taktils-slicer-sandbox pytest -q
   ```
 
-- **Docker Testcontainers:** Integration suites (`*.integration.test.ts` across `@plastix/db`, `@plastix/queue`, `@plastix/search`, `@plastix/web`, `@plastix/worker`) spin up isolated PostgreSQL, Valkey, and Meilisearch containers automatically. In CI (`REQUIRE_DOCKER=1`), missing Docker fails the suite instead of skipping.
+- **Docker Testcontainers:** Integration suites (`*.integration.test.ts` across `@taktils/db`, `@taktils/queue`, `@taktils/search`, `@taktils/web`, `@taktils/worker`) spin up isolated PostgreSQL, Valkey, and Meilisearch containers automatically. In CI (`REQUIRE_DOCKER=1`), missing Docker fails the suite instead of skipping.
 
 ---
 
@@ -175,7 +175,7 @@ This creates the initial `owner` user and sends a password-reset email to Mailpi
 
 - **Isolated Slicer Sandbox:** `services/slicer-sandbox` runs unprivileged (`10001:10001`), `--network none`, `--read-only`, `--cap-drop ALL`, `no-new-privileges`, memory/PID caps, and processes one JSON request per connection/invocation.
 - **Upload Integrity:** Client uploads use presigned `PUT` URLs followed by mandatory `HeadObject` size verification (`<= 100 MB`) before queueing any slice job.
-- **Strict Path & Secret Guards:** Catalog media proxy (`/api/catalog/media`) allows only safe storage keys under `catalog/` and `previews/`; `@plastix/env` rejects default or weak secrets at startup.
+- **Strict Path & Secret Guards:** Catalog media proxy (`/api/catalog/media`) allows only safe storage keys under `catalog/` and `previews/`; `@taktils/env` rejects default or weak secrets at startup.
 - **Role-Guarded Routes & Verified Webhooks:** `proxy.ts` provides optimistic locale + cookie routing while every private route (`/akun`, `/checkout`, `/pesanan/[orderNumber]`, `/admin`, `/admin/catalog`, and API handlers) enforces `requireSession` / RBAC on the server; `/api/webhooks/duitku` validates source IP, HMAC-SHA256 signature, and Duitku status API before queueing production.
 
 ---

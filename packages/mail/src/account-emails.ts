@@ -19,19 +19,19 @@ export function accountDeletionEmail(input: {
   const greeting = en ? `Hi ${input.customerName},` : `Halo ${input.customerName},`;
   const lines = en
     ? [
-        'We received a request to delete your Plastix account.',
+        'We received a request to delete your Taktils account.',
         `Open the link below within ${input.expiresMinutes} minutes to confirm. Your files, addresses and sign-in will be deleted; paid orders and their invoices stay as financial records, without your name, email or street address.`,
         'If you did not ask for this, ignore this email: nothing changes.',
       ]
     : [
-        'Kami menerima permintaan untuk menghapus akun Plastix kamu.',
+        'Kami menerima permintaan untuk menghapus akun Taktils kamu.',
         `Buka tautan di bawah dalam ${input.expiresMinutes} menit untuk mengonfirmasi. File, alamat, dan akses masuk kamu akan dihapus; pesanan lunas beserta invoice tetap disimpan sebagai catatan keuangan, tanpa nama, email, atau alamat jalan.`,
         'Kalau kamu tidak memintanya, abaikan email ini: tidak ada yang berubah.',
       ];
   const cta = en ? 'Confirm account deletion' : 'Konfirmasi hapus akun';
   return {
     to: input.to,
-    subject: en ? 'Confirm: delete your Plastix account' : 'Konfirmasi: hapus akun Plastix',
+    subject: en ? 'Confirm: delete your Taktils account' : 'Konfirmasi: hapus akun Taktils',
     text: [greeting, '', ...lines, '', `${cta}: ${input.confirmUrl}`].join('\n'),
     html: `<p>${escapeHtml(greeting)}</p>${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join('')}<p><a href="${escapeHtml(input.confirmUrl)}">${escapeHtml(cta)}</a></p>`,
   };

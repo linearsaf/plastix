@@ -10,9 +10,10 @@ import {
   orders,
   session,
   user,
-} from '@plastix/db';
-import { accountDeletionEmail, type Mailer, type OrderEmailLocale } from '@plastix/mail';
+} from '@taktils/db';
+import { accountDeletionEmail, type Mailer, type OrderEmailLocale } from '@taktils/mail';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { getPathname } from '@/i18n/navigation.ts';
 import { audit } from './admin/audit.ts';
 
 export class AccountDataError extends Error {
@@ -135,7 +136,7 @@ export async function requestAccountDeletion(db: Database, userId: string, deps:
     });
   });
 
-  const path = deps.locale === 'en' ? '/en/delete-account' : '/hapus-akun';
+  const path = getPathname({ locale: deps.locale === 'en' ? 'en' : 'id', href: '/hapus-akun' });
   if (deps.mailer) {
     await deps.mailer.send(
       accountDeletionEmail({
@@ -200,7 +201,7 @@ export async function confirmAccountDeletion(db: Database, token: string, deps: 
       .update(user)
       .set({
         name: 'Pelanggan terhapus',
-        email: `deleted+${id}@invalid.plastix.id`,
+        email: `deleted+${id}@invalid.taktils.com`,
         emailVerified: false,
         image: null,
         phone: null,

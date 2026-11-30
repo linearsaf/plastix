@@ -24,6 +24,8 @@
   /* Neutrals & Semantic */
   --color-ink: #181c20;
   --color-ink-soft: #576e7f;
+  /* Brand slate (the Taktils logo): display headings, the cart button, prices, links. */
+  --color-slate: #4f6f85;
   --color-ink-muted: #8fa3b0;
   --color-line: #d6e2ea;
   --color-line-strong: #bdd0dc;
@@ -40,9 +42,9 @@
   --color-stage-dark-edge: #151b22;
   --color-stage-dark-border: #2a3542;
   --color-stage-dark-badge: #181f27;
-  --color-plate-top: #232931;
-  --color-plate-wall-left: #191e25;
-  --color-plate-wall-front: #12161b;
+  --color-plate-top: #2e343e;
+  --color-plate-wall-left: #f0c77f;
+  --color-plate-wall-front: #f0c77f;
   --color-plate-shadow: #0b0e12;
 
   /* Shadows */
@@ -63,9 +65,9 @@
 
 /* Font variables are declared by next/font on <html>; inline keeps the var() reference. */
 @theme inline {
-  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-fragment-mono), ui-monospace, monospace;
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
 @layer base {
@@ -82,6 +84,8 @@
     line-height: 1.55;
     caret-color: var(--color-racing);
     -webkit-font-smoothing: antialiased;
+    /* viewport-fit=cover: keep content clear of a landscape notch. Fixed bars pad themselves. */
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   }
 
   ::selection {
@@ -90,8 +94,9 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-glacier-deep);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-glacier) 55%, transparent);
   }
 
   /* Keep the page still behind a modal: scroll inside the dialog or over the backdrop must not chain. */
@@ -124,9 +129,9 @@
 
 @utility display {
   font-family: var(--font-display);
-  font-stretch: 120%;
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  /* Space Grotesk tops out at 700 and has no width axis. */
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
 @utility tabular {
@@ -242,6 +247,36 @@
 }
 
 /*
+ * Focus ring for a frame that clips its focusable direct child (overflow or a squircle clip-path):
+ * the frame paints the ring just inside its own edge, as an overlay above the content.
+ */
+@utility focus-frame {
+  &:has(> :focus-visible)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    border-radius: inherit;
+    pointer-events: none;
+    outline: 2px solid var(--color-ink);
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--color-glacier) 55%, transparent);
+  }
+}
+
+/*
+ * SquircleProvider's clip-path fallback (Safari/Firefox, marked on <html>) cuts off anything drawn
+ * outside the element, so there the ring and halo move inside: on the clipped element itself and
+ * on its direct children, which can sit flush with its edge (the FAQ <summary>). Unlayered, so it
+ * wins over offset utilities.
+ */
+[data-squircle-fallback] [data-squircle]:focus-visible,
+[data-squircle-fallback] [data-squircle]:not(.focus-frame) > :focus-visible {
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--color-glacier) 55%, transparent);
+}
+
+/*
  * Reveal states, added only by <Reveal> in the browser (never server-rendered):
  * reveal-from arms content that sits below the fold; reveal-in plays the entrance.
  * End values are `none` so no stacking context or containing block is left behind.
@@ -331,4 +366,65 @@
   );
   border: 1px solid var(--color-stage-dark-border);
   color: var(--color-paper);
+}
+
+/*
+ * Bottom sheet on a native modal <dialog>: slides up 300ms, back down 200ms; the dialog stays displayed
+ * (display/overlay allow-discrete) until the exit transition ends. Reduced motion: opacity only.
+ */
+@utility sheet-enter {
+  translate: 0 100%;
+  opacity: 1;
+  transition:
+    translate 200ms ease-in,
+    opacity 200ms ease-in,
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+
+  &[open] {
+    translate: 0 0;
+    transition:
+      translate 300ms var(--ease-out),
+      opacity 300ms var(--ease-out),
+      overlay 300ms allow-discrete,
+      display 300ms allow-discrete;
+
+    @starting-style {
+      translate: 0 100%;
+    }
+  }
+
+  &::backdrop {
+    opacity: 0;
+    transition:
+      opacity 200ms ease-in,
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+  }
+
+  &[open]::backdrop {
+    opacity: 1;
+    transition:
+      opacity 300ms var(--ease-out),
+      overlay 300ms allow-discrete,
+      display 300ms allow-discrete;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    translate: 0 0;
+    opacity: 0;
+
+    &[open] {
+      opacity: 1;
+
+      @starting-style {
+        translate: 0 0;
+        opacity: 0;
+      }
+    }
+  }
 }

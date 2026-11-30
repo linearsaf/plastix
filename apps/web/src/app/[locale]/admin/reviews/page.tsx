@@ -1,4 +1,4 @@
-import { can } from '@plastix/auth/roles';
+import { can } from '@taktils/auth/roles';
 import { getTranslations } from 'next-intl/server';
 import { ReviewBoard } from '@/components/admin/review-board.tsx';
 import { Link } from '@/i18n/navigation.ts';

@@ -1,11 +1,14 @@
 'use client';
 
+import { ArrowRight } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import type { MouseEvent } from 'react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
 import { CellGrid } from '@/components/ui/cell-grid.tsx';
 import { Figure } from '@/components/ui/figure.tsx';
 import { Segmented } from '@/components/ui/segmented.tsx';
+import { Link } from '@/i18n/navigation.ts';
 import { cx } from '@/lib/cx.ts';
 import {
   DEMO_MATERIALS,
@@ -14,7 +17,7 @@ import {
   type DemoPreset,
   demoQuote,
 } from '@/lib/demo-quote.ts';
-import { isMulticolor, shownSlots, slotColor } from '@/lib/model-colors.ts';
+import { FEATURED_SECTION_ID } from '@/lib/home-anchors.ts';
 import { MM_FORMAT, type ModelLoading } from '@/lib/model-state.ts';
 import { MOMENT_HOLD_MS, MOMENT_MS, momentAt } from '@/lib/stage-motion.ts';
 import { useMomentClock, useReducedMotion } from '@/lib/use-motion.ts';
@@ -61,10 +64,6 @@ export interface ConfiguratorPanelProps {
   onPresetChange: (preset: DemoPreset) => void;
   /** Opens the workbench's file picker. */
   onChooseFile: () => void;
-  /** Colour id per AMS slot, for the one-line colour readout (colours themselves are picked on the plate). */
-  slots?: readonly string[];
-  /** The slot a single-colour material prints in (the model's most detailed one). */
-  primary?: number;
   /** When set, the sample numbers give way to dashes until slicing is connected. */
   userModel?: UserModel | undefined;
   /** A file being read: the bar shows its progress. */
@@ -74,7 +73,9 @@ export interface ConfiguratorPanelProps {
 
 /**
  * The Glacier Blue configurator: material (colours are picked per AMS slot on the plate), quality
- * presets, the weight · time · price cells, the Print Ready slicing bar, and "Pilih file".
+ * presets (Standar tagged as the recommendation), a one-line plain-language hint for the chosen
+ * material, the weight · time · price cells, the Print Ready slicing bar, the one red CTA that
+ * uploads, and a secondary link down to the ready-to-print catalogue.
  * Controlled: `HomeWorkbench` owns the state.
  */
 export function ConfiguratorPanel({
@@ -83,8 +84,6 @@ export function ConfiguratorPanel({
   onMaterialChange,
   onPresetChange,
   onChooseFile,
-  slots = [],
-  primary = 0,
   userModel,
   loading,
   className,
@@ -127,19 +126,23 @@ export function ConfiguratorPanel({
         })
       : t('quoteStatus', { weight: quote.weightG, hours, minutes, price });
 
-  // Every colour the print uses: one name per slot for PLA/PETG, the dominant slot's for the rest.
-  const colourNames = shownSlots(material, slots, primary)
-    .map(
-      (_, position) => slotColor(material, slots, isMulticolor(material) ? position : primary, primary).label,
-    )
-    .join(' + ');
-
   const materials = DEMO_MATERIALS.map((id) => ({ id, label: t(`materials.${id}`) }));
   const presets = DEMO_PRESETS.map((id) => ({
     id,
     label: t(`presets.${id}.label`),
     sub: t(`presets.${id}.sub`),
+    // Everyday visitors can leave the default alone; the tag says so.
+    ...(id === 'standar' ? { badge: t('recommended') } : {}),
   }));
+
+  /** The catalogue section further down the homepage; the library page when it is not there. */
+  function browseCatalog(event: MouseEvent<HTMLAnchorElement>) {
+    const section = document.getElementById(FEATURED_SECTION_ID);
+    if (!section) return;
+    event.preventDefault();
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    section.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+  }
 
   const noValue = (
     <>
@@ -153,27 +156,23 @@ export function ConfiguratorPanel({
       aria-label={t('label')}
       data-squircle={28}
       className={cx(
-        '@container sq-panel surface-glacier min-w-0 overflow-hidden text-ink shadow-card',
+        '@container sq-panel min-w-0 overflow-hidden border border-glacier/35 bg-raised text-ink shadow-card',
         className,
       )}
     >
-      <div className="border-ink/10 border-b px-5 py-4">
+      <div className="border-line/70 border-b px-5 py-4">
         <Segmented
-          tone="glacier"
+          tone="paper"
           label={t('material')}
-          captionRight={
-            colourNames ? (
-              <p className="text-[12px] leading-4 text-glacier-ink">{t('colors', { names: colourNames })}</p>
-            ) : undefined
-          }
           options={materials}
           value={material}
           onChange={onMaterialChange}
         />
+        <p className="mt-2 text-[13px] leading-snug text-glacier-ink">{t(`materialHints.${material}`)}</p>
       </div>
-      <div className="border-ink/10 border-b px-5 py-4">
+      <div className="border-line/70 border-b px-5 py-4">
         <Segmented
-          tone="glacier"
+          tone="paper"
           label={t('quality')}
           options={presets}
           value={preset}
@@ -185,7 +184,7 @@ export function ConfiguratorPanel({
         tone="glacier"
         framed={false}
         cols={2}
-        className="border-ink/10 border-b bg-raised/25 @md:grid-cols-[0.85fr_1fr_1.35fr]"
+        className="border-line/70 border-b @md:grid-cols-[0.85fr_1fr_1.35fr]"
       >
         {dashed ? (
           <Figure tone="glacier" label={t('weight')} value={noValue} />
@@ -220,11 +219,11 @@ export function ConfiguratorPanel({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={bar.motion === 'fade' ? 0 : Math.round(bar.value * 100)}
-        className="h-1 bg-ink/10"
+        className="h-1 bg-line/60"
       >
         <div
           className={cx(
-            'h-full bg-ok',
+            'h-full bg-glacier',
             bar.motion === 'eased' && 'transition-[width] duration-(--duration-fast) ease-out',
             bar.motion === 'fade' && 'opacity-0 transition-opacity duration-(--duration-base) ease-out',
           )}
@@ -269,9 +268,26 @@ export function ConfiguratorPanel({
             </p>
           )}
         </div>
-        <Button variant="primary" tone="glacier" size="lg" onClick={onChooseFile}>
+        <Button variant="primary" tone="paper" size="lg" onClick={onChooseFile}>
           {t('chooseFile')}
         </Button>
+      </div>
+      <div className="border-line/70 border-t px-5 py-1">
+        <Link
+          href="/library"
+          onClick={browseCatalog}
+          className="group inline-flex min-h-11 flex-wrap items-center gap-x-1.5 text-[13.5px] font-semibold text-slate"
+        >
+          {t.rich('browseCatalog', {
+            // Only the action is underlined (with its arrow); the question before it stays plain.
+            action: (chunks) => (
+              <span className="inline-flex items-center gap-1.5 underline decoration-glacier decoration-2 underline-offset-4 group-hover:decoration-slate">
+                {chunks}
+                <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+              </span>
+            ),
+          })}
+        </Link>
       </div>
     </section>
   );

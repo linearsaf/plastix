@@ -1,4 +1,4 @@
-import { enqueueSlice } from '@plastix/queue';
+import { enqueueSlice } from '@taktils/queue';
 import { z } from 'zod';
 import { getDb, getSession } from '@/lib/auth/server.ts';
 import { getSliceQueue, sliceJobResult } from '@/lib/server/queue.ts';

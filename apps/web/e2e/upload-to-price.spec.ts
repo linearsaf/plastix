@@ -7,7 +7,7 @@ const WORKING =
 
 test('uploads a model, shows slicing progress, then a provisional price', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('/unggah');
+  await page.goto('/id/unggah');
 
   const choose = page.getByRole('button', { name: 'Pilih file', exact: true });
   await expect(choose).toBeDisabled();

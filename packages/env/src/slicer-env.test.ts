@@ -23,7 +23,7 @@ describe('slicerEnv', () => {
   it('accepts docker exec for Windows dev', () => {
     const env = loadEnv(slicerEnv, {
       SLICER_TRANSPORT: 'docker-exec',
-      SLICER_CONTAINER: 'plastix-v1-slicer-sandbox-1',
+      SLICER_CONTAINER: 'taktils-slicer-sandbox-1',
       SLICER_JOBS_HOST_DIR: JOBS,
     });
     expect(env.SLICER_TRANSPORT).toBe('docker-exec');

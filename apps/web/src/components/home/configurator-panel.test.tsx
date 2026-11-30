@@ -17,15 +17,11 @@ function Harness({
   userModel,
   loading,
   onChooseFile = () => {},
-  slots,
-  primary,
 }: {
   locale?: 'id' | 'en';
   userModel?: UserModel;
   loading?: ModelLoading;
   onChooseFile?: () => void;
-  slots?: string[];
-  primary?: number;
 }) {
   const [material, setMaterial] = useState<DemoMaterial>('pla');
   const [preset, setPreset] = useState<DemoPreset>('standar');
@@ -37,8 +33,6 @@ function Harness({
         onMaterialChange={setMaterial}
         onPresetChange={setPreset}
         onChooseFile={onChooseFile}
-        {...(slots ? { slots } : {})}
-        {...(primary === undefined ? {} : { primary })}
         {...(userModel ? { userModel } : {})}
         {...(loading ? { loading } : {})}
       />
@@ -50,42 +44,17 @@ function priceCell() {
   return screen.getByText('Harga / unit').parentElement as HTMLElement;
 }
 
-describe('ConfiguratorPanel colour readout', () => {
-  const readout = () => screen.getByText(/^Warna · /);
-
-  it('names the one colour of a single-colour print and points to the plate', () => {
-    render(<Harness slots={['pla-hijau']} />);
-    expect(readout().textContent).toBe('Warna · Hijau (ubah di pelat)');
-  });
-
-  it('names every slot of a multi-colour PLA print', () => {
-    render(<Harness slots={['pla-hijau', 'pla-abu']} />);
-    expect(readout().textContent).toBe('Warna · Hijau + Abu (ubah di pelat)');
-  });
-
-  it('collapses to the dominant slot for single-colour materials', async () => {
-    const user = userEvent.setup();
-    render(<Harness slots={['abs-hitam', 'abs-abu']} primary={1} />);
-    await user.click(screen.getByRole('radio', { name: 'ABS' }));
-    expect(readout().textContent).toBe('Warna · Abu (ubah di pelat)');
-  });
-
-  it('speaks English', () => {
-    render(<Harness locale="en" slots={['pla-hijau']} />);
-    expect(screen.getByText(/^Colour · /).textContent).toBe('Colour · Hijau (change on the plate)');
-  });
-});
-
 describe('ConfiguratorPanel', () => {
   it('shows the labelled sample quote for PLA Standar', () => {
     render(<Harness />);
 
-    expect(priceCell().textContent).toContain('Rp 38.500');
-    expect(screen.getByText('Berat').parentElement?.textContent).toContain('41');
-    expect(screen.getByText('Waktu mesin').parentElement?.textContent).toContain('2 j 18 m');
+    expect(priceCell().textContent).toContain('Rp 424.500');
+    expect(screen.getByText('Berat').parentElement?.textContent).toContain('633');
+    expect(screen.getByText('Waktu mesin').parentElement?.textContent).toContain('30 j 40 m');
     const panel = screen.getByRole('region', { name: 'Konfigurasi cetak' });
     expect(panel.textContent).toContain('Contoh');
-    expect(panel.textContent).toContain('slicing 34 dtk · 6/6 lolos');
+    expect(panel.textContent).toContain('6/6 lolos');
+    expect(panel.textContent).not.toContain('slicing');
   });
 
   it('reprices when the Kuat preset is chosen', async () => {
@@ -95,7 +64,7 @@ describe('ConfiguratorPanel', () => {
     await user.click(screen.getByRole('radio', { name: /^Kuat/ }));
 
     expect(priceCell().textContent).toContain(rupiah(demoQuote('pla', 'kuat').priceIdr));
-    expect(priceCell().textContent).not.toContain('Rp 38.500');
+    expect(priceCell().textContent).not.toContain('Rp 424.500');
   });
 
   it('announces the new quote in one polite status line when the preset changes', async () => {
@@ -105,7 +74,7 @@ describe('ConfiguratorPanel', () => {
 
     expect(status.getAttribute('aria-live')).toBe('polite');
     expect(status.textContent).toBe(
-      'Contoh: berat 41 gram, waktu mesin 2 jam 18 menit, harga Rp 38.500 per unit',
+      'Contoh: berat 633 gram, waktu mesin 30 jam 40 menit, harga Rp 424.500 per unit',
     );
 
     await user.click(screen.getByRole('radio', { name: /^Kuat/ }));
@@ -145,10 +114,10 @@ describe('ConfiguratorPanel', () => {
   it('formats Rupiah the Indonesian way in English too', () => {
     render(<Harness locale="en" />);
 
-    expect(screen.getByText('Price / unit').parentElement?.textContent).toContain('Rp 38.500');
-    expect(screen.getByText('Machine time').parentElement?.textContent).toContain('2h 18m');
+    expect(screen.getByText('Price / unit').parentElement?.textContent).toContain('Rp 424.500');
+    expect(screen.getByText('Machine time').parentElement?.textContent).toContain('30h 40m');
     expect(screen.getByRole('status').textContent).toBe(
-      'Sample: weight 41 grams, machine time 2 hours 18 minutes, price Rp 38.500 per unit',
+      'Sample: weight 633 grams, machine time 30 hours 40 minutes, price Rp 424.500 per unit',
     );
   });
 
@@ -239,8 +208,54 @@ describe('ConfiguratorPanel', () => {
     const onChooseFile = vi.fn();
     render(<Harness onChooseFile={onChooseFile} />);
 
-    await user.click(screen.getByRole('button', { name: 'Pilih file' }));
+    await user.click(screen.getByRole('button', { name: 'Unggah File 3D' }));
 
     expect(onChooseFile).toHaveBeenCalledTimes(1);
+  });
+
+  it('explains the chosen material in one plain line', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    expect(screen.getByText(/Ekonomis & halus/)).toBeTruthy();
+    await user.click(screen.getByRole('radio', { name: 'TPU' }));
+    expect(screen.getByText(/Lentur dan tahan benturan/)).toBeTruthy();
+    expect(screen.queryByText(/Ekonomis & halus/)).toBeNull();
+  });
+
+  it('tags Standar as the recommended quality', () => {
+    render(<Harness />);
+
+    expect(screen.getByRole('radio', { name: /Standar.*Rekomendasi/ })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: /Detail.*Rekomendasi/ })).toBeNull();
+  });
+
+  it('links to the catalogue and scrolls to the homepage section when it is there', async () => {
+    const user = userEvent.setup();
+    const section = document.createElement('section');
+    section.id = 'model-siap-cetak';
+    const scrollIntoView = vi.fn();
+    section.scrollIntoView = scrollIntoView;
+    document.body.append(section);
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    try {
+      render(<Harness />);
+      const link = screen.getByRole('link', { name: /Belum punya file 3D\? Jelajahi katalog siap cetak/ });
+      expect(link.getAttribute('href')).toContain('/library');
+      // Only the action phrase carries the underline, not the question before it.
+      const action = screen.getByText('Jelajahi katalog siap cetak');
+      expect(action.className).toContain('underline');
+      expect(link.className).not.toContain('underline');
+
+      await user.click(link);
+
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    } finally {
+      section.remove();
+      vi.unstubAllGlobals();
+    }
   });
 });

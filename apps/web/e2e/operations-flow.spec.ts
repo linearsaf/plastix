@@ -46,7 +46,7 @@ test.describe('operations flow: paid -> production -> QC -> shipped -> auto-comp
       await signIn(operator, credentials.email, credentials.password);
 
       // 2. Production: start the print, then finish it with the actual weight and time.
-      await operator.goto('/admin/production');
+      await operator.goto('/id/admin/production');
       const card = operator.getByRole('listitem').filter({ has: operator.getByText(orderNumber) });
       await expect(card).toBeVisible({ timeout: 15_000 });
       await card.getByRole('button', { name: 'Mulai cetak' }).click();
@@ -63,7 +63,7 @@ test.describe('operations flow: paid -> production -> QC -> shipped -> auto-comp
       await expect(card).toHaveCount(0, { timeout: 15_000 });
 
       // 3. Order detail: QC passes (Dikemas), then ship with a simulator AWB that the tracker reports delivered.
-      await operator.goto(`/admin/orders/${orderNumber}`);
+      await operator.goto(`/id/admin/orders/${orderNumber}`);
       const header = operator.locator('header');
       await expect(header.getByText('Pemeriksaan kualitas', { exact: true })).toBeVisible();
       await operator.getByRole('button', { name: 'Lolos QC, tandai Dikemas' }).click();
@@ -93,7 +93,7 @@ test.describe('operations flow: paid -> production -> QC -> shipped -> auto-comp
 
       // 5. Mailpit holds the "received" email for the buyer. Mandatory: CI publishes the Mailpit
       // HTTP API on 127.0.0.1:8025 (ci.yml); a transient network error only retries the poll.
-      const query = `to:e2e-buyer@plastix.test subject:"${orderNumber} sudah diterima"`;
+      const query = `to:e2e-buyer@taktils.test subject:"${orderNumber} sudah diterima"`;
       await expect
         .poll(
           async () => {
@@ -113,7 +113,7 @@ test.describe('operations flow: paid -> production -> QC -> shipped -> auto-comp
         .toBeGreaterThan(0);
 
       // 6. Buyer sees the completed order, the courier status and the copy-AWB button.
-      await page.goto(`/pesanan/${orderNumber}`);
+      await page.goto(`/id/pesanan/${orderNumber}`);
       await expect(page.getByTestId('order-status-badge')).toHaveText('Selesai', { timeout: 15_000 });
       await expect(page.getByText('Status kurir terakhir')).toBeVisible();
       await expect(page.getByText(awb)).toBeVisible();

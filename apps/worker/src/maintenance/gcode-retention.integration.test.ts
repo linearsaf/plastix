@@ -16,9 +16,9 @@ import {
   seed,
   sliceResults,
   user,
-} from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
-import { FsStorageDriver } from '@plastix/storage';
+} from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
+import { FsStorageDriver } from '@taktils/storage';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { saveSliceResult } from '../slice/persist.ts';
@@ -40,7 +40,7 @@ describeWithDocker('order G-code retention (PRD §10, M10-Q2)', () => {
   beforeAll(async () => {
     ctx = await startMigratedDb();
     await seed(ctx.db);
-    root = await mkdtemp(join(tmpdir(), 'plastix-gcode-retention-'));
+    root = await mkdtemp(join(tmpdir(), 'taktils-gcode-retention-'));
     storage = new FsStorageDriver({
       rootDir: root,
       baseUrl: 'http://localhost:3000',

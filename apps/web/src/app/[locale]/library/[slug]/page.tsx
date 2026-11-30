@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ProductDetail } from '@/components/library/product-detail.tsx';
+import { getPathname } from '@/i18n/navigation.ts';
 import { getDb } from '@/lib/auth/server.ts';
 import { catalogMediaUrl } from '@/lib/library-format.ts';
 import { type PageProps, pageLocale } from '@/lib/page-params.ts';
@@ -16,14 +17,14 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const { locale, slug } = await params;
   const product = await getPublishedCatalogItem(getDb(), slug);
   if (!product) {
-    return { title: 'Plastix' };
+    return { title: 'Taktils' };
   }
   const title = locale === 'en' && product.titleEn ? product.titleEn : product.title;
   const description = locale === 'en' && product.descriptionEn ? product.descriptionEn : product.description;
   const firstPhoto = product.photos[0];
 
   return {
-    title: `${title} · Plastix`,
+    title: `${title} · Taktils`,
     description: description.slice(0, 160),
     openGraph: {
       title,
@@ -32,8 +33,8 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     },
     alternates: {
       languages: {
-        id: `/library/${slug}`,
-        en: `/en/library/${slug}`,
+        id: getPathname({ locale: 'id', href: { pathname: '/library/[slug]', params: { slug } } }),
+        en: getPathname({ locale: 'en', href: { pathname: '/library/[slug]', params: { slug } } }),
       },
     },
   };
