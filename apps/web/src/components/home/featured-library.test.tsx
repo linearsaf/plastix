@@ -37,10 +37,14 @@ function doc(n: number): CatalogSearchDocument {
   } as unknown as CatalogSearchDocument;
 }
 
-function renderFeatured(items: readonly CatalogSearchDocument[], locale: 'id' | 'en' = 'id') {
+function renderFeatured(
+  items: readonly CatalogSearchDocument[],
+  locale: 'id' | 'en' = 'id',
+  provisional = false,
+) {
   return render(
     <NextIntlClientProvider locale={locale} messages={locale === 'id' ? id : en}>
-      <FeaturedLibrary items={items} />
+      <FeaturedLibrary items={items} provisional={provisional} />
     </NextIntlClientProvider>,
   );
 }
@@ -85,5 +89,19 @@ describe('FeaturedLibrary', () => {
     renderFeatured([doc(1)], 'en');
     expect(screen.getByRole('region', { name: 'Ready-to-print models' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'See all' })).toBeTruthy();
+  });
+
+  it('shows the provisional badge on every card only when prices are provisional', () => {
+    const on = renderFeatured([doc(1), doc(2)], 'id', true);
+    expect(screen.getAllByText(id.library.provisionalBadge)).toHaveLength(2);
+    on.unmount();
+    renderFeatured([doc(1), doc(2)], 'id', false);
+    expect(screen.queryByText(id.library.provisionalBadge)).toBeNull();
+  });
+
+  it('keeps a clean outline: section h2, card titles h3', () => {
+    renderFeatured([doc(1), doc(2)]);
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2);
   });
 });

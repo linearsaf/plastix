@@ -1,25 +1,21 @@
 import { FeaturedLibrary } from '@/components/home/featured-library.tsx';
 import { Hero } from '@/components/home/hero.tsx';
 import { HomeWorkbench } from '@/components/home/home-workbench.tsx';
-import { getDb } from '@/lib/auth/server.ts';
 import { type PageProps, pageLocale } from '@/lib/page-params.ts';
-import { listFeaturedLibrary } from '@/lib/server/featured-library.ts';
-import { getMeiliClient } from '@/lib/server/search.ts';
-
-export const dynamic = 'force-dynamic';
+import { getCachedFeaturedLibrary } from '@/lib/server/featured-library.ts';
 
 export default async function HomePage({ params }: PageProps) {
   await pageLocale(params);
 
-  const featured = await listFeaturedLibrary(getDb(), getMeiliClient()).catch((err: unknown) => {
+  const featured = await getCachedFeaturedLibrary().catch((err: unknown) => {
     console.warn('[home] featured library unavailable:', err instanceof Error ? err.message : err);
-    return [];
+    return { items: [], provisional: false };
   });
 
   return (
     <main id="main">
       <HomeWorkbench hero={<Hero />} />
-      <FeaturedLibrary items={featured} />
+      <FeaturedLibrary items={featured.items} provisional={featured.provisional} />
     </main>
   );
 }

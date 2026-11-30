@@ -30,4 +30,17 @@ describe('LibraryCard', () => {
     expect(box.textContent).toContain(id.library.provisionalBadge);
     expect(box.className).toContain('flex-wrap');
   });
+
+  it('renders the title as h2 by default and h3 when asked', () => {
+    const wrap = (level?: 2 | 3) => (
+      <NextIntlClientProvider locale="id" messages={id}>
+        <LibraryCard item={ITEM} {...(level ? { headingLevel: level } : {})} />
+      </NextIntlClientProvider>
+    );
+    const first = render(wrap());
+    expect(screen.getByRole('heading', { level: 2 })).toBeTruthy();
+    first.unmount();
+    render(wrap(3));
+    expect(screen.getByRole('heading', { level: 3 })).toBeTruthy();
+  });
 });

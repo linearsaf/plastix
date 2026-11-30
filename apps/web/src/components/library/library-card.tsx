@@ -11,9 +11,17 @@ export interface LibraryCardProps {
   provisional?: boolean;
   /** Above-the-fold card: load the image eagerly. */
   priority?: boolean;
+  /** Heading level of the title; 3 when the card sits under a section h2. */
+  headingLevel?: 2 | 3;
 }
 
-export function LibraryCard({ item, provisional = false, priority = false }: LibraryCardProps) {
+export function LibraryCard({
+  item,
+  provisional = false,
+  priority = false,
+  headingLevel = 2,
+}: LibraryCardProps) {
+  const Heading = `h${headingLevel}` as const;
   const t = useTranslations('library');
   const locale = useLocale();
   const title = locale === 'en' && item.titleEn ? item.titleEn : item.title;
@@ -85,9 +93,9 @@ export function LibraryCard({ item, provisional = false, priority = false }: Lib
               {primaryCat}
             </span>
           )}
-          <h2 className="line-clamp-2 text-[14px] leading-snug font-semibold text-ink decoration-glacier-deep decoration-2 underline-offset-4 group-hover:underline sm:text-[16px]">
+          <Heading className="line-clamp-2 text-[14px] leading-snug font-semibold text-ink decoration-glacier-deep decoration-2 underline-offset-4 group-hover:underline sm:text-[16px]">
             {title}
-          </h2>
+          </Heading>
         </div>
 
         <div className="mt-auto hidden flex-wrap items-center gap-1.5 sm:flex">

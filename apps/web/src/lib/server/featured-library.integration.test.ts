@@ -84,19 +84,21 @@ describe.skipIf(!dockerAvailable)('listFeaturedLibrary', () => {
   }
 
   it('returns an empty list when nothing is published', async () => {
-    expect(await listFeaturedLibrary(dbCtx.db, null)).toEqual([]);
+    const res = await listFeaturedLibrary(dbCtx.db, null);
+    expect(res.items).toEqual([]);
+    expect(typeof res.provisional).toBe('boolean');
   });
 
   it('lists only PUBLISHED items, capped at the limit, via the SQL fallback', async () => {
     await addItem(0, 'DRAFT');
     for (let n = 1; n <= 10; n++) await addItem(n, 'PUBLISHED');
 
-    const items = await listFeaturedLibrary(dbCtx.db, null);
+    const { items } = await listFeaturedLibrary(dbCtx.db, null);
     expect(items).toHaveLength(8);
     expect(items.map((i) => i.slug)).not.toContain('item-0');
     expect(items.every((i) => i.minPriceIdr > 0)).toBe(true);
 
     const three = await listFeaturedLibrary(dbCtx.db, null, 3);
-    expect(three).toHaveLength(3);
+    expect(three.items).toHaveLength(3);
   });
 });

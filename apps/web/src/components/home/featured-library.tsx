@@ -7,13 +7,14 @@ import { Link } from '@/i18n/navigation.ts';
 
 export interface FeaturedLibraryProps {
   items: readonly CatalogSearchDocument[];
+  provisional?: boolean;
 }
 
 /**
  * Real published catalog models under the workbench. Phones get a snap rail that bleeds to the
  * screen edge with the next card peeking; from `sm` it becomes a grid. No items, no section.
  */
-export function FeaturedLibrary({ items }: FeaturedLibraryProps) {
+export function FeaturedLibrary({ items, provisional = false }: FeaturedLibraryProps) {
   const t = useTranslations('home.featured');
   if (items.length === 0) return null;
 
@@ -44,7 +45,7 @@ export function FeaturedLibrary({ items }: FeaturedLibraryProps) {
         <ul className="-mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:mx-0 sm:mt-6 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((item, index) => (
             <li key={item.id} className="flex w-[72%] shrink-0 snap-start sm:w-auto [&>a]:w-full">
-              <LibraryCard item={item} priority={index < 2} />
+              <LibraryCard item={item} provisional={provisional} priority={index < 2} headingLevel={3} />
             </li>
           ))}
         </ul>
