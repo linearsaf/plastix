@@ -594,6 +594,8 @@
     "searchPlaceholder": "Search models…",
     "searchAction": "Search",
     "categories": "Categories",
+    "categoryRail": "Categories",
+    "categoryAll": "All",
     "allCategories": "All categories",
     "filters": "Filters",
     "filterToggle": "Filters ({count})",

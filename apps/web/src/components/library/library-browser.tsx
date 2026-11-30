@@ -9,6 +9,7 @@ import { cx } from '@/lib/cx.ts';
 import { buildLibraryQueryString } from '@/lib/library-format.ts';
 import { cumulativeQuery, type LibraryQuery, parseLibraryParams } from '@/lib/library-query.ts';
 import type { CategoryNode, LibraryListResult } from '@/lib/server/library.ts';
+import { CategoryRail } from './category-rail.tsx';
 import { FilterSheet } from './filter-sheet.tsx';
 import { LibraryCard } from './library-card.tsx';
 import { countActiveFilters, LibraryFilters } from './library-filters.tsx';
@@ -183,6 +184,11 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
         </aside>
 
         <div className="flex min-w-0 flex-col gap-5">
+          <CategoryRail
+            categories={categories}
+            value={query.kategori}
+            onChange={(kategori) => applyPatch({ kategori })}
+          />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <button
@@ -228,7 +234,7 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
               <p role="status" className="sr-only">
                 {t('loading')}
               </p>
-              <div aria-hidden="true" className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <div aria-hidden="true" className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
                 {Array.from({ length: 6 }, (_, i) => (
                   <div
                     // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders
@@ -271,12 +277,12 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
                 data-testid="library-grid"
                 aria-busy={loading || loadingMore}
                 className={cx(
-                  'grid grid-cols-1 gap-5 transition-opacity duration-(--duration-fast) ease-out motion-reduce:transition-none sm:grid-cols-2 xl:grid-cols-3',
+                  'grid grid-cols-2 gap-3 transition-opacity duration-(--duration-fast) ease-out motion-reduce:transition-none sm:gap-5 xl:grid-cols-3',
                   loading && 'opacity-60',
                 )}
               >
-                {items.map((item) => (
-                  <LibraryCard key={item.id} item={item} provisional={provisional} />
+                {items.map((item, index) => (
+                  <LibraryCard key={item.id} item={item} provisional={provisional} priority={index < 2} />
                 ))}
               </div>
 

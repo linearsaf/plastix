@@ -594,6 +594,8 @@
     "searchPlaceholder": "Cari model…",
     "searchAction": "Cari",
     "categories": "Kategori",
+    "categoryRail": "Kategori",
+    "categoryAll": "Semua",
     "allCategories": "Semua kategori",
     "filters": "Filter",
     "filterToggle": "Filter ({count})",

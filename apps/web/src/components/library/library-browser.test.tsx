@@ -316,4 +316,48 @@ describe('LibraryBrowser', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/library?batas=24'));
     window.history.replaceState(null, '', '/');
   });
+
+  it('lays the grid out in two columns on phones with eager first images and a press cue', () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse([ITEM_1]));
+    const withThumb = (item: CatalogSearchDocument, n: number) => ({
+      ...item,
+      id: `00000000-0000-4000-8000-00000000010${n}`,
+      slug: `item-${n}`,
+      thumbnailKey: `thumbs/${n}.webp`,
+    });
+    render(
+      <NextIntlClientProvider locale="id" messages={id}>
+        <LibraryBrowser
+          categories={CATEGORIES}
+          initialQuery={{ urut: 'populer', halaman: 1, batas: 4 }}
+          initialResult={{
+            items: [1, 2, 3, 4].map((n) => withThumb(ITEM_1, n)),
+            total: 4,
+            page: 1,
+            limit: 4,
+            hasMore: false,
+            facets: {},
+            provisional: false,
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+    const grid = screen.getByTestId('library-grid');
+    expect(grid.className).toContain('grid-cols-2');
+    expect(grid.className).not.toContain('grid-cols-1');
+    const imgs = within(grid).getAllByRole('img');
+    expect(imgs.map((img) => img.getAttribute('loading'))).toEqual(['eager', 'eager', 'lazy', 'lazy']);
+    expect(within(grid).getAllByRole('link')[0]?.className).toContain('active:scale-[0.98]');
+  });
+
+  it('switches category from the rail through the same pushState path', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse([ITEM_1]));
+    const push = vi.spyOn(window.history, 'pushState');
+    renderBrowser();
+    const rail = screen.getByTestId('category-rail');
+    await user.click(within(rail).getByRole('button', { name: 'Organizer & Penyimpanan' }));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(String(push.mock.calls[0]?.[2])).toContain('kategori=organizer-penyimpanan');
+  });
 });
