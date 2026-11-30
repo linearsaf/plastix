@@ -7,10 +7,42 @@ import id from '../../../messages/id.json';
 import { cumulativeQuery } from '../../lib/library-query.ts';
 import { LibraryBrowser } from './library-browser.tsx';
 
-vi.mock('next/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/navigation')>()),
-  usePathname: () => '/library',
-}));
+/** Fired after a pushState, standing in for the Next router noticing a patched pushState. */
+const NAVIGATE_EVENT = 'test:navigate';
+
+// Like the Next router: search params follow pushState and popstate (and a Link navigation).
+vi.mock('next/navigation', async (importOriginal) => {
+  const { useMemo, useSyncExternalStore } = await import('react');
+  const subscribe = (onChange: () => void) => {
+    window.addEventListener('popstate', onChange);
+    // A literal: the mock factory is hoisted above NAVIGATE_EVENT.
+    window.addEventListener('test:navigate', onChange);
+    return () => {
+      window.removeEventListener('popstate', onChange);
+      window.removeEventListener('test:navigate', onChange);
+    };
+  };
+  return {
+    ...(await importOriginal<typeof import('next/navigation')>()),
+    usePathname: () => '/library',
+    useSearchParams: () => {
+      const search = useSyncExternalStore(
+        subscribe,
+        () => window.location.search,
+        () => '',
+      );
+      return useMemo(() => new URLSearchParams(search), [search]);
+    },
+  };
+});
+
+const originalPushState = window.history.pushState.bind(window.history);
+
+/** A Link navigation: the URL and the router's search params change without a popstate. */
+function navigateTo(url: string) {
+  originalPushState(null, '', url);
+  window.dispatchEvent(new Event(NAVIGATE_EVENT));
+}
 
 const ITEM_1: CatalogSearchDocument = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -76,10 +108,15 @@ describe('LibraryBrowser', () => {
   beforeEach(() => {
     // The URL matches the default initialQuery, as after a real server render.
     window.history.replaceState(null, '', '/library?batas=1');
+    window.history.pushState = (...args: Parameters<History['pushState']>) => {
+      originalPushState(...args);
+      window.dispatchEvent(new Event(NAVIGATE_EVENT));
+    };
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    window.history.pushState = originalPushState;
   });
 
   it('renders SSR items, fetches on filter/load-more, and shows upload CTA when empty', async () => {
@@ -219,6 +256,45 @@ describe('LibraryBrowser', () => {
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/library?batas=2'));
     await waitFor(() => expect(screen.getByText('Kotak Penyimpanan Modular')).toBeTruthy());
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('does not fetch on mount when the URL matches the server-rendered query', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse([ITEM_2]));
+    renderBrowser();
+    // Let any mount effect run before asserting nothing was requested.
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText('Stand HP Meja P1S')).toBeTruthy();
+  });
+
+  it('fetches once for its own filter push, not again when the router echoes the URL', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse([ITEM_1]));
+    renderBrowser();
+
+    await user.click(screen.getAllByRole('button', { name: /PETG/ })[0] as HTMLElement);
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/library?material=PETG&batas=1'));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('resets to the bare library when a link navigates to /library while it stays mounted', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse([ITEM_1]));
+    renderBrowser();
+
+    await user.click(screen.getAllByRole('button', { name: /PETG/ })[0] as HTMLElement);
+    const petg = () => screen.getAllByRole('button', { name: /PETG/ })[0] as HTMLElement;
+    await waitFor(() => expect(petg().getAttribute('aria-pressed')).toBe('true'));
+
+    navigateTo('/library');
+
+    await waitFor(() => expect(fetchMock).toHaveBeenLastCalledWith('/api/library'));
+    await waitFor(() => expect(petg().getAttribute('aria-pressed')).toBe('false'));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     window.history.replaceState(null, '', '/');
   });
 

@@ -2,6 +2,7 @@
 
 import type { CatalogSearchDocument } from '@plastix/search';
 import { Search, SlidersHorizontal, Upload } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
@@ -37,10 +38,14 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const requestId = useRef(0);
+  const searchParams = useSearchParams();
+  /** Query string of the query on screen; compared with the URL to detect outside navigation. */
+  const shownQs = useRef(buildLibraryQueryString(initialQuery));
 
   function pushUrl(next: LibraryQuery) {
     if (typeof window === 'undefined') return;
     const qs = buildLibraryQueryString(next);
+    shownQs.current = qs;
     const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
     window.history.pushState(null, '', nextUrl);
   }
@@ -85,23 +90,19 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
     return fetchLibrary(next, append);
   }
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reconcile once per mount
+  // The router's search params follow our own pushState, Back/Forward and any Link to /library
+  // (which keeps this component mounted). When the URL no longer matches the query on screen,
+  // restore it from the URL and fetch every page it covers. This also covers Back remounting a
+  // cached server render of an older URL. Our own pushes update `shownQs` first, so they never refetch.
+  const urlQs = buildLibraryQueryString(parseLibraryParams(new URLSearchParams(searchParams?.toString())));
   useEffect(() => {
-    function restoreFromLocation() {
-      const restored = parseLibraryParams(new URLSearchParams(window.location.search));
-      setQuery(restored);
-      setSearchInput(restored.q ?? '');
-      void fetchRef.current(cumulativeQuery(restored), false);
-    }
-    // Back can remount this component from a cached server render (the page as first loaded)
-    // after `popstate` already fired, so reconcile once on mount when the URL says otherwise.
-    const locationQs = buildLibraryQueryString(
-      parseLibraryParams(new URLSearchParams(window.location.search)),
-    );
-    if (locationQs !== buildLibraryQueryString(initialQuery)) restoreFromLocation();
-    window.addEventListener('popstate', restoreFromLocation);
-    return () => window.removeEventListener('popstate', restoreFromLocation);
-  }, []);
+    if (urlQs === shownQs.current) return;
+    shownQs.current = urlQs;
+    const restored = parseLibraryParams(new URLSearchParams(urlQs));
+    setQuery(restored);
+    setSearchInput(restored.q ?? '');
+    void fetchRef.current(cumulativeQuery(restored), false);
+  }, [urlQs]);
 
   function handleRetry() {
     const last = lastAttempt.current;
