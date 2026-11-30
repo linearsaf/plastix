@@ -25,8 +25,6 @@ const FACETS = {
     kamar: 2,
     mainan: 4,
     puzzle: 4,
-    kosong: 0,
-    'kosong-anak': 0,
     gadget: 7,
   },
 };
@@ -107,6 +105,48 @@ describe('LibraryFilters category accordion', () => {
     renderFilters({ ...BASE, kategori: 'kosong-anak' });
     expect(screen.getByRole('button', { name: /^Kategori Kosong/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Anak Kosong/ })).toBeTruthy();
+  });
+});
+
+describe('LibraryFilters absent facet keys', () => {
+  it('treats categories missing from a non-empty facets object as empty', () => {
+    renderFilters();
+    expect(screen.queryByRole('button', { name: /^Kategori Kosong/ })).toBeNull();
+  });
+
+  it('keeps a parent with 0 own items visible when a child has items', async () => {
+    const user = userEvent.setup();
+    render(
+      <NextIntlClientProvider locale="id" messages={id}>
+        <LibraryFilters
+          query={BASE}
+          categories={CATEGORIES}
+          facets={{ categorySlugs: { puzzle: 2 } }}
+          onChange={vi.fn()}
+          onReset={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByRole('button', { name: /^Rumah/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /^Mainan/ }));
+    expect(screen.getByRole('button', { name: /^Puzzle/ })).toBeTruthy();
+  });
+
+  it('shows every category when facets are unavailable', () => {
+    render(
+      <NextIntlClientProvider locale="id" messages={id}>
+        <LibraryFilters
+          query={BASE}
+          categories={CATEGORIES}
+          facets={{}}
+          onChange={vi.fn()}
+          onReset={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    for (const name of [/^Rumah/, /^Mainan/, /^Kategori Kosong/, /^Gadget/]) {
+      expect(screen.getByRole('button', { name })).toBeTruthy();
+    }
   });
 });
 

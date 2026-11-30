@@ -67,8 +67,9 @@ export function LibraryFilters({
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
   const label = (node: CategoryNode) => (locale === 'en' && node.nameEn ? node.nameEn : node.name);
-  // A category with a facet count of 0 is empty; keep it only while it is the selection.
-  const shows = (slug: string) => catFacets[slug] !== 0 || query.kategori === slug;
+  // With facets, a category missing from them has no items; without facets show everything.
+  const hasFacets = Object.keys(catFacets).length > 0;
+  const shows = (slug: string) => !hasFacets || (catFacets[slug] ?? 0) > 0 || query.kategori === slug;
 
   function renderCount(slug: string) {
     const count = catFacets[slug];

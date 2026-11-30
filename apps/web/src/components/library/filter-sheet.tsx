@@ -41,7 +41,6 @@ export function FilterSheet({ open, onClose, resultCount, onReset, children }: F
     // biome-ignore lint/a11y/useKeyWithClickEvents: Esc already closes a modal dialog natively.
     <dialog
       ref={ref}
-      data-squircle={26}
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={handleClick}

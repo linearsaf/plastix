@@ -25,7 +25,8 @@ describe('FilterSheet', () => {
 
     expect(showModal).toHaveBeenCalled();
     expect(dialog.getAttribute('closedby')).toBe('any');
-    expect(dialog.getAttribute('data-squircle')).toBe('26');
+    // The JS squircle fallback clips all four corners; the sheet keeps its bottom edge flush instead.
+    expect(dialog.hasAttribute('data-squircle')).toBe(false);
     expect(dialog.className).toContain('sq-dialog');
     expect(dialog.className).toContain('rounded-b-none');
     expect(dialog.className).toContain('max-h-[85dvh]');
