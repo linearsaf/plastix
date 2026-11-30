@@ -74,6 +74,7 @@ describe('touch targets', () => {
     // The compact icon button (below md) is the one that hides at md; the field above it is a desktop mouse target.
     expect(search.find((b) => /\bmd:hidden\b/.test(b.className))?.className).toMatch(/\bsize-11\b/);
     expect(screen.getByRole('button', { name: 'Menu' }).className).toMatch(/\bsize-11\b/);
+    expect(screen.getByRole('link', { name: 'Plastix, ke beranda' }).className).toMatch(/\bmin-h-11\b/);
     expect(screen.getByRole('link', { name: /Keranjang/ }).className).toMatch(/\bh-11\b/);
   });
 });

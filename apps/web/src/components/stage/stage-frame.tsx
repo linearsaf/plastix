@@ -121,7 +121,8 @@ export function StageFrame({
               onClick={onChooseFile}
               className={cx(
                 'sq-control inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 border-[1.5px] border-dashed border-glacier-deep bg-raised px-3.5 text-[12.5px] font-semibold leading-none text-ink',
-                'transition-colors duration-(--duration-fast) ease-out hover:border-racing focus-visible:outline-ink',
+                'transition-colors duration-(--duration-fast) ease-out hover:border-racing',
+                stageMode === 'dark' ? 'focus-visible:outline-glacier' : 'focus-visible:outline-ink',
                 dragging && 'border-racing',
               )}
             >

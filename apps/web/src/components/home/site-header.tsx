@@ -85,7 +85,11 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-line border-b bg-paper/85 backdrop-blur-md">
       <div className="mx-auto flex h-[64px] max-w-[1440px] items-center gap-3 px-4 sm:px-10 md:gap-6">
-        <Link href="/" aria-label={t('homeLink')} className="group flex shrink-0 items-center gap-2.5">
+        <Link
+          href="/"
+          aria-label={t('homeLink')}
+          className="group flex min-h-11 shrink-0 items-center gap-2.5"
+        >
           <span
             aria-hidden="true"
             data-squircle={10}

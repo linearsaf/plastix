@@ -159,4 +159,14 @@ describe('CatalogStage', () => {
     expect(root?.className).toContain('stage-dark');
     expect(lastScene().stageMode).toBe('dark');
   });
+
+  it('gives the rotate button a glacier focus ring on the dark stage and an ink ring on the light one', async () => {
+    const user = userEvent.setup();
+    render(stage());
+    const rotate = await screen.findByRole('button', { name: 'Putar 3D' });
+    expect(rotate.className).toContain('focus-visible:outline-ink');
+    await user.click(screen.getByRole('button', { name: 'Dark' }));
+    expect(rotate.className).toContain('focus-visible:outline-glacier');
+    expect(rotate.className).not.toContain('focus-visible:outline-ink');
+  });
 });

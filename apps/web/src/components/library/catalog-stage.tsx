@@ -210,7 +210,8 @@ export function CatalogStage({
           onClick={() => onActiveChange(!active)}
           className={cx(
             'sq-control absolute bottom-3 left-3 z-10 inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-2 border border-line bg-raised px-3.5 text-[12.5px] font-semibold leading-none text-ink shadow-sm',
-            'transition-colors duration-(--duration-fast) ease-out hover:bg-paper focus-visible:outline-ink',
+            'transition-colors duration-(--duration-fast) ease-out hover:bg-paper',
+            dark ? 'focus-visible:outline-glacier' : 'focus-visible:outline-ink',
           )}
         >
           {!active && <Hand className="size-4" aria-hidden="true" />}
