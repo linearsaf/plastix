@@ -3,19 +3,21 @@
 import { computeLinePrice } from '@plastix/core';
 import { Calendar, Check, Clock, Minus, Plus, Scale, ShoppingBag } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
+import { Segmented } from '@/components/ui/segmented.tsx';
 import { Link } from '@/i18n/navigation.ts';
 import { ensureAnonymousSession } from '@/lib/auth/client.ts';
 import { notifyCartChanged } from '@/lib/cart/cart-store.ts';
-import { cx } from '@/lib/cx.ts';
 import { formatIdr, splitDuration } from '@/lib/library-format.ts';
+import { pickDefaultCombination } from '@/lib/product-defaults.ts';
 import type { CartSnapshot } from '@/lib/server/cart.ts';
 import type {
   CatalogProductDetail,
   ProductFilamentOption,
   ProductSliceOption,
 } from '@/lib/server/library.ts';
+import { FilamentSwatches } from './filament-swatches.tsx';
 
 export interface ProductConfiguratorProps {
   product: CatalogProductDetail;
@@ -44,7 +46,12 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
     return Array.from(seen.entries()).map(([code, name]) => ({ code, name }));
   }, [product.combinations]);
 
-  const initialCombo = product.combinations[0];
+  const initialCombo = pickDefaultCombination(product.combinations);
+  const quantityLabelId = useId();
+  const layerFormat = useMemo(
+    () => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'id-ID', { minimumFractionDigits: 2 }),
+    [locale],
+  );
   const [materialCode, setMaterialCode] = useState(initialCombo?.materialCode ?? 'PLA');
   const [presetCode, setPresetCode] = useState(initialCombo?.presetCode ?? 'standar');
   const [selectedFilamentIds, setSelectedFilamentIds] = useState<string[]>(() => {
@@ -210,60 +217,28 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
         <p className="mt-1 text-[13px] text-ink-soft">{t('curatedOnly')}</p>
       </div>
 
-      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="font-mono text-[11.5px] tracking-[0.06em] text-ink-soft uppercase">
-          {t('material')}
-        </legend>
-        <div className="flex flex-wrap gap-2">
-          {materials.map((mat) => {
-            const active = mat.code === materialCode;
-            return (
-              <button
-                key={mat.code}
-                type="button"
-                aria-pressed={active}
-                onClick={() => handleSelectMaterial(mat.code)}
-                className={cx(
-                  'sq-control h-9 cursor-pointer border px-3.5 font-mono text-[13px] font-semibold transition-colors',
-                  active
-                    ? 'border-ink bg-ink text-raised'
-                    : 'border-line bg-paper text-ink hover:border-line-strong',
-                )}
-              >
-                {mat.name}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
+      <Segmented
+        label={t('material')}
+        tone="paper"
+        options={materials.map((mat) => ({ id: mat.code, label: mat.name }))}
+        value={materialCode}
+        onChange={handleSelectMaterial}
+      />
 
-      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="font-mono text-[11.5px] tracking-[0.06em] text-ink-soft uppercase">
-          {t('preset')}
-        </legend>
-        <div className="grid grid-cols-2 gap-2">
-          {presetsForMaterial.map((opt) => {
-            const active = opt.presetCode === combo?.presetCode;
-            return (
-              <button
-                key={opt.presetCode}
-                type="button"
-                aria-pressed={active}
-                onClick={() => handleSelectPreset(opt.presetCode)}
-                className={cx(
-                  'sq-control flex cursor-pointer items-center justify-between border px-3 py-2 text-left transition-colors',
-                  active
-                    ? 'border-ink bg-ink text-raised'
-                    : 'border-line bg-paper text-ink hover:border-line-strong',
-                )}
-              >
-                <span className="text-[13.5px] font-semibold">{opt.presetName}</span>
-                <span className="font-mono text-[11.5px] opacity-80">{opt.layerHeightMm} mm</span>
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
+      <Segmented
+        label={t('preset')}
+        tone="paper"
+        options={presetsForMaterial.map((opt) => ({
+          id: opt.presetCode,
+          label: opt.presetName,
+          sub: t('presetSub', {
+            layer: layerFormat.format(opt.layerHeightMm),
+            infill: opt.infillPercent,
+          }),
+        }))}
+        value={combo?.presetCode ?? presetCode}
+        onChange={handleSelectPreset}
+      />
 
       {combo && (
         <div className="flex flex-col gap-3">
@@ -271,67 +246,53 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
             const chosen = activeFilaments[slotIdx];
             const slotNumber = slotIdx + 1;
             return (
-              // biome-ignore lint/suspicious/noArrayIndexKey: ordered printer AMS slot index
-              <fieldset key={slotIdx} className="m-0 flex flex-col gap-2 border-0 p-0">
-                <legend className="font-mono text-[11.5px] tracking-[0.06em] text-ink-soft uppercase">
-                  {isMultiSlot
+              <FilamentSwatches
+                // biome-ignore lint/suspicious/noArrayIndexKey: ordered printer AMS slot index
+                key={slotIdx}
+                label={
+                  isMultiSlot
                     ? `${t('slotColor', { slot: slotNumber })} · ${chosen?.colorName ?? ''} (${Math.round(slotWeight)} g)`
-                    : `${t('color')} · ${chosen?.colorName ?? ''}`}
-                </legend>
-                <div className="flex flex-wrap gap-2">
-                  {combo.filaments.map((filament) => {
-                    const active = chosen?.id === filament.id;
-                    return (
-                      <button
-                        key={filament.id}
-                        type="button"
-                        aria-label={filament.colorName}
-                        aria-pressed={active}
-                        title={filament.colorName}
-                        onClick={() => handleSelectSlotColor(slotIdx, filament.id)}
-                        className={cx(
-                          'sq-badge flex size-9 cursor-pointer items-center justify-center border-2 p-0.5 transition-transform',
-                          active ? 'scale-105 border-ink' : 'border-line hover:border-line-strong',
-                        )}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="size-full rounded-[4px] inset-ring inset-ring-current/15"
-                          style={{ backgroundColor: filament.colorHex }}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
+                    : `${t('color')} · ${chosen?.colorName ?? ''}`
+                }
+                options={combo.filaments}
+                value={chosen?.id ?? ''}
+                onChange={(id) => handleSelectSlotColor(slotIdx, id)}
+              />
             );
           })}
         </div>
       )}
 
       <div className="flex items-center justify-between gap-4 border-line border-t pt-4">
-        <span className="font-mono text-[12px] tracking-[0.06em] text-ink-soft uppercase">
+        <span
+          id={quantityLabelId}
+          className="font-mono text-[12px] tracking-[0.06em] text-ink-soft uppercase"
+        >
           {t('quantity')}
         </span>
         <div className="sq-control inline-flex items-center border border-line bg-paper">
           <button
             type="button"
-            aria-label="-"
+            aria-label={t('qtyDecrease')}
             disabled={quantity <= 1}
             onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-            className="flex size-9 cursor-pointer items-center justify-center text-ink disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex size-11 cursor-pointer items-center justify-center text-ink disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Minus className="size-4" aria-hidden="true" />
           </button>
-          <span className="min-w-10 text-center font-mono text-[14px] font-semibold text-ink">
+          <output
+            aria-live="polite"
+            aria-labelledby={quantityLabelId}
+            className="min-w-10 text-center font-mono text-[14px] font-semibold text-ink"
+          >
             {quantity}
-          </span>
+          </output>
           <button
             type="button"
-            aria-label="+"
+            aria-label={t('qtyIncrease')}
             disabled={quantity >= MAX_QTY}
             onClick={() => setQuantity((q) => Math.min(MAX_QTY, q + 1))}
-            className="flex size-9 cursor-pointer items-center justify-center text-ink disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex size-11 cursor-pointer items-center justify-center text-ink disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus className="size-4" aria-hidden="true" />
           </button>
@@ -410,7 +371,8 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
       {added && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 border border-line bg-glacier/25 px-3.5 py-2.5 text-[13.5px] text-ink"
+          data-squircle={12}
+          className="sq-control flex flex-wrap items-center justify-between gap-2 border border-line bg-glacier/25 px-3.5 py-2.5 text-[13.5px] text-ink"
         >
           <span className="inline-flex items-center gap-1.5 font-medium">
             <Check className="size-4 text-ok" aria-hidden="true" />
@@ -418,7 +380,7 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
           </span>
           <Link
             href="/keranjang"
-            className="font-mono text-[12.5px] font-semibold text-racing hover:underline"
+            className="inline-flex min-h-11 items-center font-mono text-[12.5px] font-semibold text-ink underline decoration-glacier-deep decoration-2 underline-offset-4 hover:decoration-ink"
           >
             {t('viewCart')}
           </Link>

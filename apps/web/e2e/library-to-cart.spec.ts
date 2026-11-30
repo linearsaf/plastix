@@ -29,7 +29,7 @@ test.describe('library to cart flow', () => {
 
     const priceEl = page.getByTestId('product-price');
     const initialPrice = await priceEl.textContent();
-    await page.getByRole('button', { name: /Standar/i }).click();
+    await page.getByRole('radio', { name: /Standar/i }).click();
     await expect(priceEl).not.toHaveText(initialPrice ?? '');
 
     // 3. Add to cart anonymously & verify header badge updates
