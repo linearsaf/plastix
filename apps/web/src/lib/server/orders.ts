@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { generateInvoicePdf, type OrderStatus, transition } from '@plastix/core';
+import { generateInvoicePdf, type OrderStatus, transition } from '@taktils/core';
 import {
   addresses,
   auditLogs,
@@ -13,9 +13,9 @@ import {
   shipments,
   shopSettings,
   user as userTable,
-} from '@plastix/db';
-import { isDuitkuIp, verifyCallback } from '@plastix/duitku';
-import { type Mailer, type OrderEmailLocale, orderAwaitingPaymentEmail, orderPaidEmail } from '@plastix/mail';
+} from '@taktils/db';
+import { isDuitkuIp, verifyCallback } from '@taktils/duitku';
+import { type Mailer, type OrderEmailLocale, orderAwaitingPaymentEmail, orderPaidEmail } from '@taktils/mail';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { getPathname } from '@/i18n/navigation.ts';

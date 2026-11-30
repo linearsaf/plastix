@@ -59,7 +59,7 @@ const escapeHtml = (s: string) =>
 export function authEmail(kind: AuthEmailKind, locale: Locale, url: string, name: string) {
   const c = COPY[kind][locale];
   const who = name.trim() || (locale === 'id' ? 'pelanggan' : 'there');
-  const text = `${c.greeting} ${who},\n\n${c.body}\n\n${c.action}: ${url}\n\n${c.footer}\n\nPlastix · taktils.com\n`;
+  const text = `${c.greeting} ${who},\n\n${c.body}\n\n${c.action}: ${url}\n\n${c.footer}\n\nTaktils · taktils.com\n`;
   const html = `<!doctype html><html lang="${locale}"><body style="font-family:system-ui,sans-serif;line-height:1.5">
 <p>${c.greeting} ${escapeHtml(who)},</p><p>${c.body}</p>
 <p><a href="${escapeHtml(url)}">${c.action}</a></p>

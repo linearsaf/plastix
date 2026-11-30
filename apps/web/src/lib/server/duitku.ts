@@ -4,10 +4,10 @@ import {
   type InquiryResponse,
   type PaymentMethod,
   type TransactionStatus,
-} from '@plastix/duitku';
-import { devSimulatorsAllowed, duitkuEnv, loadEnv } from '@plastix/env';
+} from '@taktils/duitku';
+import { devSimulatorsAllowed, duitkuEnv, loadEnv } from '@taktils/env';
 
-const DEV_MERCHANT_CODE = 'DS_DEV_PLASTIX';
+const DEV_MERCHANT_CODE = 'DS_DEV_TAKTILS';
 const DEV_API_KEY = 'dev-duitku-sandbox-key-32chars!!';
 const simulatedAmounts = new Map<string, number>();
 
@@ -91,7 +91,7 @@ export function getDuitkuRuntime(env: Record<string, string | undefined> = proce
         paymentUrl: input.returnUrl,
         vaNumber: isVa ? `70014${digits}` : null,
         qrString: isQris
-          ? `00020101021226620014ID.CO.PLASTIX.WWW0215${input.merchantOrderId}540${input.paymentAmount}6304ABCD`
+          ? `00020101021226620014ID.CO.TAKTILS.WWW0215${input.merchantOrderId}540${input.paymentAmount}6304ABCD`
           : null,
         amount: input.paymentAmount,
         statusCode: '00',

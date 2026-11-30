@@ -12,10 +12,10 @@ import {
   seed,
   sliceResults,
   user,
-} from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
-import { createMeiliClient, ensureCatalogIndex, searchCatalog } from '@plastix/search';
-import { FsStorageDriver } from '@plastix/storage';
+} from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
+import { createMeiliClient, ensureCatalogIndex, searchCatalog } from '@taktils/search';
+import { FsStorageDriver } from '@taktils/storage';
 import { eq } from 'drizzle-orm';
 import { GenericContainer, type StartedTestContainer, Wait } from 'testcontainers';
 import { zipSync } from 'three/addons/libs/fflate.module.js';
@@ -60,7 +60,7 @@ describe.skipIf(!dockerAvailable)('admin catalog service', () => {
       MEILISEARCH_MASTER_KEY: 'test-meili-master-key-123',
     });
     await ensureCatalogIndex(meili);
-    storageDir = await mkdtemp(join(tmpdir(), 'plastix-admin-cat-'));
+    storageDir = await mkdtemp(join(tmpdir(), 'taktils-admin-cat-'));
     storage = new FsStorageDriver({
       rootDir: storageDir,
       baseUrl: 'http://localhost:3000',

@@ -1,4 +1,4 @@
-import { computeLinePrice } from '@plastix/core';
+import { computeLinePrice } from '@taktils/core';
 import {
   catalogItems,
   catalogItemTags,
@@ -14,8 +14,8 @@ import {
   searchSynonyms,
   sliceResults,
   tags,
-} from '@plastix/db';
-import { CURATED_PRESLICE } from '@plastix/queue';
+} from '@taktils/db';
+import { CURATED_PRESLICE } from '@taktils/queue';
 import { and, asc, desc, eq, inArray, lte, sql } from 'drizzle-orm';
 import type { Meilisearch } from 'meilisearch';
 import {

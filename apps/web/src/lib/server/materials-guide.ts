@@ -1,4 +1,4 @@
-import { type Database, materials, qualityPresets } from '@plastix/db';
+import { type Database, materials, qualityPresets } from '@taktils/db';
 import { asc, eq } from 'drizzle-orm';
 import { unstable_cache } from 'next/cache';
 import { getDb } from '@/lib/auth/server.ts';

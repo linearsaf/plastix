@@ -1,4 +1,4 @@
-# Rencana Implementasi — Plastix MVP (`Plastix-v1`)
+# Rencana Implementasi — Taktils MVP (`Plastix-v1`)
 
 > Salinan rencana induk yang disetujui Saf. Stack: Node 26 LTS, TypeScript 7.0, Vitest 5, pnpm 12. PRD tetap di root (`PRD-website-toko-3d-print.md`); ADR di `docs/adr/`.
 
@@ -20,7 +20,7 @@ Hasil yang dituju: repo baru yang dibangun milestone demi milestone dengan TDD, 
 | Q3 | Port backend lama **test-first**; UI, webhook, fungsi harga ditulis ulang |
 | Q4/Q11/Q12/Q21 | Identitas Solarpunk PRD §10 dibatalkan. Arah baru diturunkan (bukan klon) dari referensi: **createwithaihub.com** (kertas hangat, tinta gelap, satu aksen, hairline, radius kecil, shadow hanya saat hover, micro-motion taktil), **makerworld.com** (listing), **printables.com/slice** (workspace). Kepribadian: *bengkel kurasi yang presisi*. 2 arah comp → Saf pilih → `DESIGN.md` + token `@theme`. Alur pengguna PRD dipertahankan |
 | Q5 | `SlicerTransport`: Unix socket (prod/Linux/CI) + `docker exec` ke sandbox long-running (dev Windows) |
-| Q6 | Duitku **API langsung** (inquiry v2, HMAC-SHA256): QR/VA/countdown di halaman Plastix; e-wallet via `paymentUrl` |
+| Q6 | Duitku **API langsung** (inquiry v2, HMAC-SHA256): QR/VA/countdown di halaman Taktils; e-wallet via `paymentUrl` |
 | Q7 | Upload/quote/keranjang anonim (Better Auth `anonymous`); **checkout wajib akun**; merge via `onLinkAccount` |
 | Q8 | Pre-slice library hanya **kombinasi dikurasi** (default PLA semua preset + PETG Standar); prioritas di bawah upload |
 | Q9 | Berat ongkir = `max(berat filamen + kemasan, P×L×T/6000)` |

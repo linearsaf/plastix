@@ -1,5 +1,5 @@
-import { type Database, orderItems, orders, productionJobs, sliceResults } from '@plastix/db';
-import { sliceJobId as expectedSliceJobId, type SliceJobData } from '@plastix/queue';
+import { type Database, orderItems, orders, productionJobs, sliceResults } from '@taktils/db';
+import { sliceJobId as expectedSliceJobId, type SliceJobData } from '@taktils/queue';
 import { eq } from 'drizzle-orm';
 import type { RequoteJob } from '../reorder.ts';
 import { sliceJobDataFor } from '../slice-job-data.ts';

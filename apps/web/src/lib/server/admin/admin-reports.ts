@@ -7,7 +7,7 @@ import {
   funnelReport,
   isStockCritical,
   toCalibrationRuns,
-} from '@plastix/core';
+} from '@taktils/core';
 import {
   type Database,
   filaments,
@@ -19,7 +19,7 @@ import {
   productionJobs,
   refunds,
   shipments,
-} from '@plastix/db';
+} from '@taktils/db';
 import { and, count, countDistinct, eq, gte, inArray, isNotNull, lt } from 'drizzle-orm';
 import { pendingReviewCount } from './admin-reviews.ts';
 import { audit } from './audit.ts';

@@ -1,4 +1,4 @@
-import type { CatalogSearchDocument } from '@plastix/search';
+import type { CatalogSearchDocument } from '@taktils/search';
 import { ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { LibraryCard } from '@/components/library/library-card.tsx';

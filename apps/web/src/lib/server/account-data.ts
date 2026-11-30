@@ -10,8 +10,8 @@ import {
   orders,
   session,
   user,
-} from '@plastix/db';
-import { accountDeletionEmail, type Mailer, type OrderEmailLocale } from '@plastix/mail';
+} from '@taktils/db';
+import { accountDeletionEmail, type Mailer, type OrderEmailLocale } from '@taktils/mail';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { getPathname } from '@/i18n/navigation.ts';
 import { audit } from './admin/audit.ts';

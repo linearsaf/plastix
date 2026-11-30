@@ -1,5 +1,5 @@
-import { account, type Database, session, user, verification } from '@plastix/db';
-import type { Mailer } from '@plastix/mail';
+import { account, type Database, session, user, verification } from '@taktils/db';
+import type { Mailer } from '@taktils/mail';
 import { type BetterAuthPlugin, betterAuth, type SecondaryStorage } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { admin, anonymous } from 'better-auth/plugins';

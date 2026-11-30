@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { EnvError } from '@plastix/env';
+import { EnvError } from '@taktils/env';
 import { describe, expect, it } from 'vitest';
 import { loadWorkerEnv } from '../env.ts';
 import { createTracker, describeTracker, simulateWaybill } from './tracker.ts';
@@ -9,13 +9,13 @@ const now = new Date('2026-12-03T02:26:13.000Z');
 const base = {
   NODE_ENV: 'test',
   APP_URL: 'http://localhost:3000',
-  DATABASE_URL: 'postgres://plastix:q7Zk2mXv9Rp4WcLs@localhost:5433/plastix',
+  DATABASE_URL: 'postgres://taktils:q7Zk2mXv9Rp4WcLs@localhost:5433/taktils',
   VALKEY_URL: 'redis://localhost:6380',
   STORAGE_DRIVER: 'fs',
-  STORAGE_FS_ROOT: resolve('/tmp/plastix'),
+  STORAGE_FS_ROOT: resolve('/tmp/taktils'),
   STORAGE_HMAC_SECRET: 'f3a9c1d27b8e4065a1c2d3e4f5061728',
   SLICER_TRANSPORT: 'docker-exec',
-  SLICER_CONTAINER: 'plastix-slicer',
+  SLICER_CONTAINER: 'taktils-slicer',
   SLICER_JOBS_HOST_DIR: resolve('/tmp/jobs'),
 };
 const apiKey = 'rk_live_9f8e7d6c5b4a3210';

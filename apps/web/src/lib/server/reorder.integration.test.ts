@@ -15,9 +15,9 @@ import {
   printers,
   qualityPresets,
   sliceResults,
-} from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
-import type { SliceJobData } from '@plastix/queue';
+} from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
+import type { SliceJobData } from '@taktils/queue';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { adminFixtures, CUSTOMER } from './admin/test-fixtures.ts';

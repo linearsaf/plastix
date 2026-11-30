@@ -1,4 +1,4 @@
-import { enqueueSlice } from '@plastix/queue';
+import { enqueueSlice } from '@taktils/queue';
 import { getDb } from '@/lib/auth/server.ts';
 import { requireStaffApi } from '@/lib/auth/staff-api.ts';
 import { finishJobReslice, startJobReslice } from '@/lib/server/admin/admin-reslice.ts';

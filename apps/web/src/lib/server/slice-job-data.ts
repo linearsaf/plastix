@@ -5,8 +5,8 @@ import {
   printerNozzles,
   qualityPresets,
   sliceResults,
-} from '@plastix/db';
-import { type SliceJobData, sliceJobData } from '@plastix/queue';
+} from '@taktils/db';
+import { type SliceJobData, sliceJobData } from '@taktils/queue';
 import { eq } from 'drizzle-orm';
 
 /** `auto` or `x,y,z` (see `normalizeRotation`) back to the rotation the slice was made with. */

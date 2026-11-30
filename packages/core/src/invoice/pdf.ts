@@ -41,7 +41,7 @@ export async function generateInvoicePdf(invoice: InvoiceData): Promise<Uint8Arr
   const accent = rgb(0.89, 0, 0.17);
 
   let y = 785;
-  page.drawText('PLASTIX', { x: 48, y, size: 22, font: bold, color: ink });
+  page.drawText('TAKTILS', { x: 48, y, size: 22, font: bold, color: ink });
   page.drawText('INVOICE / KWITANSI', { x: 390, y: y + 4, size: 13, font: bold, color: accent });
 
   y -= 20;

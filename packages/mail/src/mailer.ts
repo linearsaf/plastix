@@ -1,4 +1,4 @@
-import type { MailEnv } from '@plastix/env';
+import type { MailEnv } from '@taktils/env';
 import nodemailer from 'nodemailer';
 
 export interface MailAttachment {

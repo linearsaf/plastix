@@ -23,7 +23,7 @@ export function cubeStl(size: number, tag = ''): Buffer {
 
   const buffer = Buffer.alloc(84 + triangles.length * 50);
   // The header must not start with "solid", or readers take the file for ASCII STL.
-  buffer.write(`plastix e2e cube ${size} mm ${tag}`.slice(0, 80), 0, 'ascii');
+  buffer.write(`taktils e2e cube ${size} mm ${tag}`.slice(0, 80), 0, 'ascii');
   buffer.writeUInt32LE(triangles.length, 80);
   let offset = 84;
   for (const triangle of triangles) {

@@ -1,20 +1,20 @@
-import { EnvError, loadEnv, meilisearchEnv } from '@plastix/env';
-import { createMeiliClient, type MeiliClient } from '@plastix/search';
+import { EnvError, loadEnv, meilisearchEnv } from '@taktils/env';
+import { createMeiliClient, type MeiliClient } from '@taktils/search';
 
-const cache = globalThis as unknown as { plastixMeili?: MeiliClient | null };
+const cache = globalThis as unknown as { taktilsMeili?: MeiliClient | null };
 
 /** Lazy Meilisearch client: returns null if env is not configured (e.g. build time). */
 export function getMeiliClient(): MeiliClient | null {
-  if (cache.plastixMeili !== undefined) return cache.plastixMeili;
+  if (cache.taktilsMeili !== undefined) return cache.taktilsMeili;
   try {
     const env = loadEnv(meilisearchEnv, process.env);
-    cache.plastixMeili = createMeiliClient(env);
+    cache.taktilsMeili = createMeiliClient(env);
   } catch (error) {
     if (error instanceof EnvError) {
-      cache.plastixMeili = null;
+      cache.taktilsMeili = null;
       return null;
     }
     throw error;
   }
-  return cache.plastixMeili;
+  return cache.taktilsMeili;
 }

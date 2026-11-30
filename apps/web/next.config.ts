@@ -11,15 +11,15 @@ if (existsSync(rootEnv) && process.env.CI !== 'true') process.loadEnvFile(rootEn
 
 const nextConfig: NextConfig = {
   transpilePackages: [
-    '@plastix/env',
-    '@plastix/auth',
-    '@plastix/core',
-    '@plastix/db',
-    '@plastix/duitku',
-    '@plastix/mail',
-    '@plastix/queue',
-    '@plastix/search',
-    '@plastix/storage',
+    '@taktils/env',
+    '@taktils/auth',
+    '@taktils/core',
+    '@taktils/db',
+    '@taktils/duitku',
+    '@taktils/mail',
+    '@taktils/queue',
+    '@taktils/search',
+    '@taktils/storage',
   ],
   // BullMQ loads its Lua scripts and child-process sandbox at runtime: keep it a Node require.
   serverExternalPackages: ['bullmq'],

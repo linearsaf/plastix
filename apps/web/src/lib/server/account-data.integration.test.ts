@@ -10,8 +10,8 @@ import {
   orders,
   session,
   user,
-} from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
+} from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {

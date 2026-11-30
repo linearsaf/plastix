@@ -14,10 +14,10 @@ import {
   searchMissLogs,
   seed,
   sliceResults,
-} from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
-import { createMeiliClient, reindexCatalog } from '@plastix/search';
-import { FsStorageDriver } from '@plastix/storage';
+} from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
+import { createMeiliClient, reindexCatalog } from '@taktils/search';
+import { FsStorageDriver } from '@taktils/storage';
 import { eq } from 'drizzle-orm';
 import { GenericContainer, type StartedTestContainer, Wait } from 'testcontainers';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -43,7 +43,7 @@ describe.skipIf(!dockerAvailable)('library service & media security', () => {
       MEILISEARCH_URL: `http://${meiliContainer.getHost()}:${meiliContainer.getMappedPort(7700)}`,
       MEILISEARCH_MASTER_KEY: 'test-meili-master-key-123',
     });
-    storageDir = await mkdtemp(join(tmpdir(), 'plastix-media-'));
+    storageDir = await mkdtemp(join(tmpdir(), 'taktils-media-'));
     storage = new FsStorageDriver({
       rootDir: storageDir,
       baseUrl: 'http://localhost:3000',

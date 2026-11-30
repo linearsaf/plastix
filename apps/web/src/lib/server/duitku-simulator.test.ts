@@ -1,4 +1,4 @@
-import { EnvError } from '@plastix/env';
+import { EnvError } from '@taktils/env';
 import { describe, expect, it } from 'vitest';
 import { getDuitkuRuntime } from './duitku.ts';
 

@@ -6,7 +6,7 @@ Sumber: review per task + review akhir M0 (PR #1).
 
 ## M1 — saat `apps/web` pertama kali dibuat
 
-- Pastikan Turbopack me-resolve import `./x.ts` dari paket workspace (`transpilePackages: ['@plastix/env', …]` di `next.config.ts`).
+- Pastikan Turbopack me-resolve import `./x.ts` dari paket workspace (`transpilePackages: ['@taktils/env', …]` di `next.config.ts`).
 - Buktikan `next build` lolos typecheck dengan TypeScript 7 (CLI `tsc`), lalu tambahkan sumber + versi di ADR 0005 (Context7: Next.js v16.4.5, `experimental.useTypeScriptCli`).
 - `docs/plans/00-master-plan.md`: pohon folder masih menaruh PRD di `docs/` — PRD ada di root.
 

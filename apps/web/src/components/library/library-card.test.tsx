@@ -1,4 +1,4 @@
-import type { CatalogSearchDocument } from '@plastix/search';
+import type { CatalogSearchDocument } from '@taktils/search';
 import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';

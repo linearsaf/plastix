@@ -1,4 +1,4 @@
-import { PRIORITY, type SliceJobData } from '@plastix/queue';
+import { PRIORITY, type SliceJobData } from '@taktils/queue';
 import { describe, expect, it } from 'vitest';
 import { enqueuePreslice } from './preslice.ts';
 

@@ -1,4 +1,4 @@
-import { can, type Permission } from '@plastix/auth/roles';
+import { can, type Permission } from '@taktils/auth/roles';
 import { type AppSession, getSession } from './server.ts';
 
 type StaffSessionLike = {

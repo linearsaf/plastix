@@ -7,8 +7,8 @@ import {
   printers,
   qualityPresets,
   sliceResults,
-} from '@plastix/db';
-import type { SliceJobData } from '@plastix/queue';
+} from '@taktils/db';
+import type { SliceJobData } from '@taktils/queue';
 import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 
 export interface Combination {

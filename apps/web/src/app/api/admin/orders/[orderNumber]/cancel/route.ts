@@ -1,5 +1,5 @@
-import { can } from '@plastix/auth/roles';
-import { orders } from '@plastix/db';
+import { can } from '@taktils/auth/roles';
+import { orders } from '@taktils/db';
 import { eq } from 'drizzle-orm';
 import { getDb } from '@/lib/auth/server.ts';
 import { requireStaffApi } from '@/lib/auth/staff-api.ts';

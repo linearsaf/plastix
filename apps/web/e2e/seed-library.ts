@@ -14,9 +14,9 @@ import {
   qualityPresets,
   seed,
   sliceResults,
-} from '@plastix/db';
-import { createMeiliClient, ensureCatalogIndex, reindexCatalog } from '@plastix/search';
-import { FsStorageDriver } from '@plastix/storage';
+} from '@taktils/db';
+import { createMeiliClient, ensureCatalogIndex, reindexCatalog } from '@taktils/search';
+import { FsStorageDriver } from '@taktils/storage';
 import { and, eq } from 'drizzle-orm';
 
 const HERE = dirname(fileURLToPath(import.meta.url));

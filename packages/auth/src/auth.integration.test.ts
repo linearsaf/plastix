@@ -1,6 +1,6 @@
-import { cartItems, carts, modelFiles, user } from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
-import type { Mailer, MailMessage } from '@plastix/mail';
+import { cartItems, carts, modelFiles, user } from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
+import type { Mailer, MailMessage } from '@taktils/mail';
 import { eq } from 'drizzle-orm';
 import { GenericContainer, type StartedTestContainer } from 'testcontainers';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

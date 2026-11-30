@@ -1,4 +1,4 @@
-import { ORDER_STATUSES } from '@plastix/core';
+import { ORDER_STATUSES } from '@taktils/core';
 import { expect, it } from 'vitest';
 import { ADMIN_ORDER_FILTERS } from './admin-order-filters.ts';
 

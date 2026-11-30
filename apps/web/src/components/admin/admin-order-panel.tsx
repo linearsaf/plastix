@@ -1,6 +1,6 @@
 'use client';
 
-import { ORDER_STATUSES, type OrderStatus } from '@plastix/core';
+import { ORDER_STATUSES, type OrderStatus } from '@taktils/core';
 import { AlertTriangle, ArrowLeft, Factory, PackageCheck, RefreshCw, Truck } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';

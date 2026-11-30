@@ -1,5 +1,5 @@
 {
-  "name": "@plastix/db",
+  "name": "@taktils/db",
   "private": true,
   "type": "module",
   "exports": {
@@ -14,8 +14,8 @@
     "db:seed": "node --env-file-if-exists=../../.env src/scripts/seed.ts"
   },
   "dependencies": {
-    "@plastix/core": "workspace:*",
-    "@plastix/env": "workspace:*",
+    "@taktils/core": "workspace:*",
+    "@taktils/env": "workspace:*",
     "drizzle-orm": "0.45.4",
     "pg": "^8.23.1"
   },

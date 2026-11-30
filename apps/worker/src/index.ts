@@ -1,8 +1,8 @@
-import { catalogItems, createDb } from '@plastix/db';
-import { createMailer } from '@plastix/mail';
-import { connectionFromUrl, QUEUE_MAINTENANCE, QUEUE_SLICE, type SliceJobData } from '@plastix/queue';
-import { createMeiliClient, syncCatalogItem } from '@plastix/search';
-import { createStorage } from '@plastix/storage';
+import { catalogItems, createDb } from '@taktils/db';
+import { createMailer } from '@taktils/mail';
+import { connectionFromUrl, QUEUE_MAINTENANCE, QUEUE_SLICE, type SliceJobData } from '@taktils/queue';
+import { createMeiliClient, syncCatalogItem } from '@taktils/search';
+import { createStorage } from '@taktils/storage';
 import { Queue, Worker } from 'bullmq';
 import { and, eq } from 'drizzle-orm';
 import { loadWorkerEnv, type WorkerEnv } from './env.ts';

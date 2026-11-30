@@ -2,7 +2,7 @@
 // Run: node --env-file-if-exists=../../.env src/scripts/slice-sample.ts
 import { open } from 'node:fs/promises';
 import { join } from 'node:path';
-import { loadEnv, slicerEnv } from '@plastix/env';
+import { loadEnv, slicerEnv } from '@taktils/env';
 import { createJobsDirFromEnv, createSlicerTransport } from '../slicer/create-transport.ts';
 
 const GATE_MS = 60_000;
@@ -30,7 +30,7 @@ async function writeSphere(path: string, radius: number, rings: number, segments
     }
   }
   const buf = Buffer.alloc(84 + triangles.length * 50);
-  buf.write('plastix m4 gate sphere', 0, 'ascii');
+  buf.write('taktils m4 gate sphere', 0, 'ascii');
   buf.writeUInt32LE(triangles.length, 80);
   triangles.forEach((tri, i) => {
     let o = 84 + i * 50 + 12; // normal left as zero: slicers recompute it

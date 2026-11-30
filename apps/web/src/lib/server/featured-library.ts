@@ -1,5 +1,5 @@
-import type { Database } from '@plastix/db';
-import type { CatalogSearchDocument, MeiliClient } from '@plastix/search';
+import type { Database } from '@taktils/db';
+import type { CatalogSearchDocument, MeiliClient } from '@taktils/search';
 import { unstable_cache } from 'next/cache';
 import { getDb } from '@/lib/auth/server.ts';
 import { parseLibraryParams, queryLibrary } from './library.ts';

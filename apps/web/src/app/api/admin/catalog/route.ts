@@ -1,4 +1,4 @@
-import { can, type Permission } from '@plastix/auth/roles';
+import { can, type Permission } from '@taktils/auth/roles';
 import { getDb, getSession } from '@/lib/auth/server.ts';
 import {
   AdminCatalogInputError,

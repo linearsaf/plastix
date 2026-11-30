@@ -1,4 +1,4 @@
-import { type Attribution, checkLicense, computeLinePrice, type PricingParams } from '@plastix/core';
+import { type Attribution, checkLicense, computeLinePrice, type PricingParams } from '@taktils/core';
 import {
   catalogItems,
   catalogItemTags,
@@ -14,8 +14,8 @@ import {
   searchMissLogs,
   sliceResults,
   tags,
-} from '@plastix/db';
-import { CURATED_PRESLICE } from '@plastix/queue';
+} from '@taktils/db';
+import { CURATED_PRESLICE } from '@taktils/queue';
 import {
   buildCatalogDocument,
   type CatalogSearchDocument,
@@ -23,7 +23,7 @@ import {
   type CatalogSortMode,
   type MeiliClient,
   searchCatalog,
-} from '@plastix/search';
+} from '@taktils/search';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { getDb } from '@/lib/auth/server.ts';

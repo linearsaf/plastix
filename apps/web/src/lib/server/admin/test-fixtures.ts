@@ -14,9 +14,9 @@ import {
   shipments,
   sliceResults,
   user,
-} from '@plastix/db';
-import { sign } from '@plastix/duitku';
-import type { Mailer, MailMessage } from '@plastix/mail';
+} from '@taktils/db';
+import { sign } from '@taktils/duitku';
+import type { Mailer, MailMessage } from '@taktils/mail';
 import { eq, inArray } from 'drizzle-orm';
 import { getDuitkuRuntime } from '../duitku.ts';
 import { processDuitkuWebhook } from '../orders.ts';

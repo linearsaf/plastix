@@ -1,7 +1,7 @@
 'use client';
 
-import type { Destination, ShippingService } from '@plastix/core';
-import type { PaymentMethod } from '@plastix/duitku';
+import type { Destination, ShippingService } from '@taktils/core';
+import type { PaymentMethod } from '@taktils/duitku';
 import { Box, Check, LoaderCircle, Plus } from 'lucide-react';
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';

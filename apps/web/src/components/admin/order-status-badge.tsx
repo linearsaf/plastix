@@ -1,4 +1,4 @@
-import type { OrderStatus } from '@plastix/core';
+import type { OrderStatus } from '@taktils/core';
 import { useTranslations } from 'next-intl';
 import { cx } from '@/lib/cx.ts';
 

@@ -1,4 +1,4 @@
-import type { StorageEnv } from '@plastix/env';
+import type { StorageEnv } from '@taktils/env';
 import { FsStorageDriver } from './fs-driver.ts';
 import { S3StorageDriver } from './s3-driver.ts';
 import type { StorageDriver } from './types.ts';

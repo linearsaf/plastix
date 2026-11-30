@@ -1,4 +1,4 @@
-import { can } from '@plastix/auth/roles';
+import { can } from '@taktils/auth/roles';
 import { getDb, getSession } from '@/lib/auth/server.ts';
 import { listSearchMisses } from '@/lib/server/admin-catalog.ts';
 

@@ -23,7 +23,7 @@ function binaryStl(positions: ArrayLike<number>): ArrayBuffer {
   const origin = minCorner(positions);
   const buffer = new ArrayBuffer(HEADER_BYTES + 4 + triangles * TRIANGLE_BYTES);
   const view = new DataView(buffer);
-  new Uint8Array(buffer, 0, HEADER_BYTES).set(new TextEncoder().encode('plastix split object'));
+  new Uint8Array(buffer, 0, HEADER_BYTES).set(new TextEncoder().encode('taktils split object'));
   view.setUint32(HEADER_BYTES, triangles, true);
   let at = HEADER_BYTES + 4;
   for (let t = 0; t < triangles; t++) {

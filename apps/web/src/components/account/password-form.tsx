@@ -1,6 +1,6 @@
 'use client';
 
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@plastix/auth/policy';
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@taktils/auth/policy';
 import { useTranslations } from 'next-intl';
 import { authErrorKey } from '@/components/auth/error-key.ts';
 import { field, useSubmit } from '@/components/auth/use-submit.ts';

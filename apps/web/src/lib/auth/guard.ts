@@ -1,4 +1,4 @@
-import { can, isStaff, type Permission } from '@plastix/auth/roles';
+import { can, isStaff, type Permission } from '@taktils/auth/roles';
 
 export interface GuardSession {
   user: {

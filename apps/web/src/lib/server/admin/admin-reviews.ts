@@ -1,6 +1,6 @@
-import { quoteExpiresAt } from '@plastix/core';
-import { assessments, cartItems, carts, type Database, modelFiles, user } from '@plastix/db';
-import { type Mailer, type OrderEmailLocale, reviewApprovedEmail, reviewRejectedEmail } from '@plastix/mail';
+import { quoteExpiresAt } from '@taktils/core';
+import { assessments, cartItems, carts, type Database, modelFiles, user } from '@taktils/db';
+import { type Mailer, type OrderEmailLocale, reviewApprovedEmail, reviewRejectedEmail } from '@taktils/mail';
 import { and, desc, eq, isNotNull, isNull, lte, min, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getPathname } from '@/i18n/navigation.ts';

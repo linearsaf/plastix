@@ -54,7 +54,7 @@ function makeOrder(overrides: Partial<SerializedCustomerOrder> = {}): Serialized
       amountIdr: 39_000,
       status: 'PENDING',
       paymentUrl: null,
-      qrString: '00020101021226620014ID.CO.PLASTIX.WWW0215PLX20261129540390006304ABCD',
+      qrString: '00020101021226620014ID.CO.TAKTILS.WWW0215PLX20261129540390006304ABCD',
       vaNumber: '7001412345678',
       expiresAt: expires,
       paidAt: null,

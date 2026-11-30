@@ -1,4 +1,4 @@
-import { assertSafeStorageKey } from '@plastix/storage';
+import { assertSafeStorageKey } from '@taktils/storage';
 import { getStorage } from '@/lib/server/storage.ts';
 
 export const dynamic = 'force-dynamic';

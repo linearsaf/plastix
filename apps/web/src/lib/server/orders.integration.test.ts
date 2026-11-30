@@ -18,10 +18,10 @@ import {
   shopSettings,
   sliceResults,
   user,
-} from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
-import { sign } from '@plastix/duitku';
-import type { Mailer, MailMessage } from '@plastix/mail';
+} from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
+import { sign } from '@taktils/duitku';
+import type { Mailer, MailMessage } from '@taktils/mail';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addLibraryItemToCart } from './cart.ts';

@@ -1,4 +1,4 @@
-import { availableGrams, isStockCritical } from '@plastix/core';
+import { availableGrams, isStockCritical } from '@taktils/core';
 import {
   type Database,
   filaments,
@@ -8,7 +8,7 @@ import {
   printers,
   shopSettings,
   user,
-} from '@plastix/db';
+} from '@taktils/db';
 import { asc, desc, eq, getTableColumns, like, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { revalidateCatalog } from '../library.ts';

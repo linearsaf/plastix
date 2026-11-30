@@ -1,6 +1,6 @@
 'use client';
 
-import type { CatalogSearchDocument } from '@plastix/search';
+import type { CatalogSearchDocument } from '@taktils/search';
 import { Box, Clock } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation.ts';

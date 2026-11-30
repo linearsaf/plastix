@@ -1,6 +1,6 @@
-import { billableWeightGrams, type Destination, RajaOngkirClient, type ShippingService } from '@plastix/core';
-import { addresses, type Database } from '@plastix/db';
-import { devSimulatorsAllowed, loadEnv, rajaongkirEnv } from '@plastix/env';
+import { billableWeightGrams, type Destination, RajaOngkirClient, type ShippingService } from '@taktils/core';
+import { addresses, type Database } from '@taktils/db';
+import { devSimulatorsAllowed, loadEnv, rajaongkirEnv } from '@taktils/env';
 import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { CartItemView } from './cart.ts';

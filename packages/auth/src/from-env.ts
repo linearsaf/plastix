@@ -1,6 +1,6 @@
-import { createDb } from '@plastix/db';
-import { authEnv, databaseEnv, googleEnv, loadEnv, mailEnv, valkeyEnv } from '@plastix/env';
-import { createMailer, type Mailer } from '@plastix/mail';
+import { createDb } from '@taktils/db';
+import { authEnv, databaseEnv, googleEnv, loadEnv, mailEnv, valkeyEnv } from '@taktils/env';
+import { createMailer, type Mailer } from '@taktils/mail';
 import type { BetterAuthPlugin } from 'better-auth';
 import { createAuth } from './create-auth.ts';
 import { createValkeyStorage } from './valkey-storage.ts';

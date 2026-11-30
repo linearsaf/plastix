@@ -16,7 +16,7 @@ const issuesOf = (fn: () => unknown) => {
 };
 
 describe('DATABASE_URL password guard', () => {
-  const url = (password: string) => `postgres://plastix:${password}@localhost:5432/plastix`;
+  const url = (password: string) => `postgres://taktils:${password}@localhost:5432/taktils`;
 
   it('accepts a random password', () => {
     expect(loadEnv(databaseEnv, { DATABASE_URL: url('k7Hq2vX9pL4mN8rT') }).DATABASE_URL).toBe(
@@ -26,7 +26,7 @@ describe('DATABASE_URL password guard', () => {
 
   it('rejects a missing, short or placeholder password without echoing it', () => {
     for (const bad of [
-      'postgres://plastix@localhost:5432/plastix',
+      'postgres://taktils@localhost:5432/taktils',
       url('short'),
       url('replace_with_postgres_password'),
     ]) {

@@ -1,5 +1,5 @@
-import { catalogItems, type Database, qualityPresets } from '@plastix/db';
-import { CURATED_PRESLICE, enqueueSlice, type SliceJobData, type SliceQueue } from '@plastix/queue';
+import { catalogItems, type Database, qualityPresets } from '@taktils/db';
+import { CURATED_PRESLICE, enqueueSlice, type SliceJobData, type SliceQueue } from '@taktils/queue';
 import { eq, inArray } from 'drizzle-orm';
 
 export interface PresliceItem {

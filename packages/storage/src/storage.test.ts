@@ -14,7 +14,7 @@ const SECRET = 'f4c2a9e7b1d36058a2c4e6f8b0d1a3c5';
 const R2 = {
   endpoint: 'https://abc12345def.r2.cloudflarestorage.com',
   region: 'auto',
-  bucket: 'plastix-prod',
+  bucket: 'taktils-prod',
   accessKeyId: 'b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6',
   secretAccessKey: '9d1e7f3a2c6b8e0f4a5d7c9b1e3f5a7c9d1e3f5a7b9c1d3e5f7a9b1c3d5e7f9a',
 };
@@ -56,7 +56,7 @@ describe('FsStorageDriver', () => {
   let root: string;
   let driver: FsStorageDriver;
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'plastix-fs-'));
+    root = await mkdtemp(join(tmpdir(), 'taktils-fs-'));
     driver = new FsStorageDriver({ rootDir: root, baseUrl: 'http://localhost:3000/', hmacSecret: SECRET });
   });
   afterEach(async () => rm(root, { recursive: true, force: true }));
@@ -90,7 +90,7 @@ describe('S3StorageDriver (Cloudflare R2)', () => {
       maxBytes: 1024,
       expiresSeconds: 600,
     });
-    expect(target.url).toContain('abc12345def.r2.cloudflarestorage.com/plastix-prod/uploads/2026/11/part.stl');
+    expect(target.url).toContain('abc12345def.r2.cloudflarestorage.com/taktils-prod/uploads/2026/11/part.stl');
     expect(target.url).toContain('X-Amz-SignedHeaders=content-type%3Bhost');
     expect(target.url).not.toContain('x-amz-checksum-crc32');
     expect(target.url).not.toContain('x-amz-sdk-checksum-algorithm');
@@ -133,7 +133,7 @@ describe('verifyUploadSize', () => {
   let root: string;
   let driver: FsStorageDriver;
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'plastix-verify-'));
+    root = await mkdtemp(join(tmpdir(), 'taktils-verify-'));
     driver = new FsStorageDriver({ rootDir: root, baseUrl: 'http://localhost:3000', hmacSecret: SECRET });
   });
   afterEach(async () => rm(root, { recursive: true, force: true }));

@@ -10,7 +10,7 @@ import {
   type TrackingEvent,
   transition,
   validateRefund,
-} from '@plastix/core';
+} from '@taktils/core';
 import {
   auditLogs,
   type Database,
@@ -23,7 +23,7 @@ import {
   refunds,
   shipments,
   user,
-} from '@plastix/db';
+} from '@taktils/db';
 import {
   type Mailer,
   type OrderEmailLocale,
@@ -31,7 +31,7 @@ import {
   orderCompletedEmail,
   orderRefundedEmail,
   orderShippedEmail,
-} from '@plastix/mail';
+} from '@taktils/mail';
 import { and, count, desc, eq, ilike, inArray, or, sql, sum } from 'drizzle-orm';
 import { z } from 'zod';
 import { getPathname } from '@/i18n/navigation.ts';

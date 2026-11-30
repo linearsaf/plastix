@@ -1,4 +1,4 @@
-import { splitActualWeight } from '@plastix/core';
+import { splitActualWeight } from '@taktils/core';
 import {
   type Database,
   filaments,
@@ -9,7 +9,7 @@ import {
   productionJobs,
   qualityPresets,
   sliceResults,
-} from '@plastix/db';
+} from '@taktils/db';
 import { type AnyColumn, asc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { audit } from './audit.ts';

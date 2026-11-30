@@ -93,7 +93,7 @@ test.describe('operations flow: paid -> production -> QC -> shipped -> auto-comp
 
       // 5. Mailpit holds the "received" email for the buyer. Mandatory: CI publishes the Mailpit
       // HTTP API on 127.0.0.1:8025 (ci.yml); a transient network error only retries the poll.
-      const query = `to:e2e-buyer@plastix.test subject:"${orderNumber} sudah diterima"`;
+      const query = `to:e2e-buyer@taktils.test subject:"${orderNumber} sudah diterima"`;
       await expect
         .poll(
           async () => {

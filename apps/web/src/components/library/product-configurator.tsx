@@ -1,6 +1,6 @@
 'use client';
 
-import { computeLinePrice } from '@plastix/core';
+import { computeLinePrice } from '@taktils/core';
 import { Calendar, Check, Clock, Minus, Plus, Scale, ShoppingBag } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';

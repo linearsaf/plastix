@@ -9,7 +9,7 @@ import {
   slicerEnv,
   storageEnv,
   valkeyEnv,
-} from '@plastix/env';
+} from '@taktils/env';
 
 /**
  * RajaOngkir tracking: the key enables the real client; without it the simulator stands in only where

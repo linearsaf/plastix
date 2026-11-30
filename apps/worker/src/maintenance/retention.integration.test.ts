@@ -15,9 +15,9 @@ import {
   seed,
   sliceResults,
   user,
-} from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
-import { FsStorageDriver } from '@plastix/storage';
+} from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
+import { FsStorageDriver } from '@taktils/storage';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { purgeExpiredUploads } from './retention.ts';
@@ -36,7 +36,7 @@ describeWithDocker('upload retention (PRD §10, M9 Task 9)', () => {
   beforeAll(async () => {
     ctx = await startMigratedDb();
     await seed(ctx.db);
-    root = await mkdtemp(join(tmpdir(), 'plastix-retention-'));
+    root = await mkdtemp(join(tmpdir(), 'taktils-retention-'));
     storage = new FsStorageDriver({
       rootDir: root,
       baseUrl: 'http://localhost:3000',

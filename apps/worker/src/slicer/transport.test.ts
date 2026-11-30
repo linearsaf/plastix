@@ -57,8 +57,8 @@ const REQUEST = {
 
 const pipePath = () =>
   process.platform === 'win32'
-    ? `\\\\.\\pipe\\plastix-test-${process.pid}-${Math.random().toString(36).slice(2)}`
-    : join(tmpdir(), `plastix-${process.pid}-${Math.random().toString(36).slice(2)}.sock`);
+    ? `\\\\.\\pipe\\taktils-test-${process.pid}-${Math.random().toString(36).slice(2)}`
+    : join(tmpdir(), `taktils-${process.pid}-${Math.random().toString(36).slice(2)}.sock`);
 
 let server: Server | undefined;
 afterEach(async () => {
@@ -234,14 +234,14 @@ describe('DockerExecTransport', () => {
   it('runs the runner in --stdin mode and parses stdout', async () => {
     const docker = fakeDocker(`${JSON.stringify(PASS_REPLY)}\n`);
     const transport = new DockerExecTransport({
-      container: 'plastix-v1-slicer-sandbox-1',
+      container: 'taktils-slicer-sandbox-1',
       spawnImpl: docker.spawnImpl,
     });
     const result = await transport.assessAndSlice(REQUEST);
     expect(docker.calls[0]).toEqual([
       'exec',
       '-i',
-      'plastix-v1-slicer-sandbox-1',
+      'taktils-slicer-sandbox-1',
       'python3',
       '/app/runner.py',
       '--stdin',
@@ -264,7 +264,7 @@ describe('DockerExecTransport', () => {
 
 describe('jobs dir', () => {
   it('translates host and sandbox paths and cleans up', async () => {
-    const host = await mkdtemp(join(tmpdir(), 'plastix-jobs-'));
+    const host = await mkdtemp(join(tmpdir(), 'taktils-jobs-'));
     try {
       const jobs = createJobsDir({ hostDir: host, sandboxDir: '/var/slicer-jobs' });
       const job = await jobs.create('0193abc');

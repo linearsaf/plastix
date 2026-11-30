@@ -1,4 +1,4 @@
-import type { OrderStatus } from '@plastix/core';
+import type { OrderStatus } from '@taktils/core';
 import { AlertTriangle } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { focusRing } from '@/components/ui/tone.ts';

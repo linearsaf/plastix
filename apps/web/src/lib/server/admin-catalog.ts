@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { checkLicense, type LicenseKind, parseBulkImportCsv, slugifyTitle } from '@plastix/core';
+import { checkLicense, type LicenseKind, parseBulkImportCsv, slugifyTitle } from '@taktils/core';
 import {
   auditLogs,
   catalogItems,
@@ -16,15 +16,15 @@ import {
   searchMissLogs,
   sliceResults,
   tags,
-} from '@plastix/db';
-import { CURATED_PRESLICE, enqueueSlice, type SliceQueue } from '@plastix/queue';
-import { type MeiliClient, syncCatalogItem } from '@plastix/search';
+} from '@taktils/db';
+import { CURATED_PRESLICE, enqueueSlice, type SliceQueue } from '@taktils/queue';
+import { type MeiliClient, syncCatalogItem } from '@taktils/search';
 import {
   buildCatalogPhotoKey,
   buildLicenseProofKey,
   buildUploadKey,
   type StorageDriver,
-} from '@plastix/storage';
+} from '@taktils/storage';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { unzipSync } from 'three/addons/libs/fflate.module.js';
 import { z } from 'zod';

@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { auditLogs, cartItems, carts, filaments, materials, printerNozzles, shopSettings } from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
+import { auditLogs, cartItems, carts, filaments, materials, printerNozzles, shopSettings } from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getCartSnapshot } from '../cart.ts';

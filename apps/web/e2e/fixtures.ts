@@ -1,20 +1,20 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addresses, cartItems, carts, createDb, orders, shopSettings, user } from '@plastix/db';
-import { sign } from '@plastix/duitku';
 import { expect, type Page } from '@playwright/test';
+import { addresses, cartItems, carts, createDb, orders, shopSettings, user } from '@taktils/db';
+import { sign } from '@taktils/duitku';
 import { eq } from 'drizzle-orm';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../..');
 
-export const E2E_BUYER_EMAIL = 'e2e-buyer@plastix.test';
-export const E2E_BUYER_PASSWORD = 'PlastixE2ePassword!1';
+export const E2E_BUYER_EMAIL = 'e2e-buyer@taktils.test';
+export const E2E_BUYER_PASSWORD = 'TaktilsE2ePassword!1';
 export const E2E_BUYER_NAME = 'E2E Pembeli';
 
-const E2E_OPERATOR_EMAIL = 'e2e-operator@plastix.test';
-const E2E_OPERATOR_PASSWORD = 'PlastixE2eOperator!1';
+const E2E_OPERATOR_EMAIL = 'e2e-operator@taktils.test';
+const E2E_OPERATOR_PASSWORD = 'TaktilsE2eOperator!1';
 const E2E_OPERATOR_NAME = 'E2E Operator';
 
 /** Loads the repo-root `.env` into `process.env` without overriding values that are already set. */
@@ -185,7 +185,7 @@ export async function checkoutAndPay(page: Page): Promise<{ orderNumber: string 
   };
 
   const useRealDuitku = Boolean(process.env.DUITKU_API_KEY && process.env.DUITKU_MERCHANT_CODE);
-  const merchantCode = useRealDuitku ? (process.env.DUITKU_MERCHANT_CODE as string) : 'DS_DEV_PLASTIX';
+  const merchantCode = useRealDuitku ? (process.env.DUITKU_MERCHANT_CODE as string) : 'DS_DEV_TAKTILS';
   const apiKey = useRealDuitku ? (process.env.DUITKU_API_KEY as string) : 'dev-duitku-sandbox-key-32chars!!';
   const amountStr = String(order.totalIdr);
   const signature = sign.callback(merchantCode, amountStr, orderNumber, apiKey);

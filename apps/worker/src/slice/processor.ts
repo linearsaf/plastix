@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { type Database, modelFiles } from '@plastix/db';
+import { type Database, modelFiles } from '@taktils/db';
 import {
   normalizeRotation,
   progressOf,
@@ -11,8 +11,8 @@ import {
   type SliceProgress,
   sliceCacheKey,
   sliceJobData,
-} from '@plastix/queue';
-import { buildPreviewKey, buildSliceOutputKey, type StorageDriver } from '@plastix/storage';
+} from '@taktils/queue';
+import { buildPreviewKey, buildSliceOutputKey, type StorageDriver } from '@taktils/storage';
 import { eq } from 'drizzle-orm';
 import type { JobsDir } from '../slicer/jobs-dir.ts';
 import type { SlicerTransport } from '../slicer/transport.ts';

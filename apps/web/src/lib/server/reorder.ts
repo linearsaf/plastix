@@ -7,8 +7,8 @@ import {
   orderItems,
   orders,
   sliceResults,
-} from '@plastix/db';
-import type { SliceJobData } from '@plastix/queue';
+} from '@taktils/db';
+import type { SliceJobData } from '@taktils/queue';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import {
   addLibraryItemToCart,

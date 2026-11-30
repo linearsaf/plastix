@@ -1,4 +1,4 @@
-import type { OrderStatus } from '@plastix/core';
+import type { OrderStatus } from '@taktils/core';
 
 export interface ShippingAddressSnapshot {
   label?: string | null;

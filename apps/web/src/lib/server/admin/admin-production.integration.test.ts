@@ -9,8 +9,8 @@ import {
   productionJobs,
   qualityPresets,
   sliceResults,
-} from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
+} from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { completeJob, failJob, listProductionQueue, productionFile, startJob } from './admin-production.ts';

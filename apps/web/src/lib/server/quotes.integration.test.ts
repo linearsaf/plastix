@@ -2,7 +2,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { computeLinePrice } from '@plastix/core';
+import { computeLinePrice } from '@taktils/core';
 import {
   assessments,
   filaments,
@@ -16,8 +16,8 @@ import {
   seed,
   sliceResults,
   user,
-} from '@plastix/db';
-import { dockerAvailable, startMigratedDb } from '@plastix/db/testing';
+} from '@taktils/db';
+import { dockerAvailable, startMigratedDb } from '@taktils/db/testing';
 import {
   connectionFromUrl,
   createSliceQueue,
@@ -29,8 +29,8 @@ import {
   type SliceOutcome,
   type SliceQueue,
   type SliceQueueEvents,
-} from '@plastix/queue';
-import { FsStorageDriver } from '@plastix/storage';
+} from '@taktils/queue';
+import { FsStorageDriver } from '@taktils/storage';
 import { type Job, Worker } from 'bullmq';
 import { and, desc, eq } from 'drizzle-orm';
 import { Redis } from 'ioredis';
@@ -118,7 +118,7 @@ describe.skipIf(!dockerAvailable)('quotes', () => {
     queue = createSliceQueue(valkeyUrl, { prefix: PREFIX, backoffDelayMs: 10 });
     events = createSliceQueueEvents(valkeyUrl, { prefix: PREFIX });
     await events.waitUntilReady();
-    root = await mkdtemp(join(tmpdir(), 'plastix-quotes-'));
+    root = await mkdtemp(join(tmpdir(), 'taktils-quotes-'));
     storage = new FsStorageDriver({ rootDir: root, baseUrl: BASE, hmacSecret: SECRET });
 
     const [printer] = await ctx.db.select().from(printers).limit(1);

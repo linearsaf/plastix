@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { CartSnapshot } from '@/lib/server/cart.ts';
 
-const CART_EVENT = 'plastix:cart-changed';
+const CART_EVENT = 'taktils:cart-changed';
 
 export function notifyCartChanged(count?: number): void {
   if (typeof window === 'undefined') return;

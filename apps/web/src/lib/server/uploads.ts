@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream';
-import { can } from '@plastix/auth/roles';
-import { type Database, modelFiles } from '@plastix/db';
+import { can } from '@taktils/auth/roles';
+import { type Database, modelFiles } from '@taktils/db';
 import {
   buildUploadKey,
   contentDisposition,
@@ -8,7 +8,7 @@ import {
   type StorageDriver,
   verifyFsToken,
   verifyUploadSize,
-} from '@plastix/storage';
+} from '@taktils/storage';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordFunnelEvent } from './funnel.ts';
