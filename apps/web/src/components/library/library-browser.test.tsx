@@ -1,9 +1,10 @@
 import type { CatalogSearchDocument } from '@plastix/search';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import id from '../../../messages/id.json';
+import { cumulativeQuery } from '../../lib/library-query.ts';
 import { LibraryBrowser } from './library-browser.tsx';
 
 vi.mock('next/navigation', async (importOriginal) => ({
@@ -215,5 +216,104 @@ describe('LibraryBrowser', () => {
 
     await waitFor(() => expect(screen.getByText('Kotak Penyimpanan Modular')).toBeTruthy());
     expect(screen.getByText('Stand HP Meja P1S')).toBeTruthy();
+  });
+
+  it('search input is 16px, a searchbox, enterkeyhint=search and keeps the focus ring', () => {
+    renderBrowser();
+    const input = screen.getByRole('searchbox');
+    expect(input.getAttribute('type')).toBe('search');
+    expect(input.getAttribute('enterkeyhint')).toBe('search');
+    expect(input.className).toContain('text-base');
+    expect(input.className).not.toContain('focus:outline-none');
+    expect(input.className).toContain('placeholder:text-ink-soft');
+    expect(input.getAttribute('placeholder')).toBe('Cari model…');
+  });
+
+  it('sort is a radiogroup labelled Urutkan with 44px options', () => {
+    renderBrowser();
+    const group = screen.getByRole('radiogroup', { name: 'Urutkan' });
+    const radios = within(group).getAllByRole('radio');
+    expect(radios.length).toBe(4);
+    for (const radio of radios) expect(radio.className).toContain('min-h-11');
+    expect(within(group).getByRole('radio', { name: 'Populer' }).getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('keeps old cards, marks the grid busy and announces the count while loading', async () => {
+    const user = userEvent.setup();
+    let resolve: (r: Response) => void = () => {};
+    vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise<Response>((r) => (resolve = r)));
+    renderBrowser();
+
+    await user.click(screen.getByRole('radio', { name: 'Terbaru' }));
+
+    const grid = screen.getByTestId('library-grid');
+    expect(screen.getByText('Stand HP Meja P1S')).toBeTruthy();
+    expect(grid.getAttribute('aria-busy')).toBe('true');
+    expect(grid.className).toContain('opacity-60');
+    expect(screen.getByText('2 model ditemukan').closest('[aria-live="polite"]')).toBeTruthy();
+
+    resolve(jsonResponse([ITEM_2]));
+    await waitFor(() => expect(grid.getAttribute('aria-busy')).toBe('false'));
+    expect(screen.getByText('Kotak Penyimpanan Modular')).toBeTruthy();
+  });
+
+  it('shows 6 skeleton cards when the list is empty and loading', async () => {
+    const user = userEvent.setup();
+    const emptyResult = {
+      items: [],
+      total: 0,
+      page: 1,
+      limit: 1,
+      hasMore: false,
+      facets: {},
+      provisional: true,
+    };
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify(emptyResult), { status: 200 }))
+      .mockReturnValueOnce(new Promise<Response>(() => {}));
+    renderBrowser();
+    await user.type(screen.getByRole('searchbox'), 'zzz');
+    await user.click(screen.getByRole('button', { name: /^Cari$/ }));
+    await screen.findByText('Belum ada model yang cocok');
+    await user.click(screen.getByRole('radio', { name: 'Terbaru' }));
+    expect(await screen.findAllByTestId('library-skeleton')).toHaveLength(6);
+    expect(screen.getByText('Memuat model…')).toBeTruthy();
+  });
+
+  it('keeps previous items and offers retry when the fetch rejects', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('network'))
+      .mockResolvedValueOnce(jsonResponse([ITEM_2]));
+    renderBrowser();
+
+    window.history.replaceState(null, '', '/library?material=PETG');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+
+    const retry = await screen.findByRole('button', { name: 'Coba lagi' });
+    expect(screen.getByText('Gagal memuat model.')).toBeTruthy();
+    expect(screen.getByText('Stand HP Meja P1S')).toBeTruthy();
+    expect(retry.className).toContain('min-h-11');
+    expect(screen.getByTestId('library-grid').getAttribute('aria-busy')).toBe('false');
+
+    await user.click(retry);
+    await waitFor(() => expect(screen.getByText('Kotak Penyimpanan Modular')).toBeTruthy());
+    expect(screen.queryByText('Gagal memuat model.')).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('popstate to ?halaman=2&batas=N requests the cumulative set', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse([ITEM_2]));
+    renderBrowser();
+
+    window.history.replaceState(null, '', '/library?halaman=2&batas=12');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+
+    const expected = cumulativeQuery({ urut: 'populer', halaman: 2, batas: 12 });
+    expect(expected).toMatchObject({ halaman: 1, batas: 24 });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/library?batas=24'));
+    window.history.replaceState(null, '', '/');
   });
 });

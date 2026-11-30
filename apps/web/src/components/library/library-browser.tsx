@@ -1,11 +1,12 @@
 'use client';
 
 import type { CatalogSearchDocument } from '@plastix/search';
-import { LoaderCircle, Search, SlidersHorizontal, Upload } from 'lucide-react';
+import { Search, SlidersHorizontal, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
 import { usePathname } from '@/i18n/navigation.ts';
+import { cx } from '@/lib/cx.ts';
 import { buildLibraryQueryString } from '@/lib/library-format.ts';
 import { cumulativeQuery, type LibraryQuery, parseLibraryParams } from '@/lib/library-query.ts';
 import type { CategoryNode, LibraryListResult } from '@/lib/server/library.ts';
@@ -31,6 +32,8 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
   const [provisional, setProvisional] = useState(initialResult.provisional);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const lastAttempt = useRef<{ query: LibraryQuery; append: boolean } | null>(null);
   const mobileDialog = useRef<HTMLDialogElement>(null);
 
   const requestId = useRef(0);
@@ -44,12 +47,18 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
 
   async function fetchLibrary(next: LibraryQuery, append: boolean) {
     const id = ++requestId.current;
+    lastAttempt.current = { query: next, append };
+    setFailed(false);
     if (append) setLoadingMore(true);
     else setLoading(true);
     try {
       const qs = buildLibraryQueryString(next);
       const res = await fetch(`/api/library${qs ? `?${qs}` : ''}`);
-      if (!res.ok || id !== requestId.current) return;
+      if (id !== requestId.current) return;
+      if (!res.ok) {
+        setFailed(true);
+        return;
+      }
       const data = (await res.json()) as LibraryListResult;
       if (id !== requestId.current) return;
       setItems((prev) => (append ? [...prev, ...data.items] : data.items));
@@ -57,6 +66,9 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
       setHasMore(data.hasMore);
       setFacets(data.facets);
       setProvisional(data.provisional);
+    } catch {
+      // Network failure: keep the previous items, surface a retry instead of an unhandled rejection.
+      if (id === requestId.current) setFailed(true);
     } finally {
       if (id === requestId.current) {
         setLoading(false);
@@ -83,6 +95,11 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+  function handleRetry() {
+    const last = lastAttempt.current;
+    if (last) void fetchLibrary(last.query, last.append);
+  }
+
   function applyPatch(patch: Partial<LibraryQuery>) {
     const next: LibraryQuery = {
       ...query,
@@ -139,10 +156,12 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder={t('searchPlaceholder')}
-                className="sq-control h-10 w-full border border-line bg-raised pr-3 pl-9 text-[14px] text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+                enterKeyHint="search"
+                data-squircle={12}
+                className="sq-control h-11 w-full border border-line bg-raised pr-3 pl-9 text-base text-ink placeholder:text-ink-soft"
               />
             </label>
-            <Button type="submit" variant="primary" size="md">
+            <Button type="submit" variant="primary" size="md" className="h-11">
               {t('searchAction')}
             </Button>
           </form>
@@ -170,12 +189,14 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
               <button
                 type="button"
                 onClick={() => mobileDialog.current?.showModal()}
-                className="sq-control inline-flex h-10 cursor-pointer items-center gap-2 border border-line bg-raised px-3 text-[13.5px] font-medium text-ink lg:hidden"
+                className="sq-control inline-flex h-11 cursor-pointer items-center gap-2 border border-line bg-raised px-3 text-[13.5px] font-medium text-ink lg:hidden"
               >
                 <SlidersHorizontal className="size-4" aria-hidden="true" />
                 {t('filterToggle', { count: filterCount })}
               </button>
-              <p className="font-mono text-[12.5px] text-ink-soft">{t('count', { total })}</p>
+              <p aria-live="polite" className="font-mono text-[12.5px] text-ink-soft">
+                {t('count', { total })}
+              </p>
             </div>
 
             <LibrarySort
@@ -185,12 +206,48 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
             />
           </div>
 
-          {loading ? (
-            <div className="flex items-center justify-center border border-line bg-raised py-20 text-ink-soft">
-              <LoaderCircle className="mr-2 size-5 animate-spin" aria-hidden="true" />
-              <span className="font-mono text-[13px]">{t('loadingMore')}</span>
+          {failed && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 border border-line bg-raised px-4 py-3"
+            >
+              <p className="text-[14px] text-ink">{t('loadError')}</p>
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                className="h-11 min-h-11"
+                onClick={handleRetry}
+              >
+                {t('retry')}
+              </Button>
             </div>
-          ) : items.length === 0 ? (
+          )}
+
+          {loading && items.length === 0 ? (
+            <div data-testid="library-skeletons" aria-busy="true">
+              <p role="status" className="sr-only">
+                {t('loading')}
+              </p>
+              <div aria-hidden="true" className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <div
+                    // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders
+                    key={i}
+                    data-testid="library-skeleton"
+                    data-squircle={20}
+                    className="sq-tile animate-pulse border border-line bg-raised motion-reduce:animate-none"
+                  >
+                    <div className="aspect-[4/3] bg-ink/[0.06]" />
+                    <div className="flex flex-col gap-2 p-4">
+                      <div className="h-4 w-3/4 bg-ink/[0.06]" />
+                      <div className="h-3 w-1/3 bg-ink/[0.06]" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : items.length === 0 && !failed ? (
             <div
               data-squircle={20}
               className="sq-tile flex flex-col items-center justify-center gap-3 border border-line bg-raised px-6 py-16 text-center"
@@ -211,7 +268,14 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <div
+                data-testid="library-grid"
+                aria-busy={loading || loadingMore}
+                className={cx(
+                  'grid grid-cols-1 gap-5 transition-opacity duration-(--duration-fast) ease-out motion-reduce:transition-none sm:grid-cols-2 xl:grid-cols-3',
+                  loading && 'opacity-60',
+                )}
+              >
                 {items.map((item) => (
                   <LibraryCard key={item.id} item={item} provisional={provisional} />
                 ))}
