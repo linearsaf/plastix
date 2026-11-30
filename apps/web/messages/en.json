@@ -148,6 +148,74 @@
       "cart": "Cart",
       "policies": "Shop policies",
       "switchLanguage": "Ganti ke Bahasa Indonesia"
+    },
+    "howItWorks": {
+      "title": "How it works",
+      "steps": [
+        {
+          "title": "Upload or pick",
+          "body": "Upload an STL, 3MF or OBJ file (up to 100 MB per file, 10 files per upload), or pick a model from the library. The price comes from real slicing after 6 automatic checks."
+        },
+        {
+          "title": "Pay",
+          "body": "Pay through Duitku: QRIS, virtual account or e-wallet. Checkout requires an account."
+        },
+        {
+          "title": "Printed",
+          "body": "Your order is printed on a Bambu Lab P1S."
+        },
+        {
+          "title": "Shipped",
+          "body": "Shipped with J&T. You can track the tracking number and order status."
+        }
+      ],
+      "more": "More about how it works"
+    },
+    "materials": {
+      "title": "Materials & quality",
+      "lede": "Material and colour are chosen separately; colours come from stock.",
+      "tableCaption": "Materials and AMS multi-colour",
+      "colMaterial": "Material",
+      "colMulti": "Multi-colour (AMS)",
+      "multi": "Up to {count} colour slots",
+      "single": "Single colour",
+      "presetsTitle": "Print quality",
+      "presetsLabel": "Print quality presets",
+      "presetDefault": "default",
+      "infill": "{percent} infill",
+      "nozzle": "{size} nozzle",
+      "policyNote": "Dimensional tolerances and reprint rules are in the store policies.",
+      "policyLink": "Read the store policies"
+    },
+    "faq": {
+      "title": "Common questions",
+      "items": [
+        {
+          "q": "Which files can I upload?",
+          "a": "STL, 3MF and OBJ, up to 100 MB per file and 10 files per upload."
+        },
+        {
+          "q": "What if my file has a problem?",
+          "a": "Every file goes through six automatic checks before a price appears. A doubtful file goes to manual review and cannot be checked out yet. A file that certainly cannot be printed is rejected with a clear reason."
+        },
+        {
+          "q": "How do I pay?",
+          "a": "QRIS, virtual account and e-wallet through Duitku. Checkout requires an account; uploading, pricing and the cart work without one."
+        },
+        {
+          "q": "How is it shipped?",
+          "a": "With J&T, with shipping cost calculated automatically. You can track the tracking number and order status."
+        },
+        {
+          "q": "What if I need a refund?",
+          "a": "Refunds are processed manually. The details are in the store policies."
+        },
+        {
+          "q": "Is it food safe?",
+          "a": "FDM-printed products are not claimed to be food-safe."
+        }
+      ],
+      "policyLink": "Read the store policies"
     }
   },
   "categories": {

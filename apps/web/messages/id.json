@@ -148,6 +148,74 @@
       "cart": "Keranjang",
       "policies": "Kebijakan toko",
       "switchLanguage": "Switch to English"
+    },
+    "howItWorks": {
+      "title": "Cara kerja",
+      "steps": [
+        {
+          "title": "Unggah atau pilih",
+          "body": "Unggah file STL, 3MF, atau OBJ (maks. 100 MB per file, 10 file per unggahan), atau pilih model dari library. Harga keluar dari slicing nyata setelah 6 pemeriksaan otomatis."
+        },
+        {
+          "title": "Bayar",
+          "body": "Bayar lewat Duitku: QRIS, virtual account, atau e-wallet. Checkout memerlukan akun."
+        },
+        {
+          "title": "Dicetak",
+          "body": "Pesanan dicetak di Bambu Lab P1S."
+        },
+        {
+          "title": "Dikirim",
+          "body": "Dikirim lewat J&T. Nomor resi dan status pesanan bisa dilacak."
+        }
+      ],
+      "more": "Selengkapnya tentang cara kerja"
+    },
+    "materials": {
+      "title": "Material & kualitas",
+      "lede": "Material dan warna dipilih terpisah; warna diambil dari stok.",
+      "tableCaption": "Material dan multi-warna AMS",
+      "colMaterial": "Material",
+      "colMulti": "Multi-warna (AMS)",
+      "multi": "Sampai {count} slot warna",
+      "single": "Satu warna",
+      "presetsTitle": "Kualitas cetak",
+      "presetsLabel": "Preset kualitas cetak",
+      "presetDefault": "default",
+      "infill": "infill {percent}",
+      "nozzle": "Nozzle {size}",
+      "policyNote": "Toleransi dimensi dan aturan cetak ulang ada di kebijakan toko.",
+      "policyLink": "Baca kebijakan toko"
+    },
+    "faq": {
+      "title": "Pertanyaan umum",
+      "items": [
+        {
+          "q": "File apa yang bisa saya unggah?",
+          "a": "STL, 3MF, dan OBJ, maksimal 100 MB per file dan 10 file per unggahan."
+        },
+        {
+          "q": "Bagaimana kalau filenya bermasalah?",
+          "a": "Setiap file melewati enam pemeriksaan otomatis sebelum harga keluar. File yang meragukan masuk review manual dan belum bisa di-checkout. File yang pasti tidak bisa dicetak ditolak dengan alasan yang jelas."
+        },
+        {
+          "q": "Bayarnya pakai apa?",
+          "a": "QRIS, virtual account, dan e-wallet lewat Duitku. Checkout memerlukan akun; unggah, harga, dan keranjang bisa dipakai tanpa akun."
+        },
+        {
+          "q": "Dikirim pakai apa?",
+          "a": "Lewat J&T, dengan ongkir yang dihitung otomatis. Nomor resi dan status pesanan bisa dilacak."
+        },
+        {
+          "q": "Bagaimana kalau butuh refund?",
+          "a": "Refund diproses manual. Rinciannya ada di kebijakan toko."
+        },
+        {
+          "q": "Apakah aman untuk makanan?",
+          "a": "Produk cetak FDM tidak diklaim food-safe."
+        }
+      ],
+      "policyLink": "Baca kebijakan toko"
     }
   },
   "categories": {
