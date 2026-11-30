@@ -1,4 +1,4 @@
-﻿import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -129,6 +129,23 @@ describe('CatalogStage', () => {
     act(() => (lastScene().onFail as () => void)());
     expect(await screen.findByText('Pratinjau 3D belum tersedia')).toBeTruthy();
     expect(screen.queryByTestId('plate-scene')).toBeNull();
+  });
+
+  it('releases the touch lock and leaves rotate mode when the scene fails while rotating', async () => {
+    const onActiveChange = vi.fn();
+    const { container } = render(stage({ onActiveChange, active: true }));
+    await screen.findByTestId('plate-scene');
+    expect(container.querySelector('.sq-stage')?.className).toContain('touch-none');
+    act(() => (lastScene().onFail as () => void)());
+    await screen.findByText('Pratinjau 3D belum tersedia');
+    expect(container.querySelector('.sq-stage')?.className).not.toContain('touch-none');
+    expect(onActiveChange).toHaveBeenCalledWith(false);
+  });
+
+  it('lets touches pass through the passive scene wrapper', async () => {
+    const { getByTestId } = render(stage());
+    await screen.findByTestId('plate-scene');
+    expect(getByTestId('plate-scene').parentElement?.className).toContain('pointer-events-none');
   });
 
   it('is a squircle stage that follows the light/dark switch', async () => {

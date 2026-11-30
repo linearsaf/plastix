@@ -76,6 +76,12 @@ const CAMERA = {
 const GL = { antialias: true, alpha: true, powerPreference: 'high-performance' } as const;
 const DPR: [number, number] = [1, 2];
 const CANVAS_STYLE = { overflow: 'visible', touchAction: 'pan-y' } as const;
+const CANVAS_STYLE_PASSIVE = { overflow: 'visible', pointerEvents: 'none' } as const;
+
+/** R3F's wrapper divs re-enable pointer events, so a passive stage must switch them off on the canvas itself. */
+export function canvasStyle(interactive: boolean) {
+  return interactive ? CANVAS_STYLE : CANVAS_STYLE_PASSIVE;
+}
 const v2 = ([x, y]: Vec2) => new Vector2(x, y);
 const loop = (ring: readonly Vec2[], z: number): [number, number, number][] =>
   [...ring, ring[0] as Vec2].map(([x, y]) => [x, y, z]);
@@ -459,7 +465,7 @@ export function PlateScene({
         shadows="percentage"
         gl={GL}
         camera={CAMERA}
-        style={CANVAS_STYLE}
+        style={canvasStyle(interactive)}
         onCreated={(state) => {
           // The light turns with the plate, so the shadow only changes while a model lands.
           state.gl.shadowMap.autoUpdate = false;

@@ -97,6 +97,13 @@ export function CatalogStage({
     };
   }, [previewUrl]);
 
+  const failed = status === 'failed';
+
+  // A failed stage has nothing to rotate: hand the touch back to the page.
+  useEffect(() => {
+    if (failed && active) onActiveChange(false);
+  }, [failed, active, onActiveChange]);
+
   useEffect(() => {
     if (!active) return;
     const onKey = (event: KeyboardEvent) => {
@@ -108,7 +115,6 @@ export function CatalogStage({
 
   const demo = filaments.map(toDemoFilament);
   const dark = stageMode === 'dark';
-  const failed = status === 'failed';
   const busy = !failed && !shown;
   const percent = progress === undefined ? undefined : Math.round(progress * 100);
   const mm = (n: number) => format.number(n, MM_FORMAT);
@@ -122,7 +128,7 @@ export function CatalogStage({
       className={cx(
         'sq-stage relative aspect-[4/3] w-full overflow-hidden shadow-card transition-colors duration-(--duration-base)',
         dark ? 'stage-dark' : 'stage-light',
-        active && 'touch-none',
+        active && !failed && 'touch-none',
       )}
     >
       {failed ? (
@@ -145,6 +151,7 @@ export function CatalogStage({
             <div
               className={cx(
                 'absolute inset-0 transition-opacity duration-(--duration-base) ease-out',
+                !active && 'pointer-events-none',
                 shown ? 'opacity-100' : 'opacity-0',
               )}
             >
