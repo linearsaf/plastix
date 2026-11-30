@@ -199,7 +199,8 @@ async function startQuote(user: ReturnType<typeof userEvent.setup>, name = 'kubu
   fireEvent.drop(screen.getByRole('region', { name: 'Area unggah' }), {
     dataTransfer: { types: ['Files'], files: [new File(['solid'], name)] },
   });
-  await waitFor(() => expect(api.streamQuote).toHaveBeenCalled());
+  // Drop → parse → upload → quote → stream: past the default 1 s on a busy CI runner.
+  await waitFor(() => expect(api.streamQuote).toHaveBeenCalled(), { timeout: 5_000 });
 }
 
 describe('UploadWorkspace', () => {
