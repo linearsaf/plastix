@@ -18,6 +18,7 @@ import { isDuitkuIp, verifyCallback } from '@plastix/duitku';
 import { type Mailer, type OrderEmailLocale, orderAwaitingPaymentEmail, orderPaidEmail } from '@plastix/mail';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
+import { getPathname } from '@/i18n/navigation.ts';
 import { audit } from './admin/audit.ts';
 import { createProductionJobsForOrder, syncOrderProgress } from './admin/production-sync.ts';
 import { getCartSnapshot } from './cart.ts';
@@ -164,7 +165,10 @@ export async function createCheckoutOrder(
   const orderNumber = generateOrderNumber();
   const paymentExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
   const appUrl = deps.appUrl ?? process.env.APP_URL ?? 'http://localhost:3000';
-  const orderPath = input.locale === 'en' ? `/en/orders/${orderNumber}` : `/pesanan/${orderNumber}`;
+  const orderPath = getPathname({
+    locale: input.locale === 'en' ? 'en' : 'id',
+    href: { pathname: '/pesanan/[orderNumber]', params: { orderNumber } },
+  });
   const duitku = deps.duitku ?? getDuitkuRuntime();
 
   const inquiry = await duitku.createInquiry({
@@ -499,7 +503,10 @@ export async function processDuitkuWebhook(
       if (invoiceBundle?.customer?.email) {
         const appUrl = deps.appUrl ?? process.env.APP_URL ?? 'http://localhost:3000';
         const locale = deps.locale ?? 'id';
-        const orderUrl = `${appUrl}${locale === 'en' ? '/en/orders/' : '/pesanan/'}${order.orderNumber}`;
+        const orderUrl = `${appUrl}${getPathname({
+          locale: locale === 'en' ? 'en' : 'id',
+          href: { pathname: '/pesanan/[orderNumber]', params: { orderNumber: order.orderNumber } },
+        })}`;
         const etaDate = (order.estimatedCompletionAt ?? paidAt).toISOString().slice(0, 10);
         await mailer.send(
           orderPaidEmail({

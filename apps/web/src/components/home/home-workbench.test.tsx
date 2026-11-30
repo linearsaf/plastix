@@ -126,10 +126,10 @@ describe('HomeWorkbench', () => {
     expect(screen.getAllByRole('button', { name: 'Unggah File 3D' })).toHaveLength(1);
   });
 
-  it('opens the stage in Cool Dark mode', () => {
+  it('opens the stage in Light Studio mode', () => {
     renderWorkbench();
 
-    expect(screen.getByRole('region', { name: 'Pelat cetak' }).getAttribute('data-stage-mode')).toBe('dark');
+    expect(screen.getByRole('region', { name: 'Pelat cetak' }).getAttribute('data-stage-mode')).toBe('light');
   });
 
   it('takes a chosen file to the upload workspace without reading or uploading it here', () => {

@@ -27,15 +27,15 @@ const SESSION = 'better-auth.session_token=abc.def';
 
 describe('proxy auth redirect (optimistic)', () => {
   it.each([
-    ['/akun', '/masuk?next=%2Fakun'],
-    ['/akun/keamanan', '/masuk?next=%2Fakun%2Fkeamanan'],
-    ['/en/account', '/en/sign-in?next=%2Fen%2Faccount'],
-    ['/admin', '/masuk?next=%2Fadmin'],
-    ['/en/admin?x=1', '/en/sign-in?next=%2Fen%2Fadmin%3Fx%3D1'],
-    ['/checkout', '/masuk?next=%2Fcheckout'],
-    ['/en/checkout', '/en/sign-in?next=%2Fen%2Fcheckout'],
-    ['/pesanan/PLX-1', '/masuk?next=%2Fpesanan%2FPLX-1'],
-    ['/en/orders/PLX-1', '/en/sign-in?next=%2Fen%2Forders%2FPLX-1'],
+    ['/id/akun', '/id/masuk?next=%2Fid%2Fakun'],
+    ['/id/akun/keamanan', '/id/masuk?next=%2Fid%2Fakun%2Fkeamanan'],
+    ['/account', '/sign-in?next=%2Faccount'],
+    ['/id/admin', '/id/masuk?next=%2Fid%2Fadmin'],
+    ['/admin?x=1', '/sign-in?next=%2Fadmin%3Fx%3D1'],
+    ['/id/checkout', '/id/masuk?next=%2Fid%2Fcheckout'],
+    ['/checkout', '/sign-in?next=%2Fcheckout'],
+    ['/id/pesanan/PLX-1', '/id/masuk?next=%2Fid%2Fpesanan%2FPLX-1'],
+    ['/orders/PLX-1', '/sign-in?next=%2Forders%2FPLX-1'],
   ])('sends %s without a session cookie to %s', async (path, target) => {
     const res = await proxy(request(path));
     expect(res.status).toBe(307);
@@ -44,17 +44,17 @@ describe('proxy auth redirect (optimistic)', () => {
   });
 
   it('lets a request with a session cookie through (the page checks it for real)', async () => {
-    const res = await proxy(request('/akun', SESSION));
+    const res = await proxy(request('/account', SESSION));
     expect(res.headers.get('location')).toBeNull();
   });
 
-  it.each(['/', '/library', '/masuk', '/en/sign-in'])('does not guard public %s', async (path) => {
+  it.each(['/', '/library', '/id/masuk', '/sign-in'])('does not guard public %s', async (path) => {
     const res = await proxy(request(path));
     expect(res.headers.get('location')?.includes('next=')).not.toBe(true);
   });
 
   it('still lets next-intl rewrite localized paths', async () => {
-    const res = await proxy(request('/en/sign-in'));
+    const res = await proxy(request('/sign-in'));
     expect(res.headers.get('x-middleware-rewrite')).toContain('/en/masuk');
   });
 });

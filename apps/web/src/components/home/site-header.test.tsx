@@ -32,9 +32,9 @@ describe('mobile menu', () => {
     const menu = screen.getByRole('navigation', { name: 'Menu navigasi' });
     const links = within(menu).getAllByRole('link');
     expect(links.slice(0, 3).map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['Library', '/library'],
-      ['Lacak pesanan', '/lacak'],
-      ['Masuk', '/masuk'],
+      ['Library', '/id/library'],
+      ['Lacak pesanan', '/id/lacak'],
+      ['Masuk', '/id/masuk'],
     ]);
     expect(document.activeElement).toBe(links[0]);
 
@@ -68,13 +68,13 @@ describe('mobile menu', () => {
 });
 
 describe('touch targets', () => {
-  it('the search, menu and cart controls are 44 px (size-11 / h-11)', () => {
+  it('keeps the navbar controls at 38 px', () => {
     renderHeader();
     const search = screen.getAllByRole('button', { name: 'Cari model siap cetak…' });
     // The compact icon button (below md) is the one that hides at md; the field above it is a desktop mouse target.
-    expect(search.find((b) => /\bmd:hidden\b/.test(b.className))?.className).toMatch(/\bsize-11\b/);
-    expect(screen.getByRole('button', { name: 'Menu' }).className).toMatch(/\bsize-11\b/);
-    expect(screen.getByRole('link', { name: 'Taktils, ke beranda' }).className).toMatch(/\bmin-h-11\b/);
-    expect(screen.getByRole('link', { name: /Keranjang/ }).className).toMatch(/\bh-11\b/);
+    expect(search.find((b) => /\bmd:hidden\b/.test(b.className))?.className).toMatch(/\bsize-\[38px\]/);
+    expect(screen.getByRole('button', { name: 'Menu' }).className).toMatch(/\bsize-\[38px\]/);
+    expect(screen.getByRole('link', { name: 'Taktils, ke beranda' }).className).toMatch(/\bh-\[38px\]/);
+    expect(screen.getByRole('link', { name: /Keranjang/ }).className).toMatch(/\bh-\[38px\]/);
   });
 });

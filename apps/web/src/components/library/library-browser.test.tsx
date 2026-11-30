@@ -183,7 +183,7 @@ describe('LibraryBrowser', () => {
 
     await waitFor(() => expect(screen.getByText('Belum ada model yang cocok')).toBeTruthy());
     const uploadLink = screen.getByRole('link', { name: 'Unggah file model' });
-    expect(uploadLink.getAttribute('href')).toBe('/unggah');
+    expect(uploadLink.getAttribute('href')).toBe('/id/unggah');
   });
 
   function renderBrowser(initialQuery = { urut: 'populer' as const, halaman: 1, batas: 1 }) {

@@ -33,7 +33,7 @@ export function StageModeSwitch({ value, onChange, className }: StageModeSwitchP
         className={cx(
           'sq-badge cursor-pointer px-2.5 py-1 transition',
           ring,
-          value === 'light' ? 'bg-raised text-ink shadow-sm' : 'opacity-70 hover:opacity-100',
+          value === 'light' ? 'bg-raised text-slate shadow-sm' : 'opacity-70 hover:opacity-100',
         )}
       >
         {t('modeLight')}

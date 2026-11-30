@@ -41,7 +41,7 @@ describe('command dialog', () => {
     await user.keyboard('ORGAN');
     const options = within(dialog()).getAllByRole('option');
     expect(options.map((o) => o.textContent)).toEqual(['Organizer & Penyimpanan']);
-    expect(options[0]?.getAttribute('href')).toBe('/library?kategori=organizer-penyimpanan');
+    expect(options[0]?.getAttribute('href')).toBe('/id/library?kategori=organizer-penyimpanan');
 
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -143,7 +143,7 @@ describe('command dialog', () => {
       expect(within(dialog()).getByRole('option', { name: 'Stand HP Meja P1S' })).toBeTruthy(),
     );
     expect(within(dialog()).getByRole('option', { name: 'Stand HP Meja P1S' }).getAttribute('href')).toBe(
-      '/library/stand-hp-meja-p1s',
+      '/id/library/stand-hp-meja-p1s',
     );
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/library/suggest?q=stand',

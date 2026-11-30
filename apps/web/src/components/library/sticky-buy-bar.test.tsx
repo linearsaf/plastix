@@ -71,7 +71,7 @@ describe('StickyBuyBar', () => {
     const confirmation = screen.getByText('Ditambahkan');
     expect(confirmation.getAttribute('aria-hidden')).toBe('true');
     const link = screen.getByRole('link', { name: 'Lihat keranjang' });
-    expect(link.getAttribute('href')).toBe('/keranjang');
+    expect(link.getAttribute('href')).toBe('/id/keranjang');
     expect(link.className).toContain('min-h-11');
     expect(link.className).not.toContain('bg-racing');
     expect(screen.queryByRole('button', { name: 'Tambah ke keranjang' })).toBeNull();

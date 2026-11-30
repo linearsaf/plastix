@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { CartView } from '@/components/cart/cart-view.tsx';
+import { getPathname } from '@/i18n/navigation.ts';
 import { type PageProps, pageLocale } from '@/lib/page-params.ts';
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -11,8 +12,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     description: t('lede'),
     alternates: {
       languages: {
-        id: '/keranjang',
-        en: '/en/cart',
+        id: getPathname({ locale: 'id', href: '/keranjang' }),
+        en: getPathname({ locale: 'en', href: '/keranjang' }),
       },
     },
   };

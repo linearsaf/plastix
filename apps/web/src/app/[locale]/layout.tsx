@@ -11,6 +11,7 @@ import { routing } from '@/i18n/routing.ts';
 import { jetbrainsMono, spaceGrotesk } from '@/lib/fonts.ts';
 import { THEME_COLOR } from '@/lib/theme-color.ts';
 import '@/styles/globals.css';
+import { getPathname } from '@/i18n/navigation.ts';
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -38,7 +39,10 @@ export async function generateMetadata({
     description: t('description'),
     alternates: {
       canonical: locale === routing.defaultLocale ? '/' : `/${locale}`,
-      languages: { id: '/', en: '/en' },
+      languages: {
+        id: getPathname({ locale: 'id', href: '/' }),
+        en: getPathname({ locale: 'en', href: '/' }),
+      },
     },
     openGraph: {
       type: 'website',

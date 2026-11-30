@@ -170,13 +170,13 @@ export function ConfiguratorPanel({
       aria-label={t('label')}
       data-squircle={28}
       className={cx(
-        '@container sq-panel surface-glacier min-w-0 overflow-hidden text-ink shadow-card',
+        '@container sq-panel min-w-0 overflow-hidden border border-glacier/35 bg-raised text-ink shadow-card',
         className,
       )}
     >
-      <div className="border-ink/10 border-b px-5 py-4">
+      <div className="border-line/70 border-b px-5 py-4">
         <Segmented
-          tone="glacier"
+          tone="paper"
           label={t('material')}
           captionRight={
             colourNames ? (
@@ -189,9 +189,9 @@ export function ConfiguratorPanel({
         />
         <p className="mt-2 text-[13px] leading-snug text-glacier-ink">{t(`materialHints.${material}`)}</p>
       </div>
-      <div className="border-ink/10 border-b px-5 py-4">
+      <div className="border-line/70 border-b px-5 py-4">
         <Segmented
-          tone="glacier"
+          tone="paper"
           label={t('quality')}
           options={presets}
           value={preset}
@@ -203,7 +203,7 @@ export function ConfiguratorPanel({
         tone="glacier"
         framed={false}
         cols={2}
-        className="border-ink/10 border-b bg-raised/25 @md:grid-cols-[0.85fr_1fr_1.35fr]"
+        className="border-line/70 border-b @md:grid-cols-[0.85fr_1fr_1.35fr]"
       >
         {dashed ? (
           <Figure tone="glacier" label={t('weight')} value={noValue} />
@@ -238,11 +238,11 @@ export function ConfiguratorPanel({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={bar.motion === 'fade' ? 0 : Math.round(bar.value * 100)}
-        className="h-1 bg-ink/10"
+        className="h-1 bg-line/60"
       >
         <div
           className={cx(
-            'h-full bg-ok',
+            'h-full bg-glacier',
             bar.motion === 'eased' && 'transition-[width] duration-(--duration-fast) ease-out',
             bar.motion === 'fade' && 'opacity-0 transition-opacity duration-(--duration-base) ease-out',
           )}
@@ -287,15 +287,15 @@ export function ConfiguratorPanel({
             </p>
           )}
         </div>
-        <Button variant="primary" tone="glacier" size="lg" onClick={onChooseFile}>
+        <Button variant="primary" tone="paper" size="lg" onClick={onChooseFile}>
           {t('chooseFile')}
         </Button>
       </div>
-      <div className="border-ink/10 border-t px-5 py-1">
+      <div className="border-line/70 border-t px-5 py-1">
         <Link
           href="/library"
           onClick={browseCatalog}
-          className="inline-flex min-h-11 items-center gap-1.5 text-[13.5px] font-semibold text-ink underline decoration-glacier-deep decoration-2 underline-offset-4 hover:decoration-ink"
+          className="inline-flex min-h-11 items-center gap-1.5 text-[13.5px] font-semibold text-slate underline decoration-glacier decoration-2 underline-offset-4 hover:decoration-slate"
         >
           {t('browseCatalog')}
           <ArrowRight aria-hidden="true" className="size-4 shrink-0" />

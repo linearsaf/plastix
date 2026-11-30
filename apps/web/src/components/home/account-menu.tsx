@@ -56,7 +56,7 @@ export function AccountMenu({ account, className }: { account: Account; classNam
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((v) => !v)}
         className={cx(
-          'inline-flex h-10 max-w-[12rem] cursor-pointer items-center gap-1.5 text-[14.5px] font-medium text-ink transition-colors hover:text-ink-soft',
+          'inline-flex h-[38px] max-w-[12rem] cursor-pointer items-center gap-1.5 text-[14.5px] font-medium text-ink transition-colors hover:text-ink-soft',
           focusRing.paper,
         )}
       >

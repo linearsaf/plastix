@@ -34,6 +34,7 @@ describe('design tokens', () => {
         '#e4002b',
         '#c40025',
         '#181c20',
+        '#4f6f85',
         '#576e7f',
         '#8fa3b0',
         '#d6e2ea',

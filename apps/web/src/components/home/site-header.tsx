@@ -17,7 +17,7 @@ const KEY_SHORTCUTS = 'Control+K Meta+K';
 
 /** Text link look; the display class (`inline-flex` or `hidden lg:inline-flex`) is added per link. */
 const navLink =
-  'h-11 items-center text-[14.5px] font-medium whitespace-nowrap text-ink-soft underline decoration-transparent decoration-2 underline-offset-[6px] transition-colors duration-(--duration-fast) ease-out hover:text-ink hover:decoration-glacier-deep';
+  'h-[38px] items-center text-[14.5px] font-medium whitespace-nowrap text-ink-soft underline decoration-transparent decoration-2 underline-offset-[6px] transition-colors duration-(--duration-fast) ease-out hover:text-ink hover:decoration-glacier-deep';
 
 /** The links the menu holds below `lg`, where the bar has no room for them. */
 const MENU_LINKS = [
@@ -88,7 +88,7 @@ export function SiteHeader() {
         <Link
           href="/"
           aria-label={t('homeLink')}
-          className="group flex min-h-11 shrink-0 items-center gap-2.5"
+          className="group flex h-[38px] shrink-0 items-center gap-2.5"
         >
           {/* biome-ignore lint/performance/noImgElement: static brand SVG, no optimisation needed */}
           <img
@@ -117,7 +117,7 @@ export function SiteHeader() {
             aria-label={t('search')}
             aria-haspopup="dialog"
             aria-keyshortcuts={KEY_SHORTCUTS}
-            className="sq-control grid size-11 cursor-pointer place-items-center border border-line bg-raised text-ink transition-colors duration-(--duration-fast) ease-out hover:border-glacier-deep focus-visible:outline-ink md:hidden"
+            className="sq-control grid size-[38px] cursor-pointer place-items-center border border-line bg-raised text-ink transition-colors duration-(--duration-fast) ease-out hover:border-glacier-deep focus-visible:outline-ink md:hidden"
           >
             <Search aria-hidden="true" className="size-4" strokeWidth={1.75} />
           </button>
@@ -129,7 +129,7 @@ export function SiteHeader() {
             aria-label={t('menu')}
             aria-expanded={menuOpen}
             aria-controls={menuOpen ? menuId : undefined}
-            className="sq-control grid size-11 cursor-pointer place-items-center border border-line bg-raised text-ink transition-colors duration-(--duration-fast) ease-out hover:border-glacier-deep focus-visible:outline-ink lg:hidden"
+            className="sq-control grid size-[38px] cursor-pointer place-items-center border border-line bg-raised text-ink transition-colors duration-(--duration-fast) ease-out hover:border-glacier-deep focus-visible:outline-ink lg:hidden"
           >
             {menuOpen ? (
               <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
@@ -158,7 +158,7 @@ export function SiteHeader() {
             <Link
               href="/keranjang"
               data-squircle={12}
-              className="sq-control gloss inline-flex h-11 items-center gap-2 bg-ink pr-2 pl-3 text-[14.5px] font-semibold leading-none text-raised transition-[translate,box-shadow] duration-(--duration-fast) ease-out hover:-translate-y-px hover:shadow-pop active:translate-y-0 sm:pl-3.5"
+              className="sq-control gloss inline-flex h-[38px] items-center gap-2 bg-slate pr-2 pl-3 text-[14.5px] font-semibold leading-none text-raised transition-[translate,box-shadow] duration-(--duration-fast) ease-out hover:-translate-y-px hover:shadow-pop active:translate-y-0 sm:pl-3.5"
             >
               <ShoppingBag aria-hidden="true" className="size-4 sm:hidden" strokeWidth={1.75} />
               <span className="sr-only sm:not-sr-only">{t('cart')}</span>

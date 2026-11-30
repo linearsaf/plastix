@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { LibraryBrowser } from '@/components/library/library-browser.tsx';
+import { getPathname } from '@/i18n/navigation.ts';
 import { getDb } from '@/lib/auth/server.ts';
 import { cumulativeQuery } from '@/lib/library-query.ts';
 import { type PageProps, pageLocale } from '@/lib/page-params.ts';
@@ -22,8 +23,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     description: t('lede'),
     alternates: {
       languages: {
-        id: '/library',
-        en: '/en/library',
+        id: getPathname({ locale: 'id', href: '/library' }),
+        en: getPathname({ locale: 'en', href: '/library' }),
       },
     },
   };

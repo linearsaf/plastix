@@ -111,6 +111,8 @@ Taktils memakai sistem desain **60-30-10 Clean Industrial-Tech** dengan sudut ko
 ## Colors & WCAG AA Compliance
 
 - **Ink / Carbon (`#181C20`)**: teks utama, tombol `Keranjang`, dan angka metrik tabular.
+- **Slate (`#4F6F85`)**: warna logo Taktils; baris pertama H1, judul section beranda, tombol Cart, harga, segmen aktif, tag "Rekomendasi", tautan sekunder, label dimensi stage (≥ 4,7:1 di `paper`).
+- **Panel konfigurator beranda:** permukaan putih `raised` dengan border `glacier` 35 %, garis dalam `line`; bar progres dan titik pemeriksaan lolos (stage Light) memakai `glacier`.
 - **Ink Soft / Steel Slate (`#576E7F`)**: sub-teks, link nav non-aktif, label teknis (kontras ≥ 4,75:1 di `paper` dan ≥ 5,28:1 di `raised`).
 - **Ink Muted (`#8FA3B0`)**: pemisah dekoratif & placeholder ringan saja (bukan teks esensial).
 - **Glacier Deep (`#84B5D4`) & Glacier Ink (`#243B4B`)**: border hover, garis bawah tautan, dan label kontras tinggi di atas panel `Glacier Blue` (≥ 6,4:1).

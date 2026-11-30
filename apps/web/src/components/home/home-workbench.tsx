@@ -43,7 +43,7 @@ export interface HomeWorkbenchProps {
  * file" or a drop on the stage) goes to the upload workspace, which uploads and slices it; the
  * homepage itself never uploads. The multi-colour sample still loads here, in the browser. Lays
  * out the first viewport: hero over the configurator on the left (its one red CTA uploads, a
- * secondary link leads to the catalogue), the Cool Dark plate stage on the right; on phones
+ * secondary link leads to the catalogue), the Light Studio plate stage on the right; on phones
  * hero → stage → configurator.
  */
 export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
@@ -155,7 +155,6 @@ export function HomeWorkbench({ hero }: HomeWorkbenchProps) {
         loading={loading}
         error={error}
         onFile={(file) => upload([file])}
-        defaultStageMode="dark"
         onDismissError={() => setError(undefined)}
         className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:min-h-[clamp(600px,calc(100svh-200px),730px)]"
       />

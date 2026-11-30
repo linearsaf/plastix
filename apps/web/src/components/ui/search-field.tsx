@@ -41,7 +41,7 @@ export function SearchField({
       aria-haspopup="dialog"
       aria-keyshortcuts={keyShortcuts}
       className={cx(
-        'sq-control flex h-10 w-full min-w-0 cursor-pointer items-center gap-2.5 border pr-2 pl-3 text-left text-[14px]',
+        'sq-control flex h-[38px] w-full min-w-0 cursor-pointer items-center gap-2.5 border pr-2 pl-3 text-left text-[14px]',
         'transition-[border-color,color,box-shadow] duration-(--duration-fast) ease-out',
         surface[tone],
         focusRing[tone],

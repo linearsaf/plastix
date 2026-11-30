@@ -24,6 +24,8 @@
   /* Neutrals & Semantic */
   --color-ink: #181c20;
   --color-ink-soft: #576e7f;
+  /* Brand slate (the Taktils logo): display headings, the cart button, prices, links. */
+  --color-slate: #4f6f85;
   --color-ink-muted: #8fa3b0;
   --color-line: #d6e2ea;
   --color-line-strong: #bdd0dc;

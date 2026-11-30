@@ -9,7 +9,7 @@ test.describe('library history', () => {
   test('keeps loaded cards after opening a product and going back', async ({ page }) => {
     test.setTimeout(90_000);
 
-    await page.goto('/library?batas=1');
+    await page.goto('/id/library?batas=1');
     await expect(page.getByRole('heading', { name: 'Library 3D' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Muat lebih banyak' }).click();
@@ -33,7 +33,7 @@ test.describe('library history', () => {
     // A short window puts the grid below the fold, so the page has to scroll to reach the card.
     await page.setViewportSize({ width: 1280, height: 420 });
 
-    await page.goto('/library?batas=1');
+    await page.goto('/id/library?batas=1');
     await expect(page.getByRole('heading', { name: 'Library 3D' })).toBeVisible();
     await page.getByRole('button', { name: 'Muat lebih banyak' }).click();
     const grid = page.getByTestId('library-grid');
@@ -59,7 +59,7 @@ test.describe('library history', () => {
   test('going back after a material filter drops the filter and stays on the library', async ({ page }) => {
     test.setTimeout(90_000);
 
-    await page.goto('/library');
+    await page.goto('/id/library');
     await expect(page.getByRole('heading', { name: 'Library 3D' })).toBeVisible();
     const count = page.getByText(/model ditemukan/);
     const unfilteredCount = (await count.textContent()) ?? '';
@@ -90,7 +90,7 @@ test.describe('library history', () => {
   test('the header Library link clears a filtered library', async ({ page }) => {
     test.setTimeout(90_000);
 
-    await page.goto('/library');
+    await page.goto('/id/library');
     await expect(page.getByRole('heading', { name: 'Library 3D' })).toBeVisible();
     const count = page.getByText(/model ditemukan/);
     const unfilteredCount = await count.textContent();

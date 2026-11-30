@@ -50,9 +50,7 @@ export function StageFrame({
 }: StageFrameProps) {
   const t = useTranslations('home.stage');
   const highlight = (chunks: ReactNode) => (
-    <span
-      className={cx('whitespace-nowrap font-semibold', stageMode === 'light' ? 'text-ink' : 'text-glacier')}
-    >
+    <span className={cx('whitespace-nowrap font-semibold', stageMode === 'light' ? '' : 'text-glacier')}>
       {chunks}
     </span>
   );

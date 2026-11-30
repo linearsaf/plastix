@@ -748,7 +748,7 @@ describe('UploadWorkspace', () => {
     await user.click(addBtn);
     await waitFor(() => expect(screen.getByText('Masuk ke keranjang.')).toBeTruthy());
     expect(fetchMock).toHaveBeenCalledWith('/api/cart', expect.objectContaining({ method: 'POST' }));
-    expect(screen.getByRole('link', { name: 'Lihat keranjang' }).getAttribute('href')).toBe('/keranjang');
+    expect(screen.getByRole('link', { name: 'Lihat keranjang' }).getAttribute('href')).toBe('/id/keranjang');
     fetchMock.mockRestore();
   });
 });

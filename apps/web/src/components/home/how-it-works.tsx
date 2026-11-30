@@ -22,7 +22,7 @@ export function HowItWorks() {
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <h2
             id="how-it-works-title"
-            className="text-[22px] leading-tight font-semibold text-ink sm:text-[26px]"
+            className="text-[22px] leading-tight font-semibold text-slate sm:text-[26px]"
           >
             {t('title')}
           </h2>

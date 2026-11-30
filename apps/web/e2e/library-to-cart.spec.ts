@@ -12,7 +12,7 @@ test.describe('library to cart flow', () => {
     test.setTimeout(120_000);
 
     // 1. Search /library with typo ('stnad hp') and verify item renders
-    await page.goto('/library');
+    await page.goto('/id/library');
     await expect(page.getByRole('heading', { name: 'Library 3D' })).toBeVisible();
 
     const searchBox = page.getByRole('searchbox');
@@ -40,12 +40,12 @@ test.describe('library to cart flow', () => {
     await expect(page.getByText('Ditambahkan ke keranjang.')).toBeVisible({ timeout: 15_000 });
 
     // 4. Verify CC BY attribution on seeded community model
-    await page.goto('/library/kotak-tutup-2-bagian');
+    await page.goto('/id/library/kotak-tutup-2-bagian');
     await expect(page.getByText('Karsa Studio')).toBeVisible();
     await expect(page.getByRole('link', { name: /Lihat sumber asli/i })).toBeVisible();
 
     // 5. Manage item in /keranjang: increment quantity, reload for persistence, then remove
-    await page.goto('/keranjang');
+    await page.goto('/id/keranjang');
     await expect(page.getByRole('link', { name: 'Stand HP Meja P1S' })).toBeVisible();
     const subtotalEl = page.getByTestId('cart-subtotal');
     const subtotalOne = await subtotalEl.textContent();

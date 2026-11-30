@@ -99,7 +99,7 @@ export async function ensureBuyerAccount(page: Page): Promise<void> {
 }
 
 export async function signIn(page: Page, email: string, password: string): Promise<void> {
-  await page.goto('/masuk');
+  await page.goto('/id/masuk');
   // A leftover session redirects away from /masuk; fail here instead of waiting on the field.
   await expect(page.getByLabel('Email')).toBeVisible({ timeout: 15_000 });
   await page.getByLabel('Email').fill(email);
@@ -141,7 +141,7 @@ export async function prepareOperatorFixture(page: Page): Promise<{ email: strin
  * the order page shows it in the print queue.
  */
 export async function checkoutAndPay(page: Page): Promise<{ orderNumber: string }> {
-  await page.goto('/library/stand-hp-meja-p1s');
+  await page.goto('/id/library/stand-hp-meja-p1s');
   // On phones the sticky buy bar repeats the CTA; use the one in the configurator.
   await page
     .getByRole('region', { name: 'Konfigurasi cetak' })
@@ -149,7 +149,7 @@ export async function checkoutAndPay(page: Page): Promise<{ orderNumber: string 
     .click();
   await expect(page.getByText('Ditambahkan ke keranjang.')).toBeVisible({ timeout: 15_000 });
 
-  await page.goto('/keranjang');
+  await page.goto('/id/keranjang');
   await expect(page.getByRole('link', { name: 'Stand HP Meja P1S' })).toBeVisible();
   await page.getByRole('link', { name: 'Lanjut ke checkout' }).click();
   await page.waitForURL('**/checkout', { timeout: 15_000 });

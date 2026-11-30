@@ -30,7 +30,7 @@ export function FeaturedLibrary({ items, provisional = false }: FeaturedLibraryP
           <div className="min-w-0">
             <h2
               id="featured-library-title"
-              className="text-[22px] leading-tight font-semibold text-ink sm:text-[26px]"
+              className="text-[22px] leading-tight font-semibold text-slate sm:text-[26px]"
             >
               {t('title')}
             </h2>

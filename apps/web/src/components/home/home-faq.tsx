@@ -16,7 +16,7 @@ export function HomeFaq() {
   return (
     <section aria-labelledby="home-faq-title" className="min-w-0 py-10 lg:py-14">
       <Reveal>
-        <h2 id="home-faq-title" className="text-[22px] leading-tight font-semibold text-ink sm:text-[26px]">
+        <h2 id="home-faq-title" className="text-[22px] leading-tight font-semibold text-slate sm:text-[26px]">
           {t('title')}
         </h2>
         <div className="mt-4 flex flex-col gap-2">

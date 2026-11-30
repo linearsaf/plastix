@@ -40,8 +40,8 @@ const track: Record<Tone, string> = {
 
 const segment: Record<Tone, { on: string; off: string; subOn: string; subOff: string }> = {
   paper: {
-    on: 'bg-raised text-ink font-bold shadow-sm',
-    off: 'bg-transparent text-ink/80 font-semibold hover:bg-raised/60 hover:text-ink',
+    on: 'bg-raised text-slate font-bold shadow-sm',
+    off: 'bg-transparent text-ink-soft font-semibold hover:bg-raised/60 hover:text-slate',
     subOn: 'text-ink-soft',
     subOff: 'text-ink/75',
   },
@@ -126,7 +126,7 @@ export function Segmented<T extends string>({
               {option.badge !== undefined && (
                 <span
                   data-squircle={8}
-                  className="sq-badge pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 bg-ink px-1.5 font-mono text-[11px] leading-4 font-medium whitespace-nowrap text-raised"
+                  className="sq-badge pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 bg-slate px-1.5 font-mono text-[11px] leading-4 font-medium whitespace-nowrap text-raised"
                 >
                   <span className="sr-only">, </span>
                   {option.badge}

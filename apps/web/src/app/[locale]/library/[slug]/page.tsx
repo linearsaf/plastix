@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ProductDetail } from '@/components/library/product-detail.tsx';
+import { getPathname } from '@/i18n/navigation.ts';
 import { getDb } from '@/lib/auth/server.ts';
 import { catalogMediaUrl } from '@/lib/library-format.ts';
 import { type PageProps, pageLocale } from '@/lib/page-params.ts';
@@ -32,8 +33,8 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     },
     alternates: {
       languages: {
-        id: `/library/${slug}`,
-        en: `/en/library/${slug}`,
+        id: getPathname({ locale: 'id', href: { pathname: '/library/[slug]', params: { slug } } }),
+        en: getPathname({ locale: 'en', href: { pathname: '/library/[slug]', params: { slug } } }),
       },
     },
   };

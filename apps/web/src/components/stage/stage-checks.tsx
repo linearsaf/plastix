@@ -7,7 +7,7 @@ import { CHECKS, type Check, type CheckState } from '@/lib/model-state.ts';
 import type { StageMode } from './stage-frame.tsx';
 
 const MARKER: Record<StageMode, Record<CheckState, string>> = {
-  light: { pass: 'bg-ok', pending: 'border border-current/45', fail: 'bg-fail' },
+  light: { pass: 'bg-glacier', pending: 'border border-current/45', fail: 'bg-fail' },
   dark: { pass: 'bg-ok-dark', pending: 'border border-current/45', fail: 'bg-fail-dark' },
 };
 

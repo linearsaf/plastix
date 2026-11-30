@@ -192,7 +192,7 @@ describe('ProductDetail', () => {
     expect(authMock.ensureAnonymousSession).toHaveBeenCalledOnce();
     expect(fetchMock).toHaveBeenCalledWith('/api/cart', expect.objectContaining({ method: 'POST' }));
     const cartLink = screen.getByRole('link', { name: 'Lihat keranjang' });
-    expect(cartLink.getAttribute('href')).toBe('/keranjang');
+    expect(cartLink.getAttribute('href')).toBe('/id/keranjang');
     expect(cartLink.className).not.toContain('text-racing');
   });
 

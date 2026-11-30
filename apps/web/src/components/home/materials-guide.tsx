@@ -31,7 +31,10 @@ export function MaterialsGuide({ materials, presets }: MaterialsGuideProps) {
   return (
     <section aria-labelledby="materials-title" className="min-w-0 py-10 lg:py-14">
       <Reveal>
-        <h2 id="materials-title" className="text-[22px] leading-tight font-semibold text-ink sm:text-[26px]">
+        <h2
+          id="materials-title"
+          className="text-[22px] leading-tight font-semibold text-slate sm:text-[26px]"
+        >
           {t('title')}
         </h2>
         <p className="mt-1 text-[14.5px] text-ink-soft">{t('lede')}</p>

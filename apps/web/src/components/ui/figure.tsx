@@ -25,13 +25,13 @@ const emphasized: Record<Tone, { cell: string; label: string; value: string; uni
   paper: {
     cell: 'bg-glacier/25',
     label: 'text-ink-soft font-semibold',
-    value: 'text-ink',
+    value: 'text-slate',
     unit: 'text-ink-soft',
   },
   glacier: {
     cell: 'bg-raised/55',
     label: 'text-glacier-ink font-semibold',
-    value: 'font-semibold text-ink',
+    value: 'font-semibold text-slate',
     unit: 'text-glacier-ink',
   },
   dark: {

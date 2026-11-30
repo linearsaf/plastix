@@ -13,6 +13,7 @@ import {
 } from '@plastix/db';
 import { accountDeletionEmail, type Mailer, type OrderEmailLocale } from '@plastix/mail';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { getPathname } from '@/i18n/navigation.ts';
 import { audit } from './admin/audit.ts';
 
 export class AccountDataError extends Error {
@@ -135,7 +136,7 @@ export async function requestAccountDeletion(db: Database, userId: string, deps:
     });
   });
 
-  const path = deps.locale === 'en' ? '/en/delete-account' : '/hapus-akun';
+  const path = getPathname({ locale: deps.locale === 'en' ? 'en' : 'id', href: '/hapus-akun' });
   if (deps.mailer) {
     await deps.mailer.send(
       accountDeletionEmail({

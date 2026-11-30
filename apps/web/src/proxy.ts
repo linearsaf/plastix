@@ -16,8 +16,8 @@ function protectedLocale(pathname: string): (typeof routing.locales)[number] | n
       if (pathname === external || pathname.startsWith(`${external}/`)) return locale;
     }
   }
-  if (pathname === '/pesanan' || pathname.startsWith('/pesanan/')) return 'id';
-  if (pathname === '/en/orders' || pathname.startsWith('/en/orders/')) return 'en';
+  if (pathname === '/id/pesanan' || pathname.startsWith('/id/pesanan/')) return 'id';
+  if (pathname === '/orders' || pathname.startsWith('/orders/')) return 'en';
   return null;
 }
 
