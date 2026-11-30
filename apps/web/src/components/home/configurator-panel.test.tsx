@@ -244,6 +244,10 @@ describe('ConfiguratorPanel', () => {
       render(<Harness />);
       const link = screen.getByRole('link', { name: /Belum punya file 3D\? Jelajahi katalog siap cetak/ });
       expect(link.getAttribute('href')).toContain('/library');
+      // Only the action phrase carries the underline, not the question before it.
+      const action = screen.getByText('Jelajahi katalog siap cetak');
+      expect(action.className).toContain('underline');
+      expect(link.className).not.toContain('underline');
 
       await user.click(link);
 

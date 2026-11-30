@@ -364,6 +364,30 @@ export function PlateStage({
             </div>
           )}
 
+          {/* The 3D view (and the sample on it) is still on its way: say so over the empty plate. */}
+          {!loading && !sceneVisible && webgl !== 'unavailable' && !sceneFailed && (
+            <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
+              <div
+                role="status"
+                data-squircle={14}
+                className={cx(
+                  'sq-tile flex flex-col items-center gap-2 border px-4 py-3 font-mono text-[12px] leading-4 shadow-pop',
+                  dark
+                    ? 'border-ink-soft/40 bg-stage-dark-badge/95 text-paper'
+                    : 'border-line bg-raised/95 text-ink',
+                )}
+              >
+                <span>{t('loadingScene')}</span>
+                <span
+                  aria-hidden="true"
+                  className={cx('relative h-px w-28 overflow-hidden', dark ? 'bg-paper/20' : 'bg-ink/15')}
+                >
+                  <span className="absolute inset-y-0 left-0 w-1/3 animate-[stage-scan_1100ms_var(--ease-out)_infinite] bg-glacier motion-reduce:animate-none" />
+                </span>
+              </div>
+            </div>
+          )}
+
           {dragging && (
             <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
               <p

@@ -1,10 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '../../../messages/en.json';
 import id from '../../../messages/id.json';
-import { SiteHeader } from './site-header.tsx';
+import { isApplePlatform, SiteHeader } from './site-header.tsx';
 
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
@@ -76,5 +76,23 @@ describe('touch targets', () => {
     expect(screen.getByRole('button', { name: 'Menu' }).className).toMatch(/\bsize-\[38px\]/);
     expect(screen.getByRole('link', { name: 'Taktils, ke beranda' }).className).toMatch(/\bh-\[38px\]/);
     expect(screen.getByRole('link', { name: /Keranjang/ }).className).toMatch(/\bh-\[38px\]/);
+  });
+});
+
+describe('search shortcut key cap', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('reads macOS from User-Agent Client Hints', () => {
+    vi.stubGlobal('navigator', { userAgentData: { platform: 'macOS' }, platform: '', userAgent: '' });
+    expect(isApplePlatform()).toBe(true);
+  });
+
+  it('falls back to navigator.platform, and leaves Windows on Ctrl', () => {
+    vi.stubGlobal('navigator', { platform: 'MacIntel', userAgent: '' });
+    expect(isApplePlatform()).toBe(true);
+    vi.stubGlobal('navigator', { userAgentData: { platform: 'Windows' }, platform: 'Win32', userAgent: '' });
+    expect(isApplePlatform()).toBe(false);
   });
 });

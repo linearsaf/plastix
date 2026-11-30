@@ -276,10 +276,17 @@ export function ConfiguratorPanel({
         <Link
           href="/library"
           onClick={browseCatalog}
-          className="inline-flex min-h-11 items-center gap-1.5 text-[13.5px] font-semibold text-slate underline decoration-glacier decoration-2 underline-offset-4 hover:decoration-slate"
+          className="group inline-flex min-h-11 flex-wrap items-center gap-x-1.5 text-[13.5px] font-semibold text-slate"
         >
-          {t('browseCatalog')}
-          <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+          {t.rich('browseCatalog', {
+            // Only the action is underlined (with its arrow); the question before it stays plain.
+            action: (chunks) => (
+              <span className="inline-flex items-center gap-1.5 underline decoration-glacier decoration-2 underline-offset-4 group-hover:decoration-slate">
+                {chunks}
+                <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+              </span>
+            ),
+          })}
         </Link>
       </div>
     </section>

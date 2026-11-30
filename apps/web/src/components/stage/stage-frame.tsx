@@ -120,7 +120,10 @@ export function StageFrame({
             )}
           </div>
           {!onChooseFile && (
-            <p className="hidden font-mono text-[11.5px] opacity-75 md:block">{t('dropHint')}</p>
+            <p className="hidden items-center gap-1.5 font-mono text-[11.5px] md:flex">
+              <Upload aria-hidden="true" className="size-3.5 shrink-0 text-racing" strokeWidth={2} />
+              <span className="opacity-75">{t('dropHint')}</span>
+            </p>
           )}
           {action}
         </div>

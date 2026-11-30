@@ -77,10 +77,10 @@ export function orderCancelledEmail(input: Base & { reason: string; refundPendin
   return compose(
     input,
     en
-      ? `Taktils order ${input.orderNumber} was cancelled`
+      ? `Taktils order ${input.orderNumber} was canceled`
       : `Pesanan Taktils ${input.orderNumber} dibatalkan`,
     [
-      en ? `We cancelled order ${input.orderNumber}.` : `Kami membatalkan pesanan ${input.orderNumber}.`,
+      en ? `We canceled order ${input.orderNumber}.` : `Kami membatalkan pesanan ${input.orderNumber}.`,
       en ? `Reason: ${input.reason}` : `Alasan: ${input.reason}`,
       input.refundPending
         ? en

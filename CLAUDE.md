@@ -40,6 +40,7 @@ Toko jasa cetak 3D (FDM) di `taktils.com`: upload file atau pilih dari library, 
 ## Aturan
 
 - Docs Bahasa Indonesia; kode, identifier, dan pesan commit Bahasa Inggris (Conventional Commits).
+- Copy antarmuka dan email berbahasa Inggris memakai ejaan US (`color`, `license`, `canceled`, `catalog`). Nilai data seperti status `cancelled` tidak diubah.
 - Ambil dokumentasi library lewat Context7 sebelum menyentuh API library.
 - Backend lama di `../plastix` dan `../plastix-claude` hanya referensi. Port modul backend test-first sesuai peta port di master plan.
 - Tulis ulang dari nol: komponen UI lama, adapter Duitku MD5, route webhook lama, dan logika "LOLOS" palsu di spike kalibrasi.

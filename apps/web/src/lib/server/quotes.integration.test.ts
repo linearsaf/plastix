@@ -407,7 +407,8 @@ describe.skipIf(!dockerAvailable)('quotes', () => {
     const res = await post(owner, body(modelFileId));
     expect(res.status).toBe(429);
     expect(Number(res.headers.get('retry-after'))).toBeGreaterThan(0);
-  });
+    // 121 sequential requests: the default 5 s is too tight while the whole suite shares the CPU.
+  }, 30_000);
 
   it("answers 404 for another user's job and for unknown jobs, also over SSE", async () => {
     const owner = await newUser();

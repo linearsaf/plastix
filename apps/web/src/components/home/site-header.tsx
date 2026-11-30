@@ -25,6 +25,13 @@ const MENU_LINKS = [
   { href: '/lacak', key: 'track' },
 ] as const;
 
+/** macOS and iOS (⌘ instead of Ctrl): User-Agent Client Hints first, the older fields as a fallback. */
+export function isApplePlatform(): boolean {
+  const hints = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData;
+  const platform = hints?.platform || navigator.platform || navigator.userAgent;
+  return /mac|iphone|ipad|ipod/i.test(platform);
+}
+
 /** Sticky, blurred topbar: wordmark, Ctrl K search, Library, order tracking, sign-in and cart. */
 export function SiteHeader() {
   const t = useTranslations('home.header');
@@ -79,7 +86,7 @@ export function SiteHeader() {
 
   // The key cap follows the platform; decided after hydration so server and client markup agree.
   useEffect(() => {
-    if (/Mac|iPhone|iPad/.test(navigator.platform)) setShortcut('⌘ K');
+    if (isApplePlatform()) setShortcut('⌘K');
   }, []);
 
   return (

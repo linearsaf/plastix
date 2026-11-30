@@ -75,7 +75,7 @@
       "reading": "Membaca file",
       "parsing": "Mengurai mesh",
       "recommended": "Rekomendasi",
-      "browseCatalog": "Belum punya file 3D? Jelajahi katalog siap cetak",
+      "browseCatalog": "Belum punya file 3D? <action>Jelajahi katalog siap cetak</action>",
       "materialHints": {
         "pla": "Ekonomis & halus — cocok untuk pajangan, wadah, dan prototipe ringan.",
         "petg": "Lebih ulet dan tahan panas ringan — cocok untuk part fungsional.",
@@ -145,7 +145,8 @@
         "detail": "Ada bagian yang lebih tipis dari 2× nozzle (0,8 mm). Tebalkan bagian itu agar ikut tercetak.",
         "material": "Material ini belum didukung untuk model ini. Pilih material lain.",
         "sliced": "Slicing belum berhasil. File akan ditinjau manual sebelum bisa dipesan."
-      }
+      },
+      "loadingScene": "Memuat model 3D…"
     },
     "featured": {
       "title": "Model siap cetak",

@@ -75,7 +75,7 @@
       "reading": "Reading file",
       "parsing": "Parsing mesh",
       "recommended": "Recommended",
-      "browseCatalog": "No 3D file yet? Browse ready-to-print models",
+      "browseCatalog": "No 3D file yet? <action>Browse ready-to-print models</action>",
       "materialHints": {
         "pla": "Affordable and smooth — good for display pieces, containers and light prototypes.",
         "petg": "Tougher and mildly heat resistant — good for functional parts.",
@@ -119,20 +119,20 @@
         "tooLarge": "{name} is {size} MB, over the 100 MB limit. Export it again with a lighter mesh, then try again.",
         "parseFailed": "{name} couldn't be read; the file may be damaged. Export it again from your design app, then try again.",
         "emptyGeometry": "{name} has no printable surfaces. Check the export, then try again.",
-        "tooManyColors": "{name} uses more than 4 filament colours, and our AMS holds 4. Merge some of them in your slicer, then try again.",
+        "tooManyColors": "{name} uses more than 4 filament colors, and our AMS holds 4. Merge some of them in your slicer, then try again.",
         "dismiss": "Dismiss message"
       },
       "slots": {
-        "label": "{material} filament colours",
-        "caption": "Colour · {material}",
+        "label": "{material} filament colors",
+        "caption": "Color · {material}",
         "chip": "Slot {slot}: {color}",
         "dialog": "Slot {slot} · {material}",
-        "sample": "Sample colours · live stock comes later",
-        "close": "Close colour list",
+        "sample": "Sample colors · live stock comes later",
+        "close": "Close color list",
         "announce": "Slot {slot}: {color}"
       },
-      "singleColorOnly": "{material} prints in one colour, so every part takes the colour of slot {slot}, the slot with the most detail. Multi-colour (AMS) is for PLA and PETG only.",
-      "paintSimplified": "This model’s painted colours are too detailed for the preview, so they’re simplified: each original triangle shows its main colour.",
+      "singleColorOnly": "{material} prints in one color, so every part takes the color of slot {slot}, the slot with the most detail. Multi-color (AMS) is for PLA and PETG only.",
+      "paintSimplified": "This model’s painted colors are too detailed for the preview, so they’re simplified: each original triangle shows its main color.",
       "checksSummary": {
         "ready": "Ready to print · {count} checks passed",
         "pending": "{passed} of {total} checks passed · the rest at slicing",
@@ -145,11 +145,12 @@
         "detail": "Some parts are thinner than 2× the nozzle (0.8 mm). Thicken them so they print.",
         "material": "This material isn’t supported for this model yet. Choose another material.",
         "sliced": "Slicing didn’t succeed. The file will be reviewed by hand before it can be ordered."
-      }
+      },
+      "loadingScene": "Loading 3D model…"
     },
     "featured": {
       "title": "Ready-to-print models",
-      "lede": "Priced from real slicing — just pick a colour.",
+      "lede": "Priced from real slicing — just pick a color.",
       "seeAll": "See all"
     },
     "command": {
@@ -171,7 +172,7 @@
       "steps": [
         {
           "title": "Upload or pick",
-          "body": "Upload an STL, 3MF or OBJ file, or pick a ready-to-print model from the catalogue."
+          "body": "Upload an STL, 3MF or OBJ file, or pick a ready-to-print model from the catalog."
         },
         {
           "title": "See the price",
@@ -190,12 +191,12 @@
     },
     "materials": {
       "title": "Materials & quality",
-      "lede": "Material and colour are chosen separately; colours come from stock.",
-      "tableCaption": "Materials and AMS multi-colour",
+      "lede": "Material and color are chosen separately; colors come from stock.",
+      "tableCaption": "Materials and AMS multi-color",
       "colMaterial": "Material",
-      "colMulti": "Multi-colour (AMS)",
-      "multi": "Up to {count} colour slots",
-      "single": "Single colour",
+      "colMulti": "Multi-color (AMS)",
+      "multi": "Up to {count} color slots",
+      "single": "Single color",
       "presetsTitle": "Print quality",
       "presetsLabel": "Print quality presets",
       "presetDefault": "default",
@@ -347,7 +348,7 @@
     "data": {
       "title": "My data",
       "lede": "You can delete your model files and your account yourself. Paid orders stay as financial records.",
-      "openOrders": "You still have an open order (from awaiting payment to shipped). You can delete once it is completed or cancelled.",
+      "openOrders": "You still have an open order (from awaiting payment to shipped). You can delete once it is completed or canceled.",
       "deleteFiles": "Delete all model files",
       "deleteAccount": "Delete account",
       "filesTitle": "Delete all model files?",
@@ -444,7 +445,7 @@
       "orders": "Orders",
       "production": "Production queue",
       "review": "Manual review",
-      "catalog": "Catalog & licences",
+      "catalog": "Catalog & licenses",
       "printers": "Printers & nozzles",
       "materials": "Materials & stock",
       "pricing": "Pricing & operations",
@@ -465,7 +466,7 @@
         "INACTIVE": "Inactive"
       },
       "lowStock": "Low stock ({count})",
-      "stockOk": "Every colour is above its threshold.",
+      "stockOk": "Every color is above its threshold.",
       "openMaterials": "Open materials & stock →"
     }
   },
@@ -529,18 +530,18 @@
     "settings": {
       "label": "Print settings",
       "material": "Material",
-      "materialColor": "Material & colour",
+      "materialColor": "Material & color",
       "dockMaterialLabel": "Material ·",
       "dockMaterialButton": "Material: {material}",
-      "dockColorButton": "Colour: {color}",
-      "dockSlotColorButton": "Slot {slot} colour: {color}",
-      "slotColorTitle": "Colour · Slot {slot}",
+      "dockColorButton": "Color: {color}",
+      "dockSlotColorButton": "Slot {slot} color: {color}",
+      "slotColorTitle": "Color · Slot {slot}",
       "closeMaterialPicker": "Close material picker",
-      "closeColorPicker": "Close colour picker",
-      "color": "Colour",
-      "colorName": "Colour · {name}",
-      "colorDefault": "Priced with the cheapest {material} colour; pick a colour and the price follows it.",
-      "colorChosen": "The price follows the colour you picked.",
+      "closeColorPicker": "Close color picker",
+      "color": "Color",
+      "colorName": "Color · {name}",
+      "colorDefault": "Priced with the cheapest {material} color; pick a color and the price follows it.",
+      "colorChosen": "The price follows the color you picked.",
       "preset": "Print quality",
       "scale": "Scale",
       "scaleHint": "10–400 %",
@@ -548,8 +549,8 @@
       "quantity": "Quantity",
       "decrease": "Decrease quantity",
       "increase": "Increase quantity",
-      "painted": "This material does not support AMS multi-colour; slicing and pricing use one primary colour.",
-      "amsSlicing": "Slicing and pricing use AMS multi-colour per slot.",
+      "painted": "This material does not support AMS multi-color; slicing and pricing use one primary color.",
+      "amsSlicing": "Slicing and pricing use AMS multi-color per slot.",
       "noFile": "Choose the file again to change settings and see the model.",
       "catalogError": "The material list could not be loaded. Reload this page.",
       "empty": "Settings appear once a file has been read."
@@ -642,8 +643,8 @@
           "fail": "The printer does not support this material"
         },
         "multicolor_slots": {
-          "pass": "Within the AMS colour limit",
-          "tooMany": "Exceeds the 4-colour AMS limit"
+          "pass": "Within the AMS color limit",
+          "tooMany": "Exceeds the 4-color AMS limit"
         }
       }
     },
@@ -671,7 +672,7 @@
   },
   "library": {
     "title": "3D Library",
-    "lede": "Ready-to-print models sliced with real Bambu Lab P1S profiles. Pick material, preset and colour right here.",
+    "lede": "Ready-to-print models sliced with real Bambu Lab P1S profiles. Pick material, preset and color right here.",
     "searchLabel": "Search library",
     "searchPlaceholder": "Search models…",
     "searchAction": "Search",
@@ -690,8 +691,8 @@
     "allMaterials": "All materials",
     "sizeClass": "Size",
     "allSizes": "All sizes",
-    "license": "Licence",
-    "allLicenses": "All licences",
+    "license": "License",
+    "allLicenses": "All licenses",
     "source": "Design source",
     "allSources": "All sources",
     "sourceSaf": "Saf designs",
@@ -745,8 +746,8 @@
       "curatedOnly": "Curated combinations give instant pricing with no slicing wait.",
       "material": "Material",
       "preset": "Print quality",
-      "color": "Filament colour",
-      "slotColor": "Slot {slot} colour",
+      "color": "Filament color",
+      "slotColor": "Slot {slot} color",
       "quantity": "Quantity",
       "qtyDecrease": "Decrease quantity",
       "qtyIncrease": "Increase quantity",
@@ -771,9 +772,9 @@
       "scalableRange": "{min}–{max} %",
       "scalableNo": "Fixed size",
       "foodSafe": "FDM prints carry no food-safe claim.",
-      "attributionTitle": "Licence attribution",
+      "attributionTitle": "License attribution",
       "attributionCreator": "Creator",
-      "attributionLicense": "Licence",
+      "attributionLicense": "License",
       "attributionSource": "View original source",
       "attributionModified": "Adapted for reliable P1S printing"
     }
@@ -807,8 +808,8 @@
     "requote": "Recalculate",
     "requoteRunning": "Recalculating with the latest profile…",
     "requoteFailed": "Could not recalculate. Try again or upload the file again.",
-    "colourUnavailableBadge": "Colour sold out",
-    "blockedColourUnavailable": "A colour just sold out; remove that item and pick another colour before checkout.",
+    "colourUnavailableBadge": "Color sold out",
+    "blockedColourUnavailable": "A color just sold out; remove that item and pick another color before checkout.",
     "requestReview": "Request a new review",
     "requestReviewHint": "The reviewed price has expired. Ask the team to look again; the old price is their starting point.",
     "requestReviewFailed": "Could not send the request. Try again."
@@ -826,7 +827,7 @@
     "columns": {
       "model": "Model",
       "category": "Category",
-      "license": "Licence",
+      "license": "License",
       "preslice": "Pre-slice",
       "status": "Status",
       "actions": "Actions"
@@ -844,7 +845,7 @@
       "viewPublic": "Open",
       "render": "Create render",
       "rendering": "Rendering…",
-      "renderNoFilament": "No filament colour is in stock for this model.",
+      "renderNoFilament": "No filament color is in stock for this model.",
       "renderDone": "Render saved as a catalog photo.",
       "renderFailed": "Could not create the render. Try again."
     },
@@ -861,20 +862,20 @@
       "tags": "Tags (comma-separated)",
       "materials": "Allowed materials",
       "designSource": "Design source",
-      "licenseType": "Licence type",
+      "licenseType": "License type",
       "creatorName": "Creator name (CC0/CC BY)",
       "originalTitle": "Original title",
       "sourceUrl": "Source URL",
-      "licenseVersion": "Licence version (e.g. 4.0)",
+      "licenseVersion": "License version (e.g. 4.0)",
       "retrievedAt": "Retrieved date (YYYY-MM-DD)",
       "modelFile": "Model file (.stl, .3mf, .obj)",
       "photos": "Print photos (.jpg, .png, .webp)",
-      "proofFile": "Licence proof file",
+      "proofFile": "License proof file",
       "submit": "Save Draft & Queue Pre-slices",
       "submitting": "Saving..."
     },
     "bulk": {
-      "hint": "Upload one .zip containing `catalog.csv` plus model files, photos and licence proofs.",
+      "hint": "Upload one .zip containing `catalog.csv` plus model files, photos and license proofs.",
       "file": "ZIP archive",
       "submit": "Import ZIP + CSV",
       "importing": "Importing...",
@@ -966,7 +967,7 @@
       "packed": "Packed",
       "shipped": "Shipped with J&T",
       "completed": "Completed",
-      "cancelled": "Cancelled"
+      "cancelled": "Canceled"
     },
     "payment": {
       "title": "Complete payment before the deadline expires",
@@ -979,7 +980,7 @@
       "openDuitku": "Open Duitku payment page",
       "pollingHint": "This page refreshes automatically once payment is confirmed.",
       "paidBanner": "Payment confirmed! Your order is now queued for printing on our Bambu Lab P1S.",
-      "cancelledBanner": "This order was cancelled or its 24-hour payment window expired.",
+      "cancelledBanner": "This order was canceled or its 24-hour payment window expired.",
       "productionBanner": "Your order is being produced on our Bambu Lab P1S.",
       "shippedBanner": "Your order is on its way with J&T. Receipt number: {awb}.",
       "completedBanner": "Order completed. Thank you for printing with Taktils!"
@@ -1011,7 +1012,7 @@
       "reasons": {
         "file_deleted": "the file was deleted",
         "unavailable": "no longer available",
-        "colour_unavailable": "colour sold out",
+        "colour_unavailable": "color sold out",
         "needs_review": "needs a new review, upload the file again"
       },
       "errors": {
@@ -1067,7 +1068,7 @@
     "createdAt": "Created",
     "paidAt": "Paid",
     "eta": "Est. ship date",
-    "paidAfterCancel": "A payment arrived after this order was cancelled or expired. Check Duitku, then record a refund for the customer.",
+    "paidAfterCancel": "A payment arrived after this order was canceled or expired. Check Duitku, then record a refund for the customer.",
     "nextStep": {
       "title": "Next step",
       "inProduction": "This order is in the production queue. Start, finish and failed prints are recorded there.",
@@ -1080,8 +1081,8 @@
       "shippedWith": "Shipped with receipt {awb}. Mark completed once delivered.",
       "complete": "Mark completed",
       "done": "Order completed.",
-      "refundOutstanding": "Order cancelled. Refund not yet recorded: Rp {amount}.",
-      "cancelled": "Order cancelled.",
+      "refundOutstanding": "Order canceled. Refund not yet recorded: Rp {amount}.",
+      "cancelled": "Order canceled.",
       "awaiting": "Waiting for the customer's payment. Cancels automatically after 24 hours."
     },
     "errors": {
@@ -1161,7 +1162,7 @@
       "order_paid": "Payment received",
       "order_status": "Status updated automatically",
       "order_step": "Changed by staff",
-      "order_cancel": "Order cancelled",
+      "order_cancel": "Order canceled",
       "order_refund": "Refund recorded",
       "order_expired": "Expired automatically",
       "order_paid_after_cancel": "Payment arrived after cancellation",
@@ -1341,10 +1342,10 @@
   "adminMaterials": {
     "title": "Materials & stock",
     "back": "← Admin",
-    "lede": "Available = stock − reservations of paid orders. Colours with nothing available are hidden from customers automatically; production deducts the weighed amount.",
+    "lede": "Available = stock − reservations of paid orders. Colors with nothing available are hidden from customers automatically; production deducts the weighed amount.",
     "offered": "Offered",
-    "newColour": "New colour",
-    "noColours": "No colours yet.",
+    "newColour": "New color",
+    "noColours": "No colors yet.",
     "hidden": "hidden",
     "finishes": {
       "matte": "Matte",
@@ -1371,18 +1372,18 @@
       "confirm": "Save stock"
     },
     "colourSheet": {
-      "createTitle": "New {material} colour",
-      "editTitle": "Edit colour",
-      "colorName": "Colour name",
+      "createTitle": "New {material} color",
+      "editTitle": "Edit color",
+      "colorName": "Color name",
       "brand": "Brand",
-      "colorHex": "Colour",
+      "colorHex": "Color",
       "finish": "Finish",
       "translucent": "Clear / translucent",
       "pricePerKg": "Price per kg",
       "density": "Density",
       "threshold": "Low-stock threshold",
-      "startsEmpty": "A new colour starts at 0 g and appears to customers once stock is added.",
-      "confirm": "Save colour"
+      "startsEmpty": "A new color starts at 0 g and appears to customers once stock is added.",
+      "confirm": "Save color"
     },
     "errors": {
       "generic": "Could not save. Try again.",
@@ -1392,7 +1393,7 @@
       "not_found": "Not found. Reload the page.",
       "reason_required": "Enter a reason for the stock change.",
       "stock_negative": "Stock cannot go below 0 g.",
-      "color_invalid": "The colour must be #RRGGBB."
+      "color_invalid": "The color must be #RRGGBB."
     }
   },
   "adminPricing": {

@@ -116,7 +116,7 @@ export function orderExpiredEmail(input: {
     : `Pesanan dibatalkan otomatis — Taktils ${input.orderNumber}`;
   const greeting = en ? `Hi ${input.customerName},` : `Halo ${input.customerName},`;
   const body = en
-    ? `Payment time (24 hours) for order ${input.orderNumber} (${total}) has expired, so the order has been cancelled automatically.`
+    ? `Payment time (24 hours) for order ${input.orderNumber} (${total}) has expired, so the order has been canceled automatically.`
     : `Batas waktu pembayaran 24 jam untuk pesanan ${input.orderNumber} (${total}) telah berakhir, sehingga pesanan dibatalkan otomatis.`;
   const cta = en ? 'Browse Library' : 'Kembali ke Library';
 
