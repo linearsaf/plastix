@@ -194,7 +194,7 @@ export function ProductGallery({
                 aria-label={slideLabel(index + 1)}
                 aria-current={index === current ? 'true' : undefined}
                 onClick={() => goTo(index)}
-                className="group flex size-11 cursor-pointer items-center justify-center focus-visible:outline-glacier-deep sm:size-14"
+                className="group flex size-11 cursor-pointer items-center justify-center focus-visible:outline-ink sm:size-14"
               >
                 <span
                   aria-hidden="true"
@@ -258,7 +258,7 @@ function NavButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="sq-control inline-flex size-11 shrink-0 cursor-pointer items-center justify-center border border-line bg-raised text-ink transition-colors duration-(--duration-fast) ease-out hover:bg-paper focus-visible:outline-glacier-deep disabled:cursor-not-allowed disabled:opacity-40"
+      className="sq-control inline-flex size-11 shrink-0 cursor-pointer items-center justify-center border border-line bg-raised text-ink transition-colors duration-(--duration-fast) ease-out hover:bg-paper focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-40"
     >
       {children}
     </button>

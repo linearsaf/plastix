@@ -90,8 +90,9 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-glacier-deep);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-glacier) 55%, transparent);
   }
 
   /* Keep the page still behind a modal: scroll inside the dialog or over the backdrop must not chain. */

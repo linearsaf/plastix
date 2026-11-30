@@ -74,6 +74,10 @@ describe('palette contrast (WCAG)', () => {
     ['paper', 'stage-dark-edge', 4.5],
     ['paper', 'stage-dark-badge', 4.5],
     ['glacier', 'stage-dark-center', 4.5],
+    // Focus indicator (WCAG 1.4.11, non-text >= 3): the ink ring on each light surface, the glacier ring on the dark stage.
+    ['ink', 'paper', 3],
+    ['ink', 'raised', 3],
+    ['ink', 'glacier', 3],
   ] as const)('%s on %s >= %s', (fg, bg, min) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(min);
   });
@@ -86,5 +90,21 @@ describe('composite text colours', () => {
     const ink = resolve(rawTokens.get('ink') as string, cellBg);
     const [l1, l2] = [luminance(ink), luminance(cellBg)];
     expect((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('focus ring', () => {
+  const rule = css.match(/:focus-visible\s*\{([^}]*)\}/)?.[1] ?? '';
+
+  it('the global ring is an ink outline with a glacier halo, not glacier-deep', () => {
+    expect(rule).toContain('outline: 2px solid var(--color-ink)');
+    expect(rule).toContain('box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-glacier) 55%, transparent)');
+    expect(rule).not.toContain('glacier-deep');
+  });
+
+  it('the paper tone ring is ink and the dark tone ring stays glacier', () => {
+    const tone = readFileSync(join(import.meta.dirname, '../components/ui/tone.ts'), 'utf8');
+    expect(tone).toContain("paper: 'focus-visible:outline-ink'");
+    expect(tone).toContain("dark: 'focus-visible:outline-glacier'");
   });
 });

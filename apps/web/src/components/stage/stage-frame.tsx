@@ -63,10 +63,7 @@ export function StageFrame({
   const t = useTranslations('home.stage');
   const highlight = (chunks: ReactNode) => (
     <span
-      className={cx(
-        'whitespace-nowrap font-semibold',
-        stageMode === 'light' ? 'text-racing' : 'text-glacier',
-      )}
+      className={cx('whitespace-nowrap font-semibold', stageMode === 'light' ? 'text-ink' : 'text-glacier')}
     >
       {chunks}
     </span>
@@ -111,7 +108,7 @@ export function StageFrame({
         <div className="flex min-w-0 flex-col gap-1 font-mono text-[11.5px] leading-[1.45] tracking-[0.04em]">
           <p className="opacity-80 md:hidden">{t.rich('printerShort', { hl: highlight })}</p>
           <p className="hidden opacity-80 md:block">{t.rich('printer', { hl: highlight })}</p>
-          <p className="tracking-normal opacity-60 [overflow-wrap:anywhere]">{fileLabel}</p>
+          <p className="tracking-normal opacity-75 [overflow-wrap:anywhere]">{fileLabel}</p>
         </div>
 
         <div className="flex flex-col items-end gap-2">
@@ -123,8 +120,8 @@ export function StageFrame({
               data-squircle={12}
               onClick={onChooseFile}
               className={cx(
-                'sq-control inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 border-[1.5px] border-dashed border-glacier-deep bg-raised px-3.5 text-[12.5px] font-semibold leading-none text-ink',
-                'transition-colors duration-(--duration-fast) ease-out hover:border-racing focus-visible:outline-glacier-deep',
+                'sq-control inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 border-[1.5px] border-dashed border-glacier-deep bg-raised px-3.5 text-[12.5px] font-semibold leading-none text-ink',
+                'transition-colors duration-(--duration-fast) ease-out hover:border-racing focus-visible:outline-ink',
                 dragging && 'border-racing',
               )}
             >
@@ -153,7 +150,7 @@ export function StageFrame({
             key={check}
             className={cx(
               'flex items-center gap-2',
-              checks[check] === 'pending' ? 'opacity-65' : 'opacity-85',
+              checks[check] === 'pending' ? 'opacity-75' : 'opacity-85',
             )}
           >
             <span

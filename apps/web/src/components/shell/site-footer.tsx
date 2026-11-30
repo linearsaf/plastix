@@ -3,7 +3,7 @@ import { LocaleSwitch } from '@/components/home/locale-switch.tsx';
 import { Link } from '@/i18n/navigation.ts';
 
 const link =
-  'text-[14.5px] font-medium text-ink underline decoration-transparent decoration-2 underline-offset-[5px] transition-[text-decoration-color] duration-(--duration-fast) ease-out hover:decoration-glacier-deep focus-visible:outline-glacier-deep';
+  'inline-flex min-h-11 items-center text-[14.5px] font-medium text-ink underline decoration-transparent decoration-2 underline-offset-[5px] transition-[text-decoration-color] duration-(--duration-fast) ease-out hover:decoration-glacier-deep focus-visible:outline-ink';
 
 /** Hairline-topped footer: what Plastix is, the always-useful links, and the language switch. */
 export function SiteFooter() {

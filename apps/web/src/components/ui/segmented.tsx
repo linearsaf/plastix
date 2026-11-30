@@ -39,15 +39,15 @@ const track: Record<Tone, string> = {
 const segment: Record<Tone, { on: string; off: string; subOn: string; subOff: string }> = {
   paper: {
     on: 'bg-raised text-ink font-bold shadow-sm',
-    off: 'bg-transparent text-ink-soft font-semibold hover:bg-raised/60 hover:text-ink',
+    off: 'bg-transparent text-ink/80 font-semibold hover:bg-raised/60 hover:text-ink',
     subOn: 'text-ink-soft',
-    subOff: 'opacity-75',
+    subOff: 'text-ink/75',
   },
   glacier: {
     on: 'bg-raised text-ink font-bold shadow-sm',
     off: 'bg-transparent text-ink/80 font-semibold hover:bg-raised/45 hover:text-ink',
     subOn: 'text-ink-soft',
-    subOff: 'opacity-75',
+    subOff: 'text-glacier-ink',
   },
   dark: {
     on: 'bg-glacier text-ink font-bold shadow-sm',

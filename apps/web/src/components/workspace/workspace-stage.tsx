@@ -139,7 +139,7 @@ export function WorkspaceStage({
         type="button"
         onClick={intake.dismissError}
         aria-label={t('drop.dismiss')}
-        className="-my-1 -mr-1 grid size-8 shrink-0 cursor-pointer place-items-center text-ink-soft hover:text-ink focus-visible:outline-glacier-deep"
+        className="-my-1 -mr-1 grid size-8 shrink-0 cursor-pointer place-items-center text-ink-soft hover:text-ink focus-visible:outline-ink"
       >
         <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
       </button>

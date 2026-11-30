@@ -37,7 +37,7 @@ interface AddressFormState {
 }
 
 const INPUT_CLASS =
-  'sq-control h-12 w-full border border-line-strong bg-raised px-3.5 text-[15px] text-ink placeholder:text-ink-muted transition-[border-color] duration-(--duration-fast) ease-out hover:border-glacier-deep focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-glacier-deep user-invalid:border-fail';
+  'sq-control h-12 w-full border border-line-strong bg-raised px-3.5 text-[15px] text-ink placeholder:text-ink-muted transition-[border-color] duration-(--duration-fast) ease-out hover:border-glacier-deep focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink user-invalid:border-fail';
 
 const LABEL_CLASS = 'flex flex-col gap-1.5 text-[13px] font-semibold text-ink';
 
@@ -613,7 +613,7 @@ export function CheckoutFlow({
                         data-squircle={7}
                         checked={form.saveAddress}
                         onChange={(e) => setForm((f) => ({ ...f, saveAddress: e.target.checked }))}
-                        className="sq-swatch peer absolute inset-0 size-full cursor-pointer appearance-none border border-ink/45 bg-raised transition-[background-color,border-color] duration-(--duration-fast) ease-out checked:border-ink checked:bg-ink group-hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glacier-deep"
+                        className="sq-swatch peer absolute inset-0 size-full cursor-pointer appearance-none border border-ink/45 bg-raised transition-[background-color,border-color] duration-(--duration-fast) ease-out checked:border-ink checked:bg-ink group-hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                       />
                       <Check
                         aria-hidden="true"
@@ -787,7 +787,7 @@ export function CheckoutFlow({
                 onChange={(e) => setCustomerNotes(e.target.value)}
                 placeholder={t('notes.placeholder')}
                 data-squircle={12}
-                className="sq-control w-full border border-line-strong bg-raised px-3.5 py-3 text-[15px] text-ink placeholder:text-ink-muted transition-[border-color] duration-(--duration-fast) ease-out hover:border-glacier-deep focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-glacier-deep"
+                className="sq-control w-full border border-line-strong bg-raised px-3.5 py-3 text-[15px] text-ink placeholder:text-ink-muted transition-[border-color] duration-(--duration-fast) ease-out hover:border-glacier-deep focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink"
               />
             </div>
           </section>

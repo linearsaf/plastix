@@ -14,6 +14,8 @@ export interface StageModeSwitchProps {
 export function StageModeSwitch({ value, onChange, className }: StageModeSwitchProps) {
   const t = useTranslations('home.stage');
 
+  // Ink on the light stage; the dark stage needs the glacier ring.
+  const ring = value === 'light' ? 'focus-visible:outline-ink' : 'focus-visible:outline-glacier';
   return (
     <fieldset
       aria-label={t('modeLabel')}
@@ -29,7 +31,8 @@ export function StageModeSwitch({ value, onChange, className }: StageModeSwitchP
         aria-pressed={value === 'light'}
         onClick={() => onChange('light')}
         className={cx(
-          'sq-badge min-h-11 min-w-11 cursor-pointer px-2.5 py-1 transition focus-visible:outline-glacier-deep',
+          'sq-badge min-h-11 min-w-11 cursor-pointer px-2.5 py-1 transition',
+          ring,
           value === 'light' ? 'bg-raised text-ink shadow-sm' : 'opacity-70 hover:opacity-100',
         )}
       >
@@ -41,7 +44,8 @@ export function StageModeSwitch({ value, onChange, className }: StageModeSwitchP
         aria-pressed={value === 'dark'}
         onClick={() => onChange('dark')}
         className={cx(
-          'sq-badge min-h-11 min-w-11 cursor-pointer px-2.5 py-1 transition focus-visible:outline-glacier',
+          'sq-badge min-h-11 min-w-11 cursor-pointer px-2.5 py-1 transition',
+          ring,
           value === 'dark' ? 'bg-glacier font-semibold text-ink shadow-sm' : 'opacity-70 hover:opacity-100',
         )}
       >

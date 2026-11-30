@@ -38,7 +38,7 @@ function Option({
       className={cx(
         'sq-tile flex min-h-[72px] w-full cursor-pointer items-start gap-3 border border-line bg-raised px-4 py-3.5 text-left text-ink',
         'transition-[background-color,box-shadow,border-color] duration-(--duration-fast) ease-out',
-        'hover:border-glacier-deep hover:shadow-pop focus-visible:outline-glacier-deep active:scale-[0.99]',
+        'hover:border-glacier-deep hover:shadow-pop focus-visible:outline-ink active:scale-[0.99]',
       )}
     >
       <span aria-hidden="true" className="mt-0.5 shrink-0 [&_svg]:size-5">
@@ -126,7 +126,7 @@ export function ObjectsChoiceDialog({ pending, onChoose, onCancel }: ObjectsChoi
           <button
             type="button"
             onClick={() => decide('cancel')}
-            className="min-h-11 cursor-pointer self-end px-2 text-[14px] font-semibold text-ink underline decoration-transparent decoration-2 underline-offset-[5px] transition-[text-decoration-color] duration-(--duration-fast) ease-out hover:decoration-glacier-deep focus-visible:outline-glacier-deep"
+            className="min-h-11 cursor-pointer self-end px-2 text-[14px] font-semibold text-ink underline decoration-transparent decoration-2 underline-offset-[5px] transition-[text-decoration-color] duration-(--duration-fast) ease-out hover:decoration-glacier-deep focus-visible:outline-ink"
           >
             {t('cancel')}
           </button>

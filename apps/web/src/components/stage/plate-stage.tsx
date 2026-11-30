@@ -235,7 +235,7 @@ export function PlateStage({
           '-my-1 -mr-1 grid size-7 shrink-0 cursor-pointer place-items-center transition-colors duration-(--duration-fast) ease-out',
           dark
             ? 'text-paper/70 hover:text-paper focus-visible:outline-glacier'
-            : 'text-ink-soft hover:text-ink focus-visible:outline-glacier-deep',
+            : 'text-ink-soft hover:text-ink focus-visible:outline-ink',
         )}
       >
         <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
@@ -273,7 +273,7 @@ export function PlateStage({
       className={cx(
         'inline-flex min-h-8 cursor-pointer items-center text-[12px] font-semibold leading-none pointer-coarse:min-h-11',
         'opacity-80 underline decoration-glacier-deep underline-offset-4 transition-opacity hover:opacity-100 hover:decoration-racing',
-        dark ? 'focus-visible:outline-glacier' : 'focus-visible:outline-glacier-deep',
+        dark ? 'focus-visible:outline-glacier' : 'focus-visible:outline-ink',
       )}
     >
       {t('tryMulticolor')}

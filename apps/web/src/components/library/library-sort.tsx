@@ -42,7 +42,7 @@ export function LibrarySort({ value, hasQuery, onChange }: LibrarySortProps) {
               'sq-control min-h-11 shrink-0 cursor-pointer px-3.5 text-[13px] whitespace-nowrap transition-[background-color,color,box-shadow] duration-(--duration-fast) ease-out focus-visible:z-10',
               active
                 ? 'bg-raised font-bold text-ink shadow-sm'
-                : 'bg-transparent font-semibold text-ink-soft hover:bg-raised/60 hover:text-ink',
+                : 'bg-transparent font-semibold text-ink/80 hover:bg-raised/60 hover:text-ink',
               focusRing.paper,
             )}
           >
