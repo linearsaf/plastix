@@ -80,7 +80,8 @@ export async function processSlice(job: SliceJobLike, deps: SliceDeps): Promise<
     profileVersion,
   };
   const cached = await findSliceResult(db, key);
-  if (cached) {
+  // A row whose G-code retention purged keeps its weights but cannot be printed: slice again.
+  if (cached && cached.gcodePurgedAt === null) {
     await deps.onSliceComplete?.({ modelFileId: model.id, source: data.source });
     await job.updateProgress(progressOf('done'));
     return { status: 'PASS', sliceResultIds: [cached.id], cacheHit: true };

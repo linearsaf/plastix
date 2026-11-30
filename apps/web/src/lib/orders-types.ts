@@ -70,6 +70,8 @@ export interface SerializedShipment {
   shippingCostIdr: number;
   awbNumber: string | null;
   status: string;
+  /** The courier's last reported status line; null until the first tracking check. */
+  trackingStatus: string | null;
 }
 
 export interface SerializedCustomerOrder {
@@ -142,6 +144,7 @@ export function serializeCustomerOrder(raw: {
     shippingCostIdr: number;
     awbNumber: string | null;
     status: string;
+    trackingStatus?: string | null | undefined;
   } | null;
 }): SerializedCustomerOrder {
   return {
@@ -193,6 +196,7 @@ export function serializeCustomerOrder(raw: {
           shippingCostIdr: raw.shipment.shippingCostIdr,
           awbNumber: raw.shipment.awbNumber,
           status: raw.shipment.status,
+          trackingStatus: raw.shipment.trackingStatus ?? null,
         }
       : null,
   };

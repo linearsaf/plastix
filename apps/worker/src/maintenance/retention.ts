@@ -53,6 +53,7 @@ export async function purgeExpiredUploads(
     const files = await db
       .select({
         id: modelFiles.id,
+        format: modelFiles.format,
         storageKey: modelFiles.storageKey,
         previewStorageKey: modelFiles.previewStorageKey,
       })
@@ -79,7 +80,8 @@ export async function purgeExpiredUploads(
           .returning({ outputStorageKey: sliceResults.outputStorageKey, partsJson: sliceResults.partsJson });
         for (const s of slices) {
           if (s.outputStorageKey) shared.add(s.outputStorageKey);
-          for (const p of s.partsJson) shared.add(p.outputStorageKey);
+          // Order G-code retention empties purged keys to ''; an empty key names no object.
+          for (const p of s.partsJson) if (p.outputStorageKey) shared.add(p.outputStorageKey);
         }
         const carts = await tx
           .delete(cartItems)
@@ -87,7 +89,12 @@ export async function purgeExpiredUploads(
           .returning({ id: cartItems.id });
         await tx
           .update(modelFiles)
-          .set({ deletedAt: now, previewStorageKey: null })
+          .set({
+            deletedAt: now,
+            previewStorageKey: null,
+            // The name a customer gave a file is personal data too (M10-Q10).
+            originalFilename: `deleted-${file.id.slice(0, 8)}.${file.format}`,
+          })
           .where(eq(modelFiles.id, file.id));
         result.sliceResults += slices.length;
         result.cartItems += carts.length;
@@ -120,8 +127,13 @@ export async function purgeExpiredUploads(
   return result;
 }
 
-/** A content-addressed object some live row still needs. */
-async function stillReferenced(db: Database, key: string): Promise<boolean> {
+/**
+ * A content-addressed object some live row still needs. A slice row whose G-code was purged
+ * (`gcode_purged_at`) no longer counts, whatever its key columns say.
+ */
+export async function stillReferenced(db: Database, key: string): Promise<boolean> {
+  // A purged part keeps `outputStorageKey: ''`. It names no object, so fail closed: never delete it.
+  if (!key) return true;
   const [preview] = await db
     .select({ id: modelFiles.id })
     .from(modelFiles)
@@ -132,7 +144,10 @@ async function stillReferenced(db: Database, key: string): Promise<boolean> {
     .select({ id: sliceResults.id })
     .from(sliceResults)
     .where(
-      sql`${sliceResults.outputStorageKey} = ${key} or ${sliceResults.partsJson} @> ${JSON.stringify([{ outputStorageKey: key }])}::jsonb`,
+      and(
+        isNull(sliceResults.gcodePurgedAt),
+        sql`(${sliceResults.outputStorageKey} = ${key} or ${sliceResults.partsJson} @> ${JSON.stringify([{ outputStorageKey: key }])}::jsonb)`,
+      ),
     )
     .limit(1);
   if (slice) return true;

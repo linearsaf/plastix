@@ -1,8 +1,8 @@
-import { enqueueSlice, sliceOutcome } from '@plastix/queue';
+import { enqueueSlice } from '@plastix/queue';
 import { z } from 'zod';
 import { getDb, getSession } from '@/lib/auth/server.ts';
-import { getSliceQueue } from '@/lib/server/queue.ts';
-import { finishRequote, ReorderError, type RequoteJob, startRequote } from '@/lib/server/reorder.ts';
+import { getSliceQueue, sliceJobResult } from '@/lib/server/queue.ts';
+import { finishRequote, ReorderError, startRequote } from '@/lib/server/reorder.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,23 +36,6 @@ export async function POST(_request: Request, { params }: Params) {
   }
 }
 
-/** Reads the job without touching it: enqueueSlice would restart a finished job, polling must not. */
-async function jobResult(jobId: string): Promise<RequoteJob> {
-  const job = await getSliceQueue().getJob(jobId);
-  if (!job) return { state: 'failed' };
-  const state = await job.getState();
-  if (state === 'failed') return { state: 'failed' };
-  if (state !== 'completed') return { state: 'pending' };
-  const outcome = sliceOutcome.safeParse(job.returnvalue);
-  if (!outcome.success) return { state: 'pending' };
-  const sliceable = outcome.data.status === 'PASS' || outcome.data.status === 'WARN';
-  return {
-    state: 'done',
-    modelFileId: job.data.modelFileId,
-    sliceResultId: sliceable ? (outcome.data.sliceResultIds[0] ?? null) : null,
-  };
-}
-
 export async function GET(request: Request, { params }: Params) {
   const session = await getSession();
   if (!session) return Response.json({ reason: 'unauthenticated' }, { status: 401 });
@@ -62,7 +45,9 @@ export async function GET(request: Request, { params }: Params) {
     return Response.json({ reason: 'not_found' }, { status: 404 });
   }
   try {
-    return Response.json(await finishRequote(getDb(), session.user.id, id, jobId, { jobResult }));
+    return Response.json(
+      await finishRequote(getDb(), session.user.id, id, jobId, { jobResult: sliceJobResult }),
+    );
   } catch (error) {
     return fail(error);
   }

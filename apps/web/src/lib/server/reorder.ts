@@ -3,26 +3,25 @@ import {
   carts,
   type Database,
   filaments,
-  materials,
   modelFiles,
   orderItems,
   orders,
-  printerNozzles,
-  qualityPresets,
   sliceResults,
 } from '@plastix/db';
-import { type SliceJobData, sliceJobData } from '@plastix/queue';
-import { and, eq, inArray } from 'drizzle-orm';
+import type { SliceJobData } from '@plastix/queue';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import {
   addLibraryItemToCart,
   CartInputError,
   CartNotFoundError,
   type CartSnapshot,
   getCartSnapshot,
+  sameSlots,
 } from './cart.ts';
 import { filamentOffered } from './filament-stock.ts';
 import { recordFunnelEvent } from './funnel.ts';
-import { latestPricingConfig } from './price.ts';
+import { latestPricingConfig, MAX_QUANTITY } from './price.ts';
+import { sliceJobDataFor } from './slice-job-data.ts';
 
 export class ReorderError extends Error {
   readonly code: string;
@@ -131,14 +130,40 @@ export async function reorderOrder(
       await tx.insert(carts).values({ userId }).onConflictDoNothing({ target: carts.userId });
       const [cart] = await tx.select({ id: carts.id }).from(carts).where(eq(carts.userId, userId));
       if (!cart) throw new Error('cart row missing');
+      const filamentId = line.filamentId ?? wanted[0] ?? null;
+      const presetId = line.presetId ?? slice.presetId;
+      const slotFilamentIds = slots.length > 1 ? slots : [];
+      const existing = await tx
+        .select()
+        .from(cartItems)
+        .where(
+          and(
+            eq(cartItems.cartId, cart.id),
+            eq(cartItems.itemType, 'UPLOAD_PRINT'),
+            eq(cartItems.modelFileId, file.id),
+            eq(cartItems.sliceResultId, slice.id),
+            filamentId ? eq(cartItems.filamentId, filamentId) : isNull(cartItems.filamentId),
+            eq(cartItems.presetId, presetId),
+            // Reorder lines carry no assessment: a reviewed line is a different line.
+            isNull(cartItems.assessmentId),
+          ),
+        );
+      const duplicate = existing.find((row) => sameSlots(row.slotFilamentIds, slotFilamentIds));
+      if (duplicate) {
+        await tx
+          .update(cartItems)
+          .set({ quantity: Math.min(MAX_QUANTITY, duplicate.quantity + line.quantity) })
+          .where(eq(cartItems.id, duplicate.id));
+        return;
+      }
       await tx.insert(cartItems).values({
         cartId: cart.id,
         itemType: 'UPLOAD_PRINT',
         modelFileId: file.id,
         sliceResultId: slice.id,
-        filamentId: line.filamentId ?? wanted[0] ?? null,
-        slotFilamentIds: slots.length > 1 ? slots : [],
-        presetId: line.presetId ?? slice.presetId,
+        filamentId,
+        slotFilamentIds,
+        presetId,
         quantity: line.quantity,
         scaleFactor: slice.scaleFactorBp / 10_000,
         // Held until re-sliced on today's profile.
@@ -149,14 +174,6 @@ export async function reorderOrder(
     result.added += 1;
   }
   return result;
-}
-
-/** `auto` or `x,y,z` (see `normalizeRotation`) back to the rotation the slice was made with. */
-function rotationOf(orientationHash: string): [number, number, number] | null {
-  if (orientationHash === 'auto') return null;
-  const parts = orientationHash.split(',').map(Number);
-  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
-  return [parts[0] as number, parts[1] as number, parts[2] as number];
 }
 
 async function ownLine(db: Database, userId: string, cartItemId: string) {
@@ -182,33 +199,10 @@ export async function startRequote(
 ): Promise<{ jobId: string }> {
   const item = await ownLine(db, userId, cartItemId);
   if (item.itemType !== 'UPLOAD_PRINT' || !item.sliceResultId) throw new ReorderError('not_requotable');
-  const [row] = await db
-    .select({
-      slice: sliceResults,
-      materialCode: materials.code,
-      presetCode: qualityPresets.code,
-      nozzleMm: printerNozzles.diameterMm,
-      deletedAt: modelFiles.deletedAt,
-    })
-    .from(sliceResults)
-    .innerJoin(materials, eq(materials.id, sliceResults.materialId))
-    .innerJoin(qualityPresets, eq(qualityPresets.id, sliceResults.presetId))
-    .innerJoin(printerNozzles, eq(printerNozzles.id, sliceResults.nozzleId))
-    .innerJoin(modelFiles, eq(modelFiles.id, sliceResults.modelFileId))
-    .where(eq(sliceResults.id, item.sliceResultId))
-    .limit(1);
-  if (!row || row.deletedAt) throw new ReorderError('file_deleted', 410);
-  const data = sliceJobData.safeParse({
-    modelFileId: row.slice.modelFileId,
-    materialCode: row.materialCode,
-    presetCode: row.presetCode,
-    nozzleMm: row.nozzleMm,
-    scaleFactorBp: row.slice.scaleFactorBp,
-    rotationDeg: rotationOf(row.slice.orientationHash),
-    source: 'upload',
-  });
-  if (!data.success) throw new ReorderError('not_requotable');
-  return { jobId: await deps.enqueue(data.data) };
+  const data = await sliceJobDataFor(db, item.sliceResultId);
+  if (data === 'file_deleted') throw new ReorderError('file_deleted', 410);
+  if (!data) throw new ReorderError('not_requotable');
+  return { jobId: await deps.enqueue(data) };
 }
 
 export type RequoteJob =

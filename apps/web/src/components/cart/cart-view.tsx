@@ -1,6 +1,16 @@
 'use client';
 
-import { AlertTriangle, Box, LoaderCircle, Minus, Plus, RefreshCw, ShoppingBag, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  Box,
+  LoaderCircle,
+  Minus,
+  Plus,
+  RefreshCw,
+  Send,
+  ShoppingBag,
+  Trash2,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
@@ -19,6 +29,7 @@ export function CartView({ initialCart }: CartViewProps) {
   const [cart, setCart] = useState<CartSnapshot | null>(initialCart ?? null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [requoting, setRequoting] = useState<Record<string, 'running' | 'failed'>>({});
+  const [reReview, setReReview] = useState<Record<string, 'running' | 'failed'>>({});
 
   useEffect(() => {
     if (initialCart) return;
@@ -82,6 +93,21 @@ export function CartView({ initialCart }: CartViewProps) {
       fail();
     } catch {
       fail();
+    }
+  }
+
+  /** "Minta review ulang": the expired reviewed price goes back to the reviewers. */
+  async function requestReview(id: string) {
+    setReReview((r) => ({ ...r, [id]: 'running' }));
+    try {
+      const res = await fetch(`/api/cart/items/${id}/review-request`, { method: 'POST' });
+      if (!res.ok) throw new Error('review request failed');
+      const next = (await res.json()) as CartSnapshot;
+      setCart(next);
+      notifyCartChanged(next.itemCount);
+      setReReview(({ [id]: _, ...rest }) => rest);
+    } catch {
+      setReReview((r) => ({ ...r, [id]: 'failed' }));
     }
   }
 
@@ -154,7 +180,7 @@ export function CartView({ initialCart }: CartViewProps) {
           <ul className="flex flex-col gap-4">
             {cart.items.map((item) => {
               const title = locale === 'en' && item.titleEn ? item.titleEn : item.title;
-              const dur = splitDuration(item.printTimeSeconds);
+              const dur = splitDuration(item.printTimeSeconds * item.quantity);
               const disabled = busyId === item.id;
               return (
                 <li
@@ -265,6 +291,22 @@ export function CartView({ initialCart }: CartViewProps) {
                             : requoting[item.id] === 'failed'
                               ? t('requoteFailed')
                               : ''}
+                        </span>
+                      </div>
+                    )}
+
+                    {item.priceOverridden && item.quoteExpired && (
+                      <div className="mt-2 flex flex-wrap items-center gap-3">
+                        <Button
+                          variant="secondary"
+                          loading={reReview[item.id] === 'running'}
+                          onClick={() => void requestReview(item.id)}
+                        >
+                          <Send aria-hidden="true" />
+                          {t('requestReview')}
+                        </Button>
+                        <span role="status" className="text-[12.5px] text-ink-soft">
+                          {reReview[item.id] === 'failed' ? t('requestReviewFailed') : t('requestReviewHint')}
                         </span>
                       </div>
                     )}

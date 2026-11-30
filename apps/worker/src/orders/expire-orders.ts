@@ -44,7 +44,7 @@ export async function expireUnpaidOrders(
     const transitioned = await db.transaction(async (tx) => {
       const [updated] = await tx
         .update(orders)
-        .set({ status: nextStatus, updatedAt: now })
+        .set({ status: nextStatus, updatedAt: now, closedAt: now })
         .where(and(eq(orders.id, row.id), eq(orders.status, 'awaiting_payment')))
         .returning({ id: orders.id });
 

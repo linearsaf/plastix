@@ -5,6 +5,7 @@ import { OrderStatusBadge } from '@/components/admin/order-status-badge.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import { focusRing } from '@/components/ui/tone.ts';
 import { Link } from '@/i18n/navigation.ts';
+import { ADMIN_ORDER_FILTERS, type AdminOrderFilter } from '@/lib/admin-order-filters.ts';
 import { getDb, requireSession } from '@/lib/auth/server.ts';
 import { cx } from '@/lib/cx.ts';
 import { formatIdr } from '@/lib/library-format.ts';
@@ -15,20 +16,6 @@ export const dynamic = 'force-dynamic';
 
 export const generateMetadata = ({ params }: PageProps) => privatePageMetadata(params, 'adminOrders.title');
 
-const FILTERS = [
-  'active',
-  'awaiting_payment',
-  'queued',
-  'printing',
-  'qc',
-  'packed',
-  'shipped',
-  'completed',
-  'cancelled',
-  'all',
-] as const;
-type Filter = (typeof FILTERS)[number];
-
 export default async function AdminOrdersPage({ params, searchParams }: PageProps) {
   await pageLocale(params);
   await requireSession('/admin/orders', { staff: true, permission: { order: ['read'] } });
@@ -38,8 +25,8 @@ export default async function AdminOrdersPage({ params, searchParams }: PageProp
   const search = await searchParams;
 
   const rawStatus = one(search.status) ?? 'active';
-  const filter: Filter = (FILTERS as readonly string[]).includes(rawStatus)
-    ? (rawStatus as Filter)
+  const filter: AdminOrderFilter = (ADMIN_ORDER_FILTERS as readonly string[]).includes(rawStatus)
+    ? (rawStatus as AdminOrderFilter)
     : 'active';
   const q = one(search.q)?.trim() ?? '';
   const parsed = listQuerySchema.safeParse({
@@ -51,7 +38,7 @@ export default async function AdminOrdersPage({ params, searchParams }: PageProp
   const result = await listAdminOrders(getDb(), query);
   const pages = Math.max(1, Math.ceil(result.total / result.pageSize));
 
-  const hrefFor = (next: { status?: Filter; page?: number }) => {
+  const hrefFor = (next: { status?: AdminOrderFilter; page?: number }) => {
     const status = next.status ?? filter;
     const qs: Record<string, string> = {};
     if (status !== 'active') qs.status = status;
@@ -115,7 +102,7 @@ export default async function AdminOrdersPage({ params, searchParams }: PageProp
         className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0"
       >
         <ul className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
-          {FILTERS.map((f) => {
+          {ADMIN_ORDER_FILTERS.map((f) => {
             const current = f === filter;
             return (
               <li key={f}>
@@ -164,7 +151,17 @@ export default async function AdminOrdersPage({ params, searchParams }: PageProp
                   focusRing.paper,
                 )}
               >
-                <span className="font-mono text-[14px] font-semibold text-ink">{o.orderNumber}</span>
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-mono text-[14px] font-semibold text-ink">{o.orderNumber}</span>
+                  {o.trackingStale && (
+                    <span
+                      data-squircle={8}
+                      className="sq-badge inline-flex h-6 items-center border border-fail/30 bg-fail/10 px-2 text-[12px] font-semibold text-fail"
+                    >
+                      {t('trackingStale')}
+                    </span>
+                  )}
+                </span>
                 <OrderStatusBadge status={o.status as OrderStatus} className="justify-self-end sm:order-3" />
                 <span className="min-w-0 truncate text-[14px] text-ink-soft sm:order-2">
                   {o.customerName} · {t('items', { count: o.itemCount })}

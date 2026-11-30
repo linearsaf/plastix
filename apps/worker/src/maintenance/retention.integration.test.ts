@@ -151,6 +151,8 @@ describeWithDocker('upload retention (PRD §10, M9 Task 9)', () => {
     expect(await deletedAt(file.id)).toBeInstanceOf(Date);
     const [row] = await ctx.db.select().from(modelFiles).where(eq(modelFiles.id, file.id));
     expect(row?.previewStorageKey).toBeNull();
+    // The customer's file name is personal data too (M10-Q10).
+    expect(row?.originalFilename).toBe(`deleted-${file.id.slice(0, 8)}.stl`);
     expect(
       await ctx.db.select().from(sliceResults).where(eq(sliceResults.modelFileId, file.id)),
     ).toHaveLength(0);
@@ -203,6 +205,45 @@ describeWithDocker('upload retention (PRD §10, M9 Task 9)', () => {
     expect(await exists(live.keys.previewKey)).toBe(true);
     expect(await exists(live.keys.plate1)).toBe(true);
     expect(await exists(live.keys.plate2)).toBe(true);
+  });
+
+  /** What order G-code retention leaves behind: weights kept, keys emptied. */
+  const markPurged = (s: Awaited<ReturnType<typeof upload>>['slice']) =>
+    ctx.db
+      .update(sliceResults)
+      .set({
+        outputStorageKey: null,
+        partsJson: s.partsJson.map((p) => ({ ...p, outputStorageKey: '' })),
+        gcodePurgedAt: now,
+      })
+      .where(eq(sliceResults.id, s.id));
+
+  it('deletes an expired upload whose G-code was already purged without touching an empty key', async () => {
+    const sha = 'a1'.repeat(32);
+    const live = await upload({ sha, expiresAt: new Date(now.getTime() + DAY) });
+    const expired = await upload({ sha });
+    await markPurged(expired.slice);
+    const result = await purgeExpiredUploads(ctx.db, storage, { now });
+    expect(result.errors).toEqual([]);
+    expect(await deletedAt(expired.file.id)).toBeInstanceOf(Date);
+    expect(await exists(expired.keys.storageKey)).toBe(false);
+    // The live upload's G-code is the same object and still needed.
+    expect(await exists(live.keys.plate1)).toBe(true);
+    expect(await exists(live.keys.plate2)).toBe(true);
+  });
+
+  it('a purged slice row no longer protects a shared G-code object', async () => {
+    const sha = 'b2'.repeat(32);
+    const purgedLive = await upload({ sha, expiresAt: new Date(now.getTime() + DAY) });
+    // The purge marker decides, even if a purged row still named the key.
+    await ctx.db
+      .update(sliceResults)
+      .set({ gcodePurgedAt: now })
+      .where(eq(sliceResults.id, purgedLive.slice.id));
+    const expired = await upload({ sha });
+    await purgeExpiredUploads(ctx.db, storage, { now });
+    expect(await exists(expired.keys.plate1)).toBe(false);
+    expect(await exists(expired.keys.plate2)).toBe(false);
   });
 
   it('is idempotent, works in batches and leaves one audit summary per run without file names', async () => {

@@ -122,6 +122,64 @@ describe('CartView', () => {
     vi.useRealTimers();
   });
 
+  it('offers "Minta review ulang" only on an expired reviewed price, then shows it waiting', async () => {
+    const base = POPULATED.items[0];
+    if (!base) throw new Error('fixture item missing');
+    const review = {
+      ...base,
+      itemType: 'UPLOAD_PRINT' as const,
+      slug: null,
+      priceOverridden: true,
+      unitPriceIdr: 85_000,
+      linePriceIdr: 85_000,
+    };
+    const waiting = {
+      ...review,
+      priceOverridden: false,
+      quoteExpired: false,
+      needsReview: true,
+      linePriceIdr: 0,
+    };
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ...POPULATED,
+          items: [waiting],
+          subtotalIdr: 0,
+          checkoutBlockedReasons: ['needs_review'],
+        }),
+        { status: 200 },
+      ),
+    );
+    const view = (item: typeof review) => (
+      <NextIntlClientProvider locale="id" messages={id}>
+        <CartView initialCart={{ ...POPULATED, items: [item] }} />
+      </NextIntlClientProvider>
+    );
+    const { unmount } = render(view({ ...review, quoteExpired: false }));
+    expect(screen.queryByRole('button', { name: 'Minta review ulang' })).toBeNull();
+    unmount();
+
+    render(view({ ...review, quoteExpired: true }));
+    expect(screen.queryByRole('button', { name: /Hitung ulang/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Minta review ulang' }));
+    await waitFor(() => expect(screen.getByText('Menunggu review')).toBeTruthy());
+    expect(spy.mock.calls[0]?.[0]).toBe('/api/cart/items/item-1/review-request');
+    expect(spy.mock.calls[0]?.[1]?.method).toBe('POST');
+    expect(screen.queryByRole('button', { name: 'Minta review ulang' })).toBeNull();
+  });
+
+  it('shows the print duration for the whole quantity', () => {
+    const base = POPULATED.items[0];
+    if (!base) throw new Error('fixture item missing');
+    render(
+      <NextIntlClientProvider locale="id" messages={id}>
+        <CartView initialCart={{ ...POPULATED, items: [{ ...base, printTimeSeconds: 3600, quantity: 3 }] }} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText('3 j 0 m')).toBeTruthy();
+  });
+
   it('shows empty state with library and upload links', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(

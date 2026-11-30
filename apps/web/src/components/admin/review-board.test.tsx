@@ -5,7 +5,8 @@ import messages from '../../../messages/id.json' with { type: 'json' };
 import { ReviewBoard, type ReviewBoardProps } from './review-board.tsx';
 
 const refresh = vi.fn();
-vi.mock('@/i18n/navigation.ts', () => ({ useRouter: () => ({ refresh }) }));
+const replace = vi.fn();
+vi.mock('@/i18n/navigation.ts', () => ({ useRouter: () => ({ refresh, replace }) }));
 
 const ID = '00000000-0000-7000-8000-0000000000aa';
 const reviews: ReviewBoardProps['reviews'] = {
@@ -26,6 +27,9 @@ const reviews: ReviewBoardProps['reviews'] = {
       quantity: 2,
       requestedAt: '2026-11-29T03:00:00.000Z',
       customer: { name: 'Budi', email: 'budi@example.test' },
+      suggestedUnitPriceIdr: 85_000,
+      suggestedWeightG: 80,
+      suggestedTimeSeconds: 14_400,
     },
   ],
   recent: [
@@ -42,10 +46,19 @@ const reviews: ReviewBoardProps['reviews'] = {
   ],
 };
 
+const expired: ReviewBoardProps['expired'] = [
+  {
+    ...(reviews.pending[0] as ReviewBoardProps['reviews']['pending'][number]),
+    assessmentId: '00000000-0000-7000-8000-0000000000bb',
+    fileName: 'lama.stl',
+    overrideExpiresAt: '2026-11-25T00:00:00.000Z',
+  },
+];
+
 function renderBoard(props: Partial<ReviewBoardProps> = {}) {
   render(
     <NextIntlClientProvider locale="id" messages={messages} timeZone="Asia/Jakarta">
-      <ReviewBoard reviews={reviews} canDecide {...props} />
+      <ReviewBoard reviews={reviews} expired={expired} tab="pending" canDecide {...props} />
     </NextIntlClientProvider>,
   );
 }
@@ -54,6 +67,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   refresh.mockReset();
+  replace.mockReset();
 });
 
 describe('ReviewBoard', () => {
@@ -103,5 +117,31 @@ describe('ReviewBoard', () => {
     renderBoard({ canDecide: false });
     expect(screen.queryByRole('button', { name: 'Setujui & beri harga' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Tolak' })).toBeNull();
+  });
+
+  it('starts the approve form from the previous price as a suggestion', () => {
+    renderBoard();
+    fireEvent.click(screen.getByRole('button', { name: 'Setujui & beri harga' }));
+    expect(screen.getByLabelText('Harga per unit')).toHaveValue('85000');
+    expect(screen.getByLabelText('Estimasi berat per unit')).toHaveValue('80');
+    expect(screen.getByLabelText('Jam')).toHaveValue('4');
+    expect(screen.getByLabelText('Menit')).toHaveValue('0');
+  });
+
+  it('switches between Menunggu and Kedaluwarsa through the query string', () => {
+    renderBoard();
+    fireEvent.click(screen.getByRole('radio', { name: 'Kedaluwarsa' }));
+    expect(replace).toHaveBeenCalledWith({ pathname: '/admin/reviews', query: { tab: 'expired' } });
+  });
+
+  it('extends an expired review with the Perpanjang button', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 200 }));
+    renderBoard({ tab: 'expired' });
+    expect(screen.getByText('lama.stl')).toBeInTheDocument();
+    expect(screen.queryByText('besar.stl')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Perpanjang' }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(spy.mock.calls[0]?.[0]).toBe('/api/admin/reviews/00000000-0000-7000-8000-0000000000bb/extend');
+    expect(spy.mock.calls[0]?.[1]?.method).toBe('POST');
   });
 });

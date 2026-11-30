@@ -151,4 +151,79 @@ describe('ProductionBoard', () => {
     renderBoard({ queue: { printing: [], groups: [] } });
     expect(screen.getByText(/Antrean kosong/)).toBeInTheDocument();
   });
+
+  describe('purged G-code', () => {
+    const purged = job({
+      jobId: '00000000-0000-7000-8000-000000000003',
+      itemTitle: 'Purged',
+      gcodeParts: [],
+      gcodePurged: true,
+    });
+    const purgedQueue = (over: Partial<Job> = {}): Queue => ({
+      printing: [],
+      groups: [
+        {
+          key: '0.4|PLA|f1',
+          nozzleMm: 0.4,
+          materialCode: 'PLA',
+          filamentIds: ['f1'],
+          jobs: [{ ...purged, ...over }],
+        },
+      ],
+    });
+
+    it('swaps the G-code download for a note and a Slice ulang button', () => {
+      renderBoard({ queue: purgedQueue() });
+      const c = card('Purged');
+      expect(c.getByText('G-code sudah dihapus setelah masa simpan.')).toBeInTheDocument();
+      expect(c.getByRole('button', { name: 'Slice ulang' })).toBeEnabled();
+      expect(c.queryByRole('link', { name: 'G-code 3MF' })).toBeNull();
+      expect(c.queryByText(/Tidak ada file server/)).toBeNull();
+    });
+
+    it('queues the re-slice, polls until done and refreshes the board', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const sliceJobId = `slice-${'a'.repeat(40)}`;
+      const spy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(new Response(JSON.stringify({ sliceJobId }), { status: 202 }))
+        .mockResolvedValueOnce(new Response(JSON.stringify({ state: 'pending' }), { status: 200 }))
+        .mockResolvedValueOnce(new Response(JSON.stringify({ state: 'done' }), { status: 200 }));
+      renderBoard({ queue: purgedQueue() });
+      fireEvent.click(card('Purged').getByRole('button', { name: 'Slice ulang' }));
+      expect(await screen.findByText(/Mengiris ulang/)).toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(2000);
+      await vi.advanceTimersByTimeAsync(2000);
+      await waitFor(() => expect(refresh).toHaveBeenCalled());
+      expect(spy.mock.calls[0]?.[0]).toBe(`/api/admin/production/${purged.jobId}/reslice`);
+      expect(spy.mock.calls[0]?.[1]?.method).toBe('POST');
+      expect(spy.mock.calls[2]?.[0]).toBe(
+        `/api/admin/production/${purged.jobId}/reslice?sliceJobId=${sliceJobId}`,
+      );
+      vi.useRealTimers();
+    });
+
+    it('says so when the re-slice is refused or fails', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        new Response(JSON.stringify({ reason: 'model_deleted' }), { status: 410 }),
+      );
+      renderBoard({ queue: purgedQueue() });
+      fireEvent.click(card('Purged').getByRole('button', { name: 'Slice ulang' }));
+      expect(await screen.findByText(/Slice ulang gagal/)).toBeInTheDocument();
+      expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it('disables the button with a reason when the original model is gone', () => {
+      renderBoard({ queue: purgedQueue({ hasModel: false }) });
+      const c = card('Purged');
+      expect(c.getByRole('button', { name: 'Slice ulang' })).toBeDisabled();
+      expect(c.getByText('Model asli sudah dihapus, tidak bisa diiris ulang.')).toBeInTheDocument();
+    });
+
+    it('offers no button to roles that may only read', () => {
+      renderBoard({ queue: purgedQueue(), canUpdate: false });
+      expect(screen.queryByRole('button', { name: 'Slice ulang' })).toBeNull();
+      expect(card('Purged').getByText(/G-code sudah dihapus/)).toBeInTheDocument();
+    });
+  });
 });

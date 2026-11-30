@@ -66,6 +66,12 @@ export {
   type ShippingService,
 } from './shipping/rajaongkir.ts';
 export {
+  isTrackingStale,
+  TRACKING_STALE_DAYS,
+  type TrackingEvent,
+  type WaybillTracking,
+} from './shipping/tracking.ts';
+export {
   availableGrams,
   type FilamentStock,
   type Grams,

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { WaybillTracking } from './tracking.ts';
 
 const BASE = 'https://rajaongkir.komerce.id/api/v1/';
 
@@ -31,6 +32,15 @@ const costRow = z.object({
   description: z.string().default(''),
   cost: z.number().nonnegative(),
   etd: z.string().default(''),
+});
+const str = z.string().default('');
+const trackingData = z.object({
+  delivered: z.boolean().default(false),
+  summary: z.object({ status: str }).default({ status: '' }),
+  delivery_status: z.object({ pod_date: str, pod_time: str }).default({ pod_date: '', pod_time: '' }),
+  manifest: z
+    .array(z.object({ manifest_description: str, manifest_date: str, manifest_time: str, city_name: str }))
+    .default([]),
 });
 const envelope = z.object({ meta: z.object({ message: z.string(), code: z.number() }), data: z.unknown() });
 
@@ -86,6 +96,28 @@ export class RajaOngkirClient {
       costIdr: Math.round(r.cost),
       etd: r.etd,
     }));
+  }
+
+  /** J&T waybill tracking. `last_phone_number` is JNE-only and never sent. */
+  async trackWaybill(input: { awb: string; courier?: 'jnt' }): Promise<WaybillTracking> {
+    const query = new URLSearchParams({ awb: input.awb, courier: input.courier ?? 'jnt' });
+    const res = await this.fetchImpl(`${BASE}track/waybill?${query}`, {
+      method: 'POST',
+      headers: { key: this.apiKey, accept: 'application/json' },
+    });
+    const data = await this.parse(res, trackingData);
+    const { pod_date: podDate, pod_time: podTime } = data.delivery_status;
+    const deliveredAt = podDate && podTime ? new Date(`${podDate}T${podTime}+07:00`) : null;
+    return {
+      delivered: data.delivered,
+      status: data.summary.status,
+      deliveredAt: deliveredAt && !Number.isNaN(deliveredAt.getTime()) ? deliveredAt : null,
+      events: data.manifest.map((m) => ({
+        at: `${m.manifest_date} ${m.manifest_time}`.trim(),
+        description: m.manifest_description,
+        city: m.city_name,
+      })),
+    };
   }
 
   private async parse<T extends z.ZodType>(res: Response, data: T): Promise<z.output<T>> {

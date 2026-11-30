@@ -224,6 +224,38 @@ describe.skipIf(!dockerAvailable)('slice processor', () => {
     expect(transport.calls).toBe(1);
   });
 
+  it('re-slices when the cached row lost its G-code', async () => {
+    const first = await processSlice(job(data()), deps);
+    const [row] = await ctx.db.select().from(sliceResults).where(eq(sliceResults.modelFileId, modelFileId));
+    if (!row?.outputStorageKey) throw new Error('slice row');
+    // What the G-code retention job leaves behind.
+    await deps.storage.deleteObject(row.outputStorageKey);
+    await ctx.db
+      .update(sliceResults)
+      .set({
+        outputStorageKey: null,
+        partsJson: row.partsJson.map((p) => ({ ...p, outputStorageKey: '' })),
+        gcodePurgedAt: new Date(),
+      })
+      .where(eq(sliceResults.id, row.id));
+
+    const again = await processSlice(job(data()), deps);
+
+    expect(transport.calls).toBe(2);
+    expect(again).toEqual({ status: 'PASS', sliceResultIds: [row.id], cacheHit: false });
+    expect(first.sliceResultIds).toEqual([row.id]);
+    const rows = await ctx.db.select().from(sliceResults).where(eq(sliceResults.modelFileId, modelFileId));
+    expect(rows).toHaveLength(1);
+    const [refilled] = rows;
+    expect(refilled?.gcodePurgedAt).toBeNull();
+    expect(refilled?.outputStorageKey).toMatch(/^slices\/.+\.gcode\.3mf$/);
+    expect(refilled?.partsJson.map((p) => p.outputStorageKey)).toEqual([refilled?.outputStorageKey]);
+    expect((await deps.storage.headObject(refilled?.outputStorageKey ?? '')).exists).toBe(true);
+    // A live cached row is a plain cache hit again.
+    expect(await processSlice(job(data()), deps)).toMatchObject({ cacheHit: true, sliceResultIds: [row.id] });
+    expect(transport.calls).toBe(2);
+  });
+
   it('rejects a file whose bytes no longer match the declared sha256, without calling the sandbox', async () => {
     const [row] = await ctx.db.select().from(modelFiles).where(eq(modelFiles.id, modelFileId));
     await deps.storage.putObject({ key: row?.storageKey ?? '', body: Buffer.from(asciiCubeStl(30)) });

@@ -691,7 +691,7 @@
     "provisionalNote": "Harga bersifat sementara sebelum tarif final diaktifkan; ongkir J&T dihitung di checkout.",
     "checkout": "Lanjut ke checkout",
     "blockedNeedsReview": "Ada item yang masih perlu ditinjau admin sebelum checkout dibuka.",
-    "blockedQuoteExpired": "Ada item dengan quote kedaluwarsa; tekan Hitung ulang pada item itu sebelum checkout.",
+    "blockedQuoteExpired": "Ada item dengan quote kedaluwarsa; tekan Hitung ulang atau Minta review ulang pada item itu sebelum checkout.",
     "needsReviewBadge": "Perlu ditinjau",
     "expiredBadge": "Quote kedaluwarsa",
     "uploadLabel": "File unggahan",
@@ -706,7 +706,10 @@
     "requoteRunning": "Menghitung ulang dengan profil terbaru…",
     "requoteFailed": "Gagal menghitung ulang. Coba lagi atau unggah ulang file.",
     "colourUnavailableBadge": "Warna habis",
-    "blockedColourUnavailable": "Ada warna yang baru saja habis; hapus item itu lalu pilih warna lain sebelum checkout."
+    "blockedColourUnavailable": "Ada warna yang baru saja habis; hapus item itu lalu pilih warna lain sebelum checkout.",
+    "requestReview": "Minta review ulang",
+    "requestReviewHint": "Harga hasil review sudah kedaluwarsa. Minta admin meninjau lagi; harga lama jadi acuan.",
+    "requestReviewFailed": "Gagal mengirim permintaan. Coba lagi."
   },
   "adminCatalog": {
     "title": "Katalog Library",
@@ -889,7 +892,10 @@
       "service": "{courier} · Layanan {service}",
       "weights": "Berat aktual {actual} g · Volumetrik {volumetric} g",
       "awb": "Nomor Resi J&T",
-      "awbPending": "Nomor resi akan muncul setelah paket diserahkan ke J&T."
+      "awbPending": "Nomor resi akan muncul setelah paket diserahkan ke J&T.",
+      "copyAwb": "Salin resi",
+      "awbCopied": "Resi tersalin",
+      "trackOnJnt": "Lacak di situs J&T"
     },
     "reorder": {
       "button": "Pesan lagi",
@@ -906,6 +912,9 @@
         "not_reorderable": "Hanya pesanan yang sudah selesai yang bisa dipesan lagi.",
         "unauthenticated": "Masuk dulu untuk memesan lagi."
       }
+    },
+    "tracking": {
+      "lastStatus": "Status kurir terakhir"
     }
   },
   "track": {
@@ -982,7 +991,9 @@
       "nothing_refundable": "Pesanan ini sudah direfund penuh.",
       "transfer_date_invalid": "Tanggal transfer tidak valid.",
       "transfer_date_in_future": "Tanggal transfer tidak boleh setelah hari ini.",
-      "not_paid": "Pesanan belum dibayar, jadi tidak ada yang direfund."
+      "not_paid": "Pesanan belum dibayar, jadi tidak ada yang direfund.",
+      "not_shipped": "Pesanan belum dikirim atau belum punya resi.",
+      "tracking_throttled": "Baru saja dicek. Coba lagi dalam 10 menit."
     },
     "refund": {
       "open": "Catat refund",
@@ -1049,8 +1060,19 @@
       "order_paid_after_cancel": "Pembayaran masuk setelah dibatalkan",
       "production_start": "Cetak dimulai",
       "production_complete": "Cetak selesai",
-      "production_fail": "Gagal cetak, masuk antrean lagi"
-    }
+      "production_fail": "Gagal cetak, masuk antrean lagi",
+      "order_tracking_refresh": "Cek resi diminta",
+      "order_auto_completed": "Selesai otomatis (kurir: terkirim)"
+    },
+    "trackingTitle": "Pelacakan J&T",
+    "trackingLastStatus": "Status kurir terakhir",
+    "trackingNone": "Belum ada data dari kurir.",
+    "trackingCheckedAt": "Dicek terakhir {when}",
+    "trackingNeverChecked": "Belum pernah dicek",
+    "trackingRefresh": "Perbarui",
+    "trackingQueued": "Permintaan cek dikirim ke J&T. Halaman dimuat ulang sebentar lagi.",
+    "trackingStale": "Resi macet",
+    "trackingStaleHint": "Tidak ada perubahan status kurir selama 14 hari atau lebih."
   },
   "adminProduction": {
     "title": "Antrean produksi",
@@ -1070,6 +1092,11 @@
     "downloadGcode": "G-code 3MF",
     "downloadModel": "Model asli",
     "noFiles": "Tidak ada file server. Slice manual dari model asli.",
+    "gcodePurged": "G-code sudah dihapus setelah masa simpan.",
+    "reslice": "Slice ulang",
+    "resliceRunning": "Mengiris ulang, biasanya kurang dari semenit…",
+    "resliceFailed": "Slice ulang gagal. Coba lagi atau slice manual dari model asli.",
+    "resliceNoModel": "Model asli sudah dihapus, tidak bisa diiris ulang.",
     "start": "Mulai cetak",
     "complete": "Selesai",
     "fail": "Gagal",
@@ -1144,7 +1171,8 @@
       "not_reviewable": "File ini tidak lagi menunggu review.",
       "not_found": "Review tidak ditemukan.",
       "forbidden": "Peranmu tidak boleh memutuskan review.",
-      "invalid_request": "Isian belum lengkap."
+      "invalid_request": "Isian belum lengkap.",
+      "not_expired": "Harga ini belum kedaluwarsa atau belum disetujui."
     },
     "sheet": {
       "approve": {
@@ -1154,7 +1182,8 @@
         "weight": "Estimasi berat per unit",
         "time": "Estimasi waktu cetak per unit",
         "notes": "Catatan internal (opsional)",
-        "confirm": "Setujui & kirim email"
+        "confirm": "Setujui & kirim email",
+        "suggested": "Harga dan estimasi dari review sebelumnya sudah terisi sebagai acuan; ubah bila perlu."
       },
       "reject": {
         "title": "Tolak file",
@@ -1162,7 +1191,17 @@
         "reason": "Alasan penolakan",
         "confirm": "Tolak & kirim email"
       }
-    }
+    },
+    "tabsLabel": "Tampilan",
+    "tabs": {
+      "pending": "Menunggu",
+      "expired": "Kedaluwarsa"
+    },
+    "expiredTitle": "Harga kedaluwarsa ({count})",
+    "expiredHint": "Harga yang sudah disetujui tetapi masa berlakunya habis, masih ada di keranjang pelanggan. Perpanjang untuk memberi masa berlaku baru dengan harga yang sama; pelanggan juga bisa meminta review ulang sendiri.",
+    "expiredEmpty": "Tidak ada harga review yang kedaluwarsa di keranjang.",
+    "expiredAt": "Kedaluwarsa {date}",
+    "extend": "Perpanjang"
   },
   "adminPrinters": {
     "title": "Printer & nozzle",
@@ -1369,6 +1408,13 @@
     "leadTime": "Median lunas → kirim",
     "hours": "{h} jam",
     "calibrationTitle": "Kalibrasi",
+    "gateReasons": {
+      "no_runs": "Belum ada data cetak nyata",
+      "too_few_runs": "Cetakan uji {runs} < {min}",
+      "weight_over": "Selisih berat {pct}% > {limit}%",
+      "time_over": "Selisih waktu {pct}% > {limit}%",
+      "combo_failed": "Kombinasi {combo} belum lolos"
+    },
     "gatePass": "Gerbang akurasi lolos: berat ≤ 5%, waktu ≤ 15% dari cetakan nyata.",
     "gateFail": "Gerbang akurasi belum lolos.",
     "runs": "Cetakan terukur",

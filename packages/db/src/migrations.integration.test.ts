@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { materials } from './schema/index.ts';
+import { MIGRATIONS_FOLDER } from './client.ts';
+import { materials, modelFiles, orders, user } from './schema/index.ts';
 import { dockerAvailable, startMigratedDb } from './test/pg.ts';
 
 describe.skipIf(!dockerAvailable)('migrations on an empty PostgreSQL 18', () => {
@@ -120,5 +123,70 @@ describe.skipIf(!dockerAvailable)('migrations on an empty PostgreSQL 18', () => 
       sql`select indexdef from pg_indexes where indexname = 'slice_results_cache_key_uidx'`,
     );
     expect(r.rows[0]?.indexdef).toContain('profile_version');
+  });
+
+  it('adds the M10a retention and tracking columns as nullable', async () => {
+    const expected: Record<string, string[]> = {
+      orders: ['closed_at'],
+      slice_results: ['gcode_purged_at'],
+      shipments: ['tracking_status', 'tracking_checked_at', 'tracking_changed_at'],
+    };
+    const r = await ctx.db.execute<{ table_name: string; column_name: string; is_nullable: string }>(
+      sql`select table_name, column_name, is_nullable from information_schema.columns
+          where table_schema = 'public' and table_name in ('orders', 'slice_results', 'shipments')`,
+    );
+    for (const [table, columns] of Object.entries(expected)) {
+      for (const column of columns) {
+        const col = r.rows.find((x) => x.table_name === table && x.column_name === column);
+        expect(col, `${table}.${column}`).toBeDefined();
+        expect(col?.is_nullable, `${table}.${column} nullable`).toBe('YES');
+      }
+    }
+  });
+
+  it('backfills closed_at for closed orders and anonymises filenames of deleted uploads', async () => {
+    await ctx.db.insert(user).values({ id: 'usr-backfill', name: 'B', email: 'b@backfill.test' });
+    const base = {
+      userId: 'usr-backfill',
+      subtotalIdr: 1000,
+      totalIdr: 1000,
+      shippingAddressSnapshotJson: {},
+      paymentExpiresAt: new Date('2026-01-02T00:00:00Z'),
+    };
+    const touched = new Date('2026-01-05T00:00:00Z');
+    await ctx.db.insert(orders).values([
+      { ...base, orderNumber: 'PLX-BF-DONE', status: 'completed', updatedAt: touched },
+      { ...base, orderNumber: 'PLX-BF-CANC', status: 'cancelled', updatedAt: touched },
+      { ...base, orderNumber: 'PLX-BF-SHIP', status: 'shipped', updatedAt: touched },
+    ]);
+    const file = { sha256: 'a'.repeat(64), sizeBytes: 1, storageKey: 'k' };
+    const [gone, kept] = await ctx.db
+      .insert(modelFiles)
+      .values([
+        { ...file, originalFilename: 'secret-name.stl', format: 'stl', deletedAt: touched },
+        { ...file, originalFilename: 'keep-name.3mf', format: '3mf' },
+      ])
+      .returning();
+
+    // Re-run the data statements of 0005 (the backfill) against the rows above.
+    const text = readFileSync(join(MIGRATIONS_FOLDER, '0005_retention_tracking.sql'), 'utf8');
+    const updates = text
+      .split('--> statement-breakpoint')
+      .map((x) => x.trim())
+      .filter((x) => x.startsWith('UPDATE '));
+    expect(updates).toHaveLength(2);
+    for (const statement of updates) await ctx.db.execute(sql.raw(statement));
+
+    const rows = await ctx.db.select().from(orders);
+    const byNumber = (n: string) => rows.find((o) => o.orderNumber === n);
+    expect(byNumber('PLX-BF-DONE')?.closedAt?.toISOString()).toBe(touched.toISOString());
+    expect(byNumber('PLX-BF-CANC')?.closedAt?.toISOString()).toBe(touched.toISOString());
+    expect(byNumber('PLX-BF-SHIP')?.closedAt).toBeNull();
+
+    const files = await ctx.db.select().from(modelFiles);
+    expect(files.find((f) => f.id === gone?.id)?.originalFilename).toBe(
+      `deleted-${(gone?.id ?? '').slice(0, 8)}.stl`,
+    );
+    expect(files.find((f) => f.id === kept?.id)?.originalFilename).toBe('keep-name.3mf');
   });
 });

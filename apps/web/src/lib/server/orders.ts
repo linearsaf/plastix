@@ -522,6 +522,25 @@ export async function processDuitkuWebhook(
   return Response.json({ ok: true, status: finalStatus });
 }
 
+/**
+ * The customer-safe slice of a shipment (M10-Q6): the courier's last status line only. The full
+ * timeline and check times (trackingHistoryJson, trackingChangedAt, trackingCheckedAt) stay in the admin.
+ */
+function customerShipment(row: typeof shipments.$inferSelect | undefined) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    courier: row.courier,
+    serviceCode: row.serviceCode,
+    weightGrams: row.weightGrams,
+    volumetricWeightGrams: row.volumetricWeightGrams,
+    shippingCostIdr: row.shippingCostIdr,
+    awbNumber: row.awbNumber,
+    status: row.status,
+    trackingStatus: row.trackingStatus,
+  };
+}
+
 export async function listCustomerOrders(db: Database, userId: string) {
   const rows = await db
     .select()
@@ -542,7 +561,7 @@ export async function listCustomerOrders(db: Database, userId: string) {
     ...order,
     items: itemRows.filter((i) => i.orderId === order.id),
     payment: paymentRows.find((p) => p.orderId === order.id) ?? null,
-    shipment: shipmentRows.find((s) => s.orderId === order.id) ?? null,
+    shipment: customerShipment(shipmentRows.find((s) => s.orderId === order.id)),
   }));
 }
 
@@ -564,7 +583,7 @@ export async function getCustomerOrder(db: Database, userId: string, orderNumber
     ...order,
     items,
     payment: payment ?? null,
-    shipment: shipment ?? null,
+    shipment: customerShipment(shipment),
   };
 }
 

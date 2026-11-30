@@ -1,10 +1,9 @@
 import { billableWeightGrams, type Destination, RajaOngkirClient, type ShippingService } from '@plastix/core';
 import { addresses, type Database } from '@plastix/db';
-import { loadEnv, rajaongkirEnv } from '@plastix/env';
+import { devSimulatorsAllowed, loadEnv, rajaongkirEnv } from '@plastix/env';
 import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { CartItemView } from './cart.ts';
-import { devSimulatorsAllowed } from './dev-simulators.ts';
 
 const DEFAULT_ORIGIN_TUBAN = '58966';
 const DEFAULT_FALLBACK_DIMS_MM: [number, number, number] = [80, 80, 50];

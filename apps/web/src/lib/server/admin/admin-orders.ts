@@ -1,11 +1,13 @@
 import {
   isFullyRefunded,
+  isTrackingStale,
   type ManualStep,
   manualStepsFor,
   normalizeAwb,
   ORDER_STATUSES,
   type OrderStatus,
   refundableIdr,
+  type TrackingEvent,
   transition,
   validateRefund,
 } from '@plastix/core';
@@ -26,6 +28,7 @@ import {
   type Mailer,
   type OrderEmailLocale,
   orderCancelledEmail,
+  orderCompletedEmail,
   orderRefundedEmail,
   orderShippedEmail,
 } from '@plastix/mail';
@@ -65,7 +68,7 @@ export type AdminOrderListQuery = z.input<typeof listQuerySchema>;
 
 const PAGE_SIZE = 20;
 
-export async function listAdminOrders(db: Database, query: AdminOrderListQuery = {}) {
+export async function listAdminOrders(db: Database, query: AdminOrderListQuery = {}, now: Date = new Date()) {
   const { status, q, page } = listQuerySchema.parse(query);
   const filters = [];
   if (status === 'active') filters.push(inArray(orders.status, [...ACTIVE_STATUSES]));
@@ -88,6 +91,8 @@ export async function listAdminOrders(db: Database, query: AdminOrderListQuery =
         customerName: user.name,
         customerEmail: user.email,
         awbNumber: shipments.awbNumber,
+        shippedAt: shipments.shippedAt,
+        trackingChangedAt: shipments.trackingChangedAt,
         itemCount: sql<number>`(select count(*)::int from ${orderItems} where ${orderItems.orderId} = ${orders.id})`,
       })
       .from(orders)
@@ -99,7 +104,12 @@ export async function listAdminOrders(db: Database, query: AdminOrderListQuery =
       .offset((page - 1) * PAGE_SIZE),
     db.select({ n: count() }).from(orders).innerJoin(user, eq(user.id, orders.userId)).where(where),
   ]);
-  return { items: rows, total: totalRow?.n ?? 0, page, pageSize: PAGE_SIZE };
+  const items = rows.map(({ shippedAt, trackingChangedAt, ...row }) => ({
+    ...row,
+    // Only a parcel still on the road can be stuck.
+    trackingStale: row.status === 'shipped' && isTrackingStale({ shippedAt, trackingChangedAt, now }),
+  }));
+  return { items, total: totalRow?.n ?? 0, page, pageSize: PAGE_SIZE };
 }
 
 const slotIdsOf = (snapshot: unknown): string[] => {
@@ -107,7 +117,7 @@ const slotIdsOf = (snapshot: unknown): string[] => {
   return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : [];
 };
 
-export async function getAdminOrder(db: Database, orderNumber: string) {
+export async function getAdminOrder(db: Database, orderNumber: string, now: Date = new Date()) {
   const [row] = await db
     .select({ order: orders, customerName: user.name, customerEmail: user.email })
     .from(orders)
@@ -189,7 +199,19 @@ export async function getAdminOrder(db: Database, orderNumber: string) {
       };
     }),
     payment: payment ?? null,
-    shipment: shipment ?? null,
+    shipment: shipment
+      ? {
+          ...shipment,
+          trackingHistory: shipment.trackingHistoryJson as TrackingEvent[],
+          trackingStale:
+            order.status === 'shipped' &&
+            isTrackingStale({
+              shippedAt: shipment.shippedAt,
+              trackingChangedAt: shipment.trackingChangedAt,
+              now,
+            }),
+        }
+      : null,
     jobs: jobs.map((j) => j.job),
     refunds: refundRows,
     refundedIdr,
@@ -253,7 +275,10 @@ export async function advanceOrder(
       throw new AdminOrderError('step_not_allowed', 409);
     if (step === 'ship' && !awb) throw new AdminOrderError('awb_invalid');
     const to = transition(order.status, step).status;
-    await tx.update(orders).set({ status: to }).where(eq(orders.id, order.id));
+    await tx
+      .update(orders)
+      .set({ status: to, ...(to === 'completed' ? { closedAt: deps.now ?? new Date() } : {}) })
+      .where(eq(orders.id, order.id));
     if (step === 'ship' && awb) {
       await tx
         .update(shipments)
@@ -287,6 +312,20 @@ export async function advanceOrder(
             orderUrl: orderUrl(deps, orderNumber),
             awbNumber: awb,
             serviceCode: shipment?.serviceCode ?? null,
+          })
+        : null,
+    );
+  }
+  if (step === 'complete') {
+    const customer = await customerOf(db, result.order.userId);
+    await sendSafely(deps, () =>
+      customer
+        ? orderCompletedEmail({
+            to: customer.email,
+            locale: deps.locale ?? 'id',
+            customerName: customer.name,
+            orderNumber,
+            orderUrl: orderUrl(deps, orderNumber),
           })
         : null,
     );
@@ -331,7 +370,10 @@ export async function cancelOrder(
       );
     }
     const { status, refundRequired } = transition(order.status, 'cancel');
-    await tx.update(orders).set({ status }).where(eq(orders.id, order.id));
+    await tx
+      .update(orders)
+      .set({ status, closedAt: deps.now ?? new Date() })
+      .where(eq(orders.id, order.id));
     if (!refundRequired) {
       await tx
         .update(payments)
@@ -440,4 +482,40 @@ export async function recordRefund(
       : null,
   );
   return { refundedIdr: result.after, fullyRefunded: result.full };
+}
+
+const TRACKING_REFRESH_THROTTLE_MS = 10 * 60_000;
+
+/**
+ * Asks the worker to re-check one parcel with J&T now. `tracking_checked_at` is stamped before the
+ * job is queued so a double click (or two staff) falls inside the window and is refused.
+ */
+export async function refreshTracking(
+  db: Database,
+  actorId: string,
+  orderNumber: string,
+  deps: { trigger: (orderId: string) => Promise<void>; now?: Date },
+): Promise<void> {
+  const now = deps.now ?? new Date();
+  const orderId = await db.transaction(async (tx) => {
+    const order = await loadForUpdate(tx, orderNumber);
+    const [shipment] = await tx.select().from(shipments).where(eq(shipments.orderId, order.id)).limit(1);
+    if (order.status !== 'shipped' || !shipment?.awbNumber) throw new AdminOrderError('not_shipped', 409);
+    if (
+      shipment.trackingCheckedAt &&
+      shipment.trackingCheckedAt.getTime() > now.getTime() - TRACKING_REFRESH_THROTTLE_MS
+    ) {
+      throw new AdminOrderError('tracking_throttled', 429);
+    }
+    await tx.update(shipments).set({ trackingCheckedAt: now }).where(eq(shipments.id, shipment.id));
+    await audit(tx, {
+      actorId,
+      action: 'order.tracking_refresh',
+      entityType: 'order',
+      entityId: orderNumber,
+      payload: { awb: shipment.awbNumber },
+    });
+    return order.id;
+  });
+  await deps.trigger(orderId);
 }

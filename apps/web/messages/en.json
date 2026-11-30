@@ -691,7 +691,7 @@
     "provisionalNote": "Prices remain provisional until final tariffs are enabled; J&T shipping is calculated at checkout.",
     "checkout": "Proceed to checkout",
     "blockedNeedsReview": "One or more items still need manual review before checkout.",
-    "blockedQuoteExpired": "An item has an expired quote; press Recalculate on it before checkout.",
+    "blockedQuoteExpired": "Some items have an expired quote; press Recalculate or Request a new review on that item before checkout.",
     "needsReviewBadge": "Needs review",
     "expiredBadge": "Quote expired",
     "uploadLabel": "Uploaded file",
@@ -706,7 +706,10 @@
     "requoteRunning": "Recalculating with the latest profile…",
     "requoteFailed": "Could not recalculate. Try again or upload the file again.",
     "colourUnavailableBadge": "Colour sold out",
-    "blockedColourUnavailable": "A colour just sold out; remove that item and pick another colour before checkout."
+    "blockedColourUnavailable": "A colour just sold out; remove that item and pick another colour before checkout.",
+    "requestReview": "Request a new review",
+    "requestReviewHint": "The reviewed price has expired. Ask the team to look again; the old price is their starting point.",
+    "requestReviewFailed": "Could not send the request. Try again."
   },
   "adminCatalog": {
     "title": "Library Catalog",
@@ -889,7 +892,10 @@
       "service": "{courier} · Service {service}",
       "weights": "Actual {actual} g · Volumetric {volumetric} g",
       "awb": "J&T Tracking Number",
-      "awbPending": "Tracking number will appear once the parcel is handed to J&T."
+      "awbPending": "Tracking number will appear once the parcel is handed to J&T.",
+      "copyAwb": "Copy waybill",
+      "awbCopied": "Waybill copied",
+      "trackOnJnt": "Track on the J&T site"
     },
     "reorder": {
       "button": "Order again",
@@ -906,6 +912,9 @@
         "not_reorderable": "Only completed orders can be ordered again.",
         "unauthenticated": "Sign in to order again."
       }
+    },
+    "tracking": {
+      "lastStatus": "Last courier status"
     }
   },
   "track": {
@@ -982,7 +991,9 @@
       "nothing_refundable": "This order is already fully refunded.",
       "transfer_date_invalid": "Invalid transfer date.",
       "transfer_date_in_future": "The transfer date cannot be after today.",
-      "not_paid": "The order was never paid, so there is nothing to refund."
+      "not_paid": "The order was never paid, so there is nothing to refund.",
+      "not_shipped": "The order is not shipped or has no waybill yet.",
+      "tracking_throttled": "Just checked. Try again in 10 minutes."
     },
     "refund": {
       "open": "Record refund",
@@ -1049,8 +1060,19 @@
       "order_paid_after_cancel": "Payment arrived after cancellation",
       "production_start": "Print started",
       "production_complete": "Print finished",
-      "production_fail": "Print failed, queued again"
-    }
+      "production_fail": "Print failed, queued again",
+      "order_tracking_refresh": "Tracking check requested",
+      "order_auto_completed": "Completed automatically (courier: delivered)"
+    },
+    "trackingTitle": "J&T tracking",
+    "trackingLastStatus": "Last courier status",
+    "trackingNone": "No courier data yet.",
+    "trackingCheckedAt": "Last checked {when}",
+    "trackingNeverChecked": "Never checked",
+    "trackingRefresh": "Refresh",
+    "trackingQueued": "Check requested from J&T. The page reloads in a moment.",
+    "trackingStale": "Tracking stuck",
+    "trackingStaleHint": "No courier status change for 14 days or more."
   },
   "adminProduction": {
     "title": "Production queue",
@@ -1070,6 +1092,11 @@
     "downloadGcode": "G-code 3MF",
     "downloadModel": "Original model",
     "noFiles": "No server file. Slice the original model by hand.",
+    "gcodePurged": "The G-code was deleted after the retention period.",
+    "reslice": "Re-slice",
+    "resliceRunning": "Re-slicing, usually under a minute…",
+    "resliceFailed": "Re-slice failed. Try again or slice the original model by hand.",
+    "resliceNoModel": "The original model is deleted, so it cannot be re-sliced.",
     "start": "Start print",
     "complete": "Done",
     "fail": "Failed",
@@ -1144,7 +1171,8 @@
       "not_reviewable": "This file is no longer waiting for review.",
       "not_found": "Review not found.",
       "forbidden": "Your role cannot decide reviews.",
-      "invalid_request": "Some fields are missing."
+      "invalid_request": "Some fields are missing.",
+      "not_expired": "This price has not expired or was never approved."
     },
     "sheet": {
       "approve": {
@@ -1154,7 +1182,8 @@
         "weight": "Weight estimate per unit",
         "time": "Print time estimate per unit",
         "notes": "Internal note (optional)",
-        "confirm": "Approve & send email"
+        "confirm": "Approve & send email",
+        "suggested": "The previous review's price and estimate are filled in as a starting point; change them if needed."
       },
       "reject": {
         "title": "Reject file",
@@ -1162,7 +1191,17 @@
         "reason": "Reason",
         "confirm": "Reject & send email"
       }
-    }
+    },
+    "tabsLabel": "View",
+    "tabs": {
+      "pending": "Waiting",
+      "expired": "Expired"
+    },
+    "expiredTitle": "Expired prices ({count})",
+    "expiredHint": "Approved prices whose validity ran out while still in a customer's cart. Extend to give the same price a new validity window; customers can also request a new review themselves.",
+    "expiredEmpty": "No expired review prices in carts.",
+    "expiredAt": "Expired {date}",
+    "extend": "Extend"
   },
   "adminPrinters": {
     "title": "Printers & nozzles",
@@ -1369,6 +1408,13 @@
     "leadTime": "Median paid → shipped",
     "hours": "{h} h",
     "calibrationTitle": "Calibration",
+    "gateReasons": {
+      "no_runs": "No real print data yet",
+      "too_few_runs": "Test prints {runs} < {min}",
+      "weight_over": "Weight error {pct}% > {limit}%",
+      "time_over": "Time error {pct}% > {limit}%",
+      "combo_failed": "Combination {combo} has not passed yet"
+    },
     "gatePass": "Accuracy gate passed: weight ≤ 5%, time ≤ 15% on real prints.",
     "gateFail": "Accuracy gate not passed yet.",
     "runs": "Measured prints",

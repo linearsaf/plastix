@@ -130,4 +130,100 @@ describe('AdminOrderPanel', () => {
     renderPanel({ detail: detail('cancelled', { paidAfterCancel: true }) });
     expect(screen.getByRole('alert')).toHaveTextContent('Pembayaran masuk setelah pesanan dibatalkan');
   });
+
+  it('labels the worker auto-completion in the history instead of the raw action', () => {
+    renderPanel({
+      detail: detail('completed', {
+        shipment: { serviceCode: 'EZ', awbNumber: 'JP1234567890', trackingHistory: [] },
+        history: [
+          {
+            id: 'a2',
+            action: 'order.auto_completed',
+            actorId: null,
+            payload: { to: 'completed' },
+            at: '2026-12-06T03:00:00.000Z',
+          },
+        ],
+      }),
+    });
+    expect(screen.getByText('Selesai otomatis (kurir: terkirim)')).toBeInTheDocument();
+    expect(screen.queryByText('order.auto_completed')).toBeNull();
+  });
+
+  describe('J&T tracking', () => {
+    const shippedDetail = (shipment: Record<string, unknown> = {}) =>
+      detail('shipped', {
+        manualSteps: ['complete'],
+        shipment: {
+          serviceCode: 'EZ',
+          awbNumber: 'JP1234567890',
+          trackingStatus: 'Paket dalam perjalanan',
+          trackingCheckedAt: '2026-12-05T08:00:00.000Z',
+          trackingStale: false,
+          trackingHistory: [
+            { at: '2026-12-04 09:00:00', description: 'Paket diterima di gudang', city: 'SURABAYA' },
+            { at: '2026-12-05 07:30:00', description: 'Paket dalam perjalanan', city: 'JAKARTA' },
+          ],
+          ...shipment,
+        },
+      });
+
+    it('shows the last courier status, events newest first and when it was last checked', () => {
+      renderPanel({ detail: shippedDetail() });
+      const section = screen.getByRole('region', { name: 'Pelacakan J&T' });
+      expect(section).toHaveTextContent('Status kurir terakhir');
+      expect(section).toHaveTextContent(/Dicek terakhir/);
+      const events = screen.getAllByTestId('tracking-event');
+      expect(events[0]).toHaveTextContent('Paket dalam perjalanan');
+      expect(events[1]).toHaveTextContent('Paket diterima di gudang');
+      expect(screen.queryByText('Resi macet')).toBeNull();
+    });
+
+    it('queues a check, says so, and reloads the data after 3 seconds', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const spy = fetchMock(202, { queued: true });
+      renderPanel({ detail: shippedDetail() });
+      fireEvent.click(screen.getByRole('button', { name: 'Perbarui' }));
+      expect(await screen.findByText(/Permintaan cek dikirim/)).toBeInTheDocument();
+      expect(spy.mock.calls[0]?.[0]).toBe('/api/admin/orders/PLX-20261129-ABC123/tracking');
+      expect(spy.mock.calls[0]?.[1]?.method).toBe('POST');
+      expect(refresh).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(refresh).toHaveBeenCalledTimes(1);
+      vi.useRealTimers();
+    });
+
+    it('explains a throttled click instead of queueing', async () => {
+      fetchMock(429, { reason: 'tracking_throttled' });
+      renderPanel({ detail: shippedDetail() });
+      fireEvent.click(screen.getByRole('button', { name: 'Perbarui' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Coba lagi dalam 10 menit');
+      expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it('keeps the courier timeline read-only once the order is completed', () => {
+      const shipped = shippedDetail({ trackingStale: true });
+      renderPanel({
+        detail: { ...shipped, order: { ...shipped.order, status: 'completed' }, manualSteps: [] },
+      });
+      const section = screen.getByRole('region', { name: 'Pelacakan J&T' });
+      expect(section).toHaveTextContent('Status kurir terakhir');
+      expect(section).toHaveTextContent(/Dicek terakhir/);
+      expect(screen.getAllByTestId('tracking-event')).toHaveLength(2);
+      expect(screen.queryByRole('button', { name: 'Perbarui' })).toBeNull();
+      expect(screen.queryByText('Resi macet')).toBeNull();
+      cleanup();
+      const empty = shippedDetail({ trackingHistory: [] });
+      renderPanel({ detail: { ...empty, order: { ...empty.order, status: 'completed' } } });
+      expect(screen.queryByRole('region', { name: 'Pelacakan J&T' })).toBeNull();
+    });
+
+    it('flags a stuck parcel with a badge and has no refresh button before shipping', () => {
+      renderPanel({ detail: shippedDetail({ trackingStale: true }) });
+      expect(screen.getByText('Resi macet')).toHaveClass('sq-badge');
+      cleanup();
+      renderPanel({ detail: detail('packed', { manualSteps: ['ship'] }) });
+      expect(screen.queryByRole('button', { name: 'Perbarui' })).toBeNull();
+    });
+  });
 });

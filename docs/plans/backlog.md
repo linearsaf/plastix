@@ -19,35 +19,30 @@ Sumber: review per task + review akhir M0 (PR #1).
 
 - Diselesaikan di M8 (`requireSession('/checkout', { verified: true })`, deduplikasi item saat merge keranjang, CTA keranjang di `/unggah`, ongkir J&T volumetrik, checkout & Duitku webhook, PDF invoice, serta scheduler kedaluwarsa 24 jam).
 
-## Dari review akhir M9 (PR #16)
+## Dari review M10a (30 Nov 2026)
 
-- Item library di pesanan tidak membawa `sliceResultId`, jadi produksi tidak punya G-code server untuk item library; simpan slice kurasi saat checkout mengunci harga.
-- Harga review yang kedaluwarsa tidak bisa diperpanjang: `/admin/reviews` hanya menampilkan review yang belum diputuskan dan keranjang menyembunyikan "Hitung ulang" untuk baris harga review.
-- Tile "Dibayar" di ringkasan `/admin` menaut ke `?status=paid`, tapi filter `/admin/orders` belum punya `paid`.
-- "Pesan lagi" yang diulang menduplikasi baris upload di keranjang.
-- Baris `model_files` yang sudah dihapus (retensi/hapus akun) masih menyimpan `original_filename`; timpa saat `deleted_at` diisi.
-- Keranjang mengalikan berat dengan jumlah unit tapi tidak durasi cetak.
-- Alasan gerbang kalibrasi dari `@plastix/core` selalu berbahasa Indonesia, juga di `/en`.
+- `addUploadItemToCart` menerima slice yang G-code-nya sudah di-purge; paksa `quoteExpiresAt = now` bila `gcode_purged_at` terisi supaya "Hitung ulang" mengisi ulang barisnya.
+- "Slice ulang" hanya muncul untuk job aktif (QUEUED/PRINTING); belum ada alur cetak ulang untuk pesanan yang sudah Selesai (premis R8). Fitur baru bila dibutuhkan.
+- Retensi G-code dan pelacakan resi: satu baris yang melempar error membatalkan seluruh run (dan `pruneStale` ikut terlewat); bungkus per baris dengan try/catch.
+- Audit `order.expired` masih memakai uuid pesanan sebagai `entityId`, jadi tidak tampil di riwayat admin; samakan dengan nomor pesanan.
+- "Pesan lagi" setelah "Hitung ulang" pindah ke slice baru membuat baris kedua (kunci dedupe memuat `sliceResultId`).
+- `order_items.title` masih menyimpan nama file asli setelah file dianonimkan; putuskan apakah termasuk data pribadi (UU PDP).
+- Kunci React event pelacakan bisa bentrok untuk baris kurir yang sama persis; tambahkan indeks.
+- Komentar `scripts/check-workflows.mjs` menyebut ref `docker://` di luar cakupan, padahal kodenya menolaknya.
+- E2E lokal memotong stok filamen nyata (±42,5 g per run) di DB dev.
 
-## M10 — ditunda dari M9 (keputusan Saf 29 Nov 2026)
-
-- Retensi G-code pesanan: hapus 30 hari setelah Selesai (PRD §10), sebagai scheduler di `QUEUE_MAINTENANCE`.
-- E2E #4 operasional: lunas → Antre → Mulai cetak → aktual → Dikemas → resi → Selesai di 390 px.
-- Pelacakan resi RajaOngkir (lacak resi Komerce v1, simpan ke `shipments.tracking_history_json`, auto-Selesai saat terkirim).
-
-## M10 — dari M5 (auth)
+## M10b — dari M5 (auth)
 
 - API Better Auth sign-up masih membedakan email terdaftar lewat status (UI sudah netral); tinjau saat security review.
 - Tanda "G" Google monokrom (aturan tanpa hex); cek pedoman merek Google sebelum peluncuran.
 - SMTP Zoho produksi + SPF/DKIM/DMARC untuk domain pengirim; rate limit auth aktif hanya di production (Better Auth default).
 - Sambungkan link Google: uji klik nyata oleh Saf (redirect URI dev sudah benar), lalu tambahkan origin produksi di Google Console.
+- Worker produksi wajib `NODE_ENV=production` (tanpa itu tracker bisa jatuh ke simulator); masukkan ke checklist deploy.
 
-## M10 — hardening
+## M10b — hardening
 
 - Skrip migrasi storage `fs` → R2 dengan verifikasi SHA-256 (port `../plastix/packages/storage/src/migrate-to-s3.ts`).
-
-- `cancel-in-progress` CI juga membatalkan run `push` ke `main`; batasi ke PR (`${{ github.event_name == 'pull_request' }}`) saat deploy jalan dari `main`.
-- Pin action ke commit SHA + `persist-credentials: false` di checkout.
+- Uji CI pertama untuk batas rate limit Better Auth produksi pada sign-up E2E.
 
 ## Edit PRD berikutnya
 

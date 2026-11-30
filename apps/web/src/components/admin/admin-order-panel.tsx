@@ -1,9 +1,9 @@
 'use client';
 
 import { ORDER_STATUSES, type OrderStatus } from '@plastix/core';
-import { AlertTriangle, ArrowLeft, Factory, PackageCheck, Truck } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Factory, PackageCheck, RefreshCw, Truck } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
 import { TextField } from '@/components/ui/text-field.tsx';
 import { Link, useRouter } from '@/i18n/navigation.ts';
@@ -53,11 +53,25 @@ export function AdminOrderPanel({ detail, canUpdate, canRefund }: AdminOrderPane
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'cancel' | 'refund' | null>(null);
+  const [trackingBusy, setTrackingBusy] = useState(false);
+  const [trackingQueued, setTrackingQueued] = useState(false);
+  const [trackingError, setTrackingError] = useState<string | null>(null);
+  const reloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // The worker needs a moment to ask J&T; the pending reload must not outlive the panel.
+  useEffect(
+    () => () => {
+      if (reloadTimer.current) clearTimeout(reloadTimer.current);
+    },
+    [],
+  );
 
   const paid = order.paidAt !== null;
   const steps = detail.manualSteps;
   const canCancel = canUpdate && steps.includes('cancel') && (!paid || canRefund);
   const canRecordRefund = canRefund && paid && detail.refundableIdr > 0;
+  // Admin is the only place to read the courier timeline (complaints), so it outlives delivery.
+  const showTrackingHistory = status === 'completed' && (detail.shipment?.trackingHistory.length ?? 0) > 0;
   const base = `/api/admin/orders/${encodeURIComponent(order.orderNumber)}`;
 
   const errorText = (reason: string) =>
@@ -79,6 +93,24 @@ export function AdminOrderPanel({ detail, canUpdate, canRefund }: AdminOrderPane
     setSheet(null);
     router.refresh();
     return true;
+  }
+
+  async function refreshTracking() {
+    setTrackingBusy(true);
+    setTrackingError(null);
+    const res = await postAdmin(`${base}/tracking`, {});
+    setTrackingBusy(false);
+    if (!res.ok) {
+      setTrackingQueued(false);
+      setTrackingError(errorText(res.reason));
+      return;
+    }
+    setTrackingQueued(true);
+    if (reloadTimer.current) clearTimeout(reloadTimer.current);
+    reloadTimer.current = setTimeout(() => {
+      setTrackingQueued(false);
+      router.refresh();
+    }, 3000);
   }
 
   function onShip(event: FormEvent<HTMLFormElement>) {
@@ -391,6 +423,91 @@ export function AdminOrderPanel({ detail, canUpdate, canRefund }: AdminOrderPane
           )}
         </Panel>
       </div>
+
+      {detail.shipment?.awbNumber && (status === 'shipped' || showTrackingHistory) && (
+        <section
+          data-squircle={28}
+          aria-labelledby="tracking-title"
+          className="sq-panel flex flex-col gap-4 border border-line bg-raised p-5 sm:p-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <h2
+                id="tracking-title"
+                className="text-[16px] font-extrabold font-stretch-[110%] tracking-[-0.01em] text-ink"
+              >
+                {t('trackingTitle')}
+              </h2>
+              {status === 'shipped' && detail.shipment.trackingStale && (
+                <span
+                  data-squircle={8}
+                  title={t('trackingStaleHint')}
+                  className="sq-badge inline-flex h-6 items-center border border-fail/30 bg-fail/10 px-2 text-[12px] font-semibold text-fail"
+                >
+                  {t('trackingStale')}
+                </span>
+              )}
+            </div>
+            {status === 'shipped' && canUpdate && (
+              <Button variant="secondary" loading={trackingBusy} onClick={() => void refreshTracking()}>
+                <RefreshCw aria-hidden="true" />
+                {t('trackingRefresh')}
+              </Button>
+            )}
+          </div>
+
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-[12px] font-semibold text-ink-soft">{t('trackingLastStatus')}</dt>
+              <dd className="text-[14.5px] font-semibold text-ink">
+                {detail.shipment.trackingStatus ?? t('trackingNone')}
+              </dd>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-[12px] font-semibold text-ink-soft">{t('awb')}</dt>
+              <dd className="font-mono text-[14px] break-all text-ink">{detail.shipment.awbNumber}</dd>
+            </div>
+          </dl>
+
+          <p className="text-[12.5px] text-ink-soft">
+            {detail.shipment.trackingCheckedAt
+              ? t('trackingCheckedAt', { when: when(detail.shipment.trackingCheckedAt) })
+              : t('trackingNeverChecked')}
+          </p>
+
+          {trackingQueued && (
+            <p role="status" className="text-[14px] font-medium text-ok-ink">
+              {t('trackingQueued')}
+            </p>
+          )}
+          {trackingError && (
+            <p role="alert" className="text-[14px] font-medium text-fail">
+              {trackingError}
+            </p>
+          )}
+
+          {detail.shipment.trackingHistory.length > 0 && (
+            <ol className="flex flex-col gap-2 border-t border-line pt-3">
+              {[...detail.shipment.trackingHistory]
+                .sort((a, b) => b.at.localeCompare(a.at))
+                .map((e) => (
+                  <li
+                    // Courier lines carry no id; time + text + city identify one.
+                    key={`${e.at}|${e.description}|${e.city}`}
+                    data-testid="tracking-event"
+                    className="grid grid-cols-[auto_1fr] gap-x-3 text-[13.5px]"
+                  >
+                    <span className="font-mono text-[12px] text-ink-soft">{e.at}</span>
+                    <span className="text-ink">
+                      {e.description}
+                      {e.city ? <span className="text-ink-soft"> · {e.city}</span> : null}
+                    </span>
+                  </li>
+                ))}
+            </ol>
+          )}
+        </section>
+      )}
 
       <Panel title={t('historyTitle')}>
         <ol className="flex flex-col gap-2.5">

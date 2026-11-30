@@ -10,7 +10,9 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   reporter: ci ? [['list'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL, locale: 'id-ID', trace: 'retain-on-failure' },
+  // actionTimeout: a click or fill on a missing element fails at that step instead of hanging
+  // until the test timeout and surfacing as an unrelated error in a `finally`.
+  use: { baseURL, locale: 'id-ID', trace: 'retain-on-failure', actionTimeout: 15_000 },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     // CI serves the production build (`next build` ran before); locally the dev server is reused.

@@ -20,6 +20,7 @@ import {
   getAdminOrder,
   listAdminOrders,
   recordRefund,
+  refreshTracking,
 } from './admin-orders.ts';
 import { syncOrderProgress } from './production-sync.ts';
 import { adminFixtures, OWNER, RecordingMailer, STAFF } from './test-fixtures.ts';
@@ -137,7 +138,10 @@ describe.skipIf(!dockerAvailable)('admin orders & paid webhook (M9 Task 3)', () 
       .where(inArray(productionJobs.orderItemId, itemIds));
     expect(await ctx.db.transaction((tx) => syncOrderProgress(tx, order.id, STAFF))).toBe('qc');
 
+    const closedAtOf = async () =>
+      (await ctx.db.select({ c: orders.closedAt }).from(orders).where(eq(orders.id, order.id)))[0]?.c;
     expect(await advanceOrder(ctx.db, STAFF, order.orderNumber, { step: 'qc_pass' }, deps)).toBe('packed');
+    expect(await closedAtOf()).toBeNull();
     await expect(
       advanceOrder(ctx.db, STAFF, order.orderNumber, { step: 'ship', awb: 'JP-12' }, deps),
     ).rejects.toMatchObject({ code: 'awb_invalid' });
@@ -147,11 +151,23 @@ describe.skipIf(!dockerAvailable)('admin orders & paid webhook (M9 Task 3)', () 
     const [ship] = await ctx.db.select().from(shipments).where(eq(shipments.orderId, order.id));
     expect(ship?.awbNumber).toBe('JP1234567890');
     expect(ship?.shippedAt).toBeInstanceOf(Date);
+    expect(await closedAtOf()).toBeNull();
     expect(mailer.sent.at(-1)?.text).toContain('JP1234567890');
 
-    expect(await advanceOrder(ctx.db, STAFF, order.orderNumber, { step: 'complete' }, deps)).toBe(
-      'completed',
-    );
+    const completedAt = new Date('2026-12-01T08:00:00.000Z');
+    expect(
+      await advanceOrder(
+        ctx.db,
+        STAFF,
+        order.orderNumber,
+        { step: 'complete' },
+        { ...deps, now: completedAt },
+      ),
+    ).toBe('completed');
+    expect((await closedAtOf())?.toISOString()).toBe(completedAt.toISOString());
+    // Manual Selesai tells the customer the order was delivered, like the tracking poller does.
+    expect(mailer.sent.at(-1)?.subject).toBe(`Pesanan Plastix ${order.orderNumber} sudah diterima`);
+    expect(mailer.sent.at(-1)?.text).toContain(`/pesanan/${order.orderNumber}`);
     const steps = await ctx.db
       .select()
       .from(auditLogs)
@@ -164,6 +180,85 @@ describe.skipIf(!dockerAvailable)('admin orders & paid webhook (M9 Task 3)', () 
     expect(steps.every((s) => s.actorId === STAFF)).toBe(true);
   });
 
+  it('refreshes tracking once per 10 minutes, only for a shipped order with a receipt', async () => {
+    const { order } = await createPaidOrder();
+    const calls: string[] = [];
+    const trigger = async (orderId: string) => {
+      calls.push(orderId);
+    };
+    const t0 = new Date('2026-12-05T08:00:00.000Z');
+
+    // Not shipped yet: nothing to ask the courier about.
+    await expect(
+      refreshTracking(ctx.db, STAFF, order.orderNumber, { trigger, now: t0 }),
+    ).rejects.toMatchObject({ code: 'not_shipped', status: 409 });
+    expect(calls).toEqual([]);
+
+    await ctx.db.update(orders).set({ status: 'shipped' }).where(eq(orders.id, order.id));
+    await ctx.db
+      .update(shipments)
+      .set({ awbNumber: 'JP1234567890', status: 'SHIPPED', shippedAt: t0 })
+      .where(eq(shipments.orderId, order.id));
+
+    await refreshTracking(ctx.db, STAFF, order.orderNumber, { trigger, now: t0 });
+    expect(calls).toEqual([order.id]);
+    const [row] = await ctx.db.select().from(shipments).where(eq(shipments.orderId, order.id));
+    expect(row?.trackingCheckedAt?.toISOString()).toBe(t0.toISOString());
+
+    // A double click lands inside the window and is throttled before the queue is touched.
+    await expect(
+      refreshTracking(ctx.db, STAFF, order.orderNumber, {
+        trigger,
+        now: new Date(t0.getTime() + 9 * 60_000),
+      }),
+    ).rejects.toMatchObject({ code: 'tracking_throttled', status: 429 });
+    expect(calls).toHaveLength(1);
+
+    await refreshTracking(ctx.db, STAFF, order.orderNumber, {
+      trigger,
+      now: new Date(t0.getTime() + 11 * 60_000),
+    });
+    expect(calls).toHaveLength(2);
+
+    const audits = await ctx.db
+      .select()
+      .from(auditLogs)
+      .where(and(eq(auditLogs.entityId, order.orderNumber), eq(auditLogs.action, 'order.tracking_refresh')));
+    expect(audits).toHaveLength(2);
+    expect(audits.every((a) => a.actorId === STAFF)).toBe(true);
+  });
+
+  it('flags a shipment with no tracking change for 14 days in the list and the detail', async () => {
+    const { order } = await createPaidOrder();
+    const now = new Date('2026-12-20T00:00:00.000Z');
+    await ctx.db.update(orders).set({ status: 'shipped' }).where(eq(orders.id, order.id));
+    await ctx.db
+      .update(shipments)
+      .set({
+        awbNumber: 'JP7654321098',
+        status: 'SHIPPED',
+        shippedAt: new Date('2026-12-05T00:00:00.000Z'),
+        trackingStatus: 'Paket diterima di gudang',
+        trackingHistoryJson: [{ at: '2026-12-05 10:00:00', description: 'Paket diterima', city: 'SURABAYA' }],
+      })
+      .where(eq(shipments.orderId, order.id));
+
+    const list = await listAdminOrders(ctx.db, { q: order.orderNumber }, now);
+    expect(list.items[0]?.trackingStale).toBe(true);
+    const detail = await getAdminOrder(ctx.db, order.orderNumber, now);
+    expect(detail?.shipment?.trackingStale).toBe(true);
+    expect(detail?.shipment?.trackingStatus).toBe('Paket diterima di gudang');
+    expect(detail?.shipment?.trackingHistory).toHaveLength(1);
+
+    // A fresh change clears the flag.
+    await ctx.db
+      .update(shipments)
+      .set({ trackingChangedAt: new Date('2026-12-18T00:00:00.000Z') })
+      .where(eq(shipments.orderId, order.id));
+    const fresh = await listAdminOrders(ctx.db, { q: order.orderNumber }, now);
+    expect(fresh.items[0]?.trackingStale).toBe(false);
+  });
+
   it('cancels a queued order, drops its jobs and releases the reserved stock', async () => {
     const mailer = new RecordingMailer();
     const hijauBefore = await reserved(hijauId);
@@ -173,16 +268,18 @@ describe.skipIf(!dockerAvailable)('admin orders & paid webhook (M9 Task 3)', () 
     await expect(
       cancelOrder(ctx.db, OWNER, order.orderNumber, { reason: '  ' }, { mailer, appUrl: 'http://x' }),
     ).rejects.toMatchObject({ code: 'reason_required' });
+    const cancelledAt = new Date('2026-12-02T09:00:00.000Z');
     await cancelOrder(
       ctx.db,
       OWNER,
       order.orderNumber,
       { reason: 'Stok habis' },
-      { mailer, appUrl: 'http://x' },
+      { mailer, appUrl: 'http://x', now: cancelledAt },
     );
 
     const detail = await getAdminOrder(ctx.db, order.orderNumber);
     expect(detail?.order.status).toBe('cancelled');
+    expect(detail?.order.closedAt?.toISOString()).toBe(cancelledAt.toISOString());
     expect(detail?.jobs).toHaveLength(0);
     expect(detail?.refundableIdr).toBe(100_000);
     expect(await reserved(hijauId)).toBe(hijauBefore);

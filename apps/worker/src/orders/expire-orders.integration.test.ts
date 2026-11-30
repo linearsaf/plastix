@@ -106,9 +106,11 @@ describeWithDocker('expireUnpaidOrders integration', () => {
 
     const [expiredRow] = await db.select().from(orders).where(eq(orders.id, expiredOrder.id));
     expect(expiredRow?.status).toBe('cancelled');
+    expect(expiredRow?.closedAt?.toISOString()).toBe(now.toISOString());
 
     const [freshRow] = await db.select().from(orders).where(eq(orders.id, freshOrder.id));
     expect(freshRow?.status).toBe('awaiting_payment');
+    expect(freshRow?.closedAt).toBeNull();
 
     const [expiredPayment] = await db.select().from(payments).where(eq(payments.orderId, expiredOrder.id));
     expect(expiredPayment?.status).toBe('EXPIRED');

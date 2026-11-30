@@ -63,6 +63,7 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [checking, setChecking] = useState(false);
   const [copiedVa, setCopiedVa] = useState(false);
+  const [copiedAwb, setCopiedAwb] = useState(false);
 
   const isAwaitingPayment = order.status === 'awaiting_payment';
   const isPaidOrFurther = order.status !== 'awaiting_payment' && order.status !== 'cancelled';
@@ -113,6 +114,16 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
       await navigator.clipboard.writeText(va);
       setCopiedVa(true);
       setTimeout(() => setCopiedVa(false), 2000);
+    } catch {
+      // Ignore clipboard denials in non-secure test environments.
+    }
+  }
+
+  async function copyAwb(awb: string) {
+    try {
+      await navigator.clipboard.writeText(awb);
+      setCopiedAwb(true);
+      setTimeout(() => setCopiedAwb(false), 2000);
     } catch {
       // Ignore clipboard denials in non-secure test environments.
     }
@@ -436,12 +447,60 @@ export function OrderPaymentView({ initialOrder }: OrderPaymentViewProps) {
                   volumetric: order.shipment.volumetricWeightGrams,
                 })}
               </p>
-              <div data-squircle={12} className="sq-control mt-2 border border-line bg-paper px-3 py-2">
-                <span className="block text-[11.5px] font-medium text-ink-soft">{t('shipping.awb')}</span>
-                <span className="font-mono text-[14px] font-bold text-ink">
-                  {order.shipment.awbNumber ?? t('shipping.awbPending')}
-                </span>
+              <div
+                data-squircle={12}
+                className="sq-control mt-2 flex items-center justify-between gap-3 border border-line bg-paper px-3 py-2"
+              >
+                <div className="min-w-0">
+                  <span className="block text-[11.5px] font-medium text-ink-soft">{t('shipping.awb')}</span>
+                  <span className="font-mono text-[14px] font-bold break-all text-ink">
+                    {order.shipment.awbNumber ?? t('shipping.awbPending')}
+                  </span>
+                </div>
+                {order.shipment.awbNumber && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="md"
+                    onClick={() => void copyAwb(order.shipment?.awbNumber ?? '')}
+                  >
+                    {copiedAwb ? (
+                      <>
+                        <Check className="size-4 text-ok" aria-hidden="true" />
+                        <span>{t('shipping.awbCopied')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="size-4" aria-hidden="true" />
+                        <span>{t('shipping.copyAwb')}</span>
+                      </>
+                    )}
+                  </Button>
+                )}
               </div>
+              {order.shipment.awbNumber && (
+                <div className="mt-2 flex flex-col gap-2">
+                  {order.shipment.trackingStatus && (
+                    <div className="flex flex-col">
+                      <span className="text-[11.5px] font-medium text-ink-soft">
+                        {t('tracking.lastStatus')}
+                      </span>
+                      <span className="text-[14px] font-semibold text-ink">
+                        {order.shipment.trackingStatus}
+                      </span>
+                    </div>
+                  )}
+                  <a
+                    href="https://jet.co.id/track"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 w-fit items-center gap-1.5 text-[13.5px] font-semibold text-glacier-ink underline underline-offset-2 hover:text-ink"
+                  >
+                    <span>{t('shipping.trackOnJnt')}</span>
+                    <ExternalLink className="size-4" aria-hidden="true" />
+                  </a>
+                </div>
+              )}
             </div>
           )}
         </section>

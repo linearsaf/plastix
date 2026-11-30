@@ -109,4 +109,109 @@ describe('RajaOngkirClient (Komerce v1)', () => {
       }),
     ).rejects.toBeInstanceOf(RajaOngkirError);
   });
+
+  describe('trackWaybill', () => {
+    const manifest = [
+      {
+        manifest_code: '1',
+        manifest_description: 'Paket diterima oleh penerima',
+        manifest_date: '2026-12-03',
+        manifest_time: '09:26:13',
+        city_name: 'JAKARTA',
+      },
+      {
+        manifest_code: '2',
+        manifest_description: 'Paket dibawa kurir',
+        manifest_date: '2026-12-03',
+        manifest_time: '07:10:00',
+        city_name: 'JAKARTA',
+      },
+      {
+        manifest_code: '3',
+        manifest_description: 'Paket diserahkan ke J&T',
+        manifest_date: '2026-12-01',
+        manifest_time: '15:00:00',
+        city_name: 'TUBAN',
+      },
+    ];
+    const summary = { courier_code: 'jnt', waybill_number: 'JX1234567890', status: 'DELIVERED' };
+
+    it('tracks a waybill with POST and query params', async () => {
+      const f = fakeFetch(200, ok({ delivered: false, summary, manifest: [] }));
+      await new RajaOngkirClient({ apiKey: 'k9', fetch: f.fetch }).trackWaybill({ awb: 'JX1234567890' });
+      const call = f.calls[0];
+      expect(call?.url).toBe(
+        'https://rajaongkir.komerce.id/api/v1/track/waybill?awb=JX1234567890&courier=jnt',
+      );
+      expect(call?.init?.method).toBe('POST');
+      expect(new Headers(call?.init?.headers).get('key')).toBe('k9');
+      expect(call?.init?.body).toBeUndefined();
+    });
+
+    it('maps a delivered J&T answer', async () => {
+      const f = fakeFetch(
+        200,
+        ok({
+          delivered: true,
+          summary,
+          delivery_status: {
+            status: 'DELIVERED',
+            pod_receiver: 'Budi',
+            pod_date: '2026-12-03',
+            pod_time: '09:26:13',
+          },
+          manifest,
+        }),
+      );
+      const t = await new RajaOngkirClient({ apiKey: 'k', fetch: f.fetch }).trackWaybill({
+        awb: 'JX1234567890',
+      });
+      expect(t.delivered).toBe(true);
+      expect(t.status).toBe('DELIVERED');
+      expect(t.deliveredAt?.toISOString()).toBe('2026-12-03T02:26:13.000Z');
+      expect(t.events).toEqual([
+        { at: '2026-12-03 09:26:13', description: 'Paket diterima oleh penerima', city: 'JAKARTA' },
+        { at: '2026-12-03 07:10:00', description: 'Paket dibawa kurir', city: 'JAKARTA' },
+        { at: '2026-12-01 15:00:00', description: 'Paket diserahkan ke J&T', city: 'TUBAN' },
+      ]);
+    });
+
+    it('maps an in-transit answer without delivery_status', async () => {
+      const f = fakeFetch(
+        200,
+        ok({ delivered: false, summary: { ...summary, status: 'ON PROCESS' }, manifest: manifest.slice(2) }),
+      );
+      const t = await new RajaOngkirClient({ apiKey: 'k', fetch: f.fetch }).trackWaybill({
+        awb: 'JX1234567890',
+      });
+      expect(t).toMatchObject({ delivered: false, status: 'ON PROCESS', deliveredAt: null });
+      expect(t.events).toHaveLength(1);
+    });
+
+    it('treats an empty pod date or time as not delivered yet', async () => {
+      const f = fakeFetch(
+        200,
+        ok({
+          delivered: false,
+          summary,
+          delivery_status: { status: '', pod_date: '', pod_time: '' },
+          manifest: [],
+        }),
+      );
+      const t = await new RajaOngkirClient({ apiKey: 'k', fetch: f.fetch }).trackWaybill({ awb: 'X' });
+      expect(t.deliveredAt).toBeNull();
+    });
+
+    it.each([400, 404, 429])('throws RajaOngkirError with the API status on %i', async (status) => {
+      const f = fakeFetch(
+        status,
+        status === 400 ? {} : { meta: { message: 'nope', code: status, status: 'error' } },
+      );
+      const err = await new RajaOngkirClient({ apiKey: 'k', fetch: f.fetch })
+        .trackWaybill({ awb: 'JX1' })
+        .catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(RajaOngkirError);
+      expect((err as RajaOngkirError).status).toBe(status);
+    });
+  });
 });
