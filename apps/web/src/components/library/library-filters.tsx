@@ -147,6 +147,7 @@ export function LibraryFilters({
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
+            aria-pressed={!query.material}
             onClick={() => onChange({ material: undefined })}
             className={cx(
               'sq-badge h-7 cursor-pointer border px-2.5 font-mono text-[11.5px]',
@@ -164,6 +165,7 @@ export function LibraryFilters({
               <button
                 key={mat}
                 type="button"
+                aria-pressed={active}
                 onClick={() => onChange({ material: active ? undefined : mat })}
                 className={cx(
                   'sq-badge h-7 cursor-pointer border px-2.5 font-mono text-[11.5px]',
@@ -187,6 +189,7 @@ export function LibraryFilters({
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
+            aria-pressed={!query.ukuran}
             onClick={() => onChange({ ukuran: undefined })}
             className={cx(
               'sq-badge h-7 cursor-pointer border px-2.5 font-mono text-[11.5px]',
@@ -203,6 +206,7 @@ export function LibraryFilters({
               <button
                 key={sz}
                 type="button"
+                aria-pressed={active}
                 onClick={() => onChange({ ukuran: active ? undefined : sz })}
                 className={cx(
                   'sq-badge h-7 cursor-pointer border px-2.5 font-mono text-[11.5px]',

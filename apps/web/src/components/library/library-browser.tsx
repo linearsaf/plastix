@@ -3,11 +3,12 @@
 import type { CatalogSearchDocument } from '@plastix/search';
 import { LoaderCircle, Search, SlidersHorizontal, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
 import { usePathname } from '@/i18n/navigation.ts';
 import { buildLibraryQueryString } from '@/lib/library-format.ts';
-import type { CategoryNode, LibraryListResult, LibraryQuery } from '@/lib/server/library.ts';
+import { cumulativeQuery, type LibraryQuery, parseLibraryParams } from '@/lib/library-query.ts';
+import type { CategoryNode, LibraryListResult } from '@/lib/server/library.ts';
 import { LibraryCard } from './library-card.tsx';
 import { countActiveFilters, LibraryFilters } from './library-filters.tsx';
 import { LibrarySort } from './library-sort.tsx';
@@ -32,33 +33,56 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
   const [loadingMore, setLoadingMore] = useState(false);
   const mobileDialog = useRef<HTMLDialogElement>(null);
 
-  function syncUrl(next: LibraryQuery) {
+  const requestId = useRef(0);
+
+  function pushUrl(next: LibraryQuery) {
     if (typeof window === 'undefined') return;
     const qs = buildLibraryQueryString(next);
     const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
-    window.history.replaceState(null, '', nextUrl);
+    window.history.pushState(null, '', nextUrl);
   }
 
-  async function runQuery(next: LibraryQuery, append: boolean) {
+  async function fetchLibrary(next: LibraryQuery, append: boolean) {
+    const id = ++requestId.current;
     if (append) setLoadingMore(true);
     else setLoading(true);
-    syncUrl(next);
     try {
       const qs = buildLibraryQueryString(next);
       const res = await fetch(`/api/library${qs ? `?${qs}` : ''}`);
-      if (!res.ok) return;
+      if (!res.ok || id !== requestId.current) return;
       const data = (await res.json()) as LibraryListResult;
+      if (id !== requestId.current) return;
       setItems((prev) => (append ? [...prev, ...data.items] : data.items));
       setTotal(data.total);
       setHasMore(data.hasMore);
       setFacets(data.facets);
       setProvisional(data.provisional);
     } finally {
-      setLoading(false);
-      setLoadingMore(false);
+      if (id === requestId.current) {
+        setLoading(false);
+        setLoadingMore(false);
+      }
     }
   }
 
+  const fetchRef = useRef(fetchLibrary);
+  fetchRef.current = fetchLibrary;
+
+  function runQuery(next: LibraryQuery, append: boolean) {
+    pushUrl(next);
+    return fetchLibrary(next, append);
+  }
+
+  useEffect(() => {
+    function onPopState() {
+      const restored = parseLibraryParams(new URLSearchParams(window.location.search));
+      setQuery(restored);
+      setSearchInput(restored.q ?? '');
+      void fetchRef.current(cumulativeQuery(restored), false);
+    }
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
   function applyPatch(patch: Partial<LibraryQuery>) {
     const next: LibraryQuery = {
       ...query,

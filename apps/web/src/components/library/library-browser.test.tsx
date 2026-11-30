@@ -142,4 +142,78 @@ describe('LibraryBrowser', () => {
     const uploadLink = screen.getByRole('link', { name: 'Unggah file model' });
     expect(uploadLink.getAttribute('href')).toBe('/unggah');
   });
+
+  function renderBrowser(initialQuery = { urut: 'populer' as const, halaman: 1, batas: 1 }) {
+    return render(
+      <NextIntlClientProvider locale="id" messages={id}>
+        <LibraryBrowser
+          categories={CATEGORIES}
+          initialQuery={initialQuery}
+          initialResult={{
+            items: [ITEM_1],
+            total: 2,
+            page: 1,
+            limit: 1,
+            hasMore: true,
+            facets: {},
+            provisional: true,
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+  }
+
+  function jsonResponse(items: CatalogSearchDocument[]) {
+    return new Response(
+      JSON.stringify({
+        items,
+        total: 2,
+        page: 1,
+        limit: 1,
+        hasMore: false,
+        facets: {},
+        provisional: true,
+      }),
+      { status: 200 },
+    );
+  }
+
+  it('applies a filter with pushState, not replaceState', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse([ITEM_1]));
+    const push = vi.spyOn(window.history, 'pushState');
+    const replace = vi.spyOn(window.history, 'replaceState');
+    renderBrowser();
+
+    await user.click(screen.getAllByRole('button', { name: /Gadget & Elektronik/ })[0] as HTMLElement);
+
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(String(push.mock.calls[0]?.[2])).toContain('kategori=gadget-elektronik');
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('restores the previous query on popstate', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse([ITEM_2]));
+    renderBrowser();
+
+    window.history.replaceState(null, '', '/library?material=PETG');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/library?material=PETG'));
+    await waitFor(() => expect(screen.getByText('Kotak Penyimpanan Modular')).toBeTruthy());
+    const petg = screen.getAllByRole('button', { name: /PETG/ })[0] as HTMLElement;
+    expect(petg.getAttribute('aria-pressed')).toBe('true');
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('load more keeps earlier items', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse([ITEM_2]));
+    renderBrowser();
+
+    await user.click(screen.getByRole('button', { name: 'Muat lebih banyak' }));
+
+    await waitFor(() => expect(screen.getByText('Kotak Penyimpanan Modular')).toBeTruthy());
+    expect(screen.getByText('Stand HP Meja P1S')).toBeTruthy();
+  });
 });

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { LibraryBrowser } from '@/components/library/library-browser.tsx';
 import { getDb } from '@/lib/auth/server.ts';
+import { cumulativeQuery } from '@/lib/library-query.ts';
 import { type PageProps, pageLocale } from '@/lib/page-params.ts';
 import {
   getCachedCategoriesTree,
@@ -40,7 +41,7 @@ export default async function Page({
   const db = getDb();
   const [categories, initialResult] = await Promise.all([
     getCachedCategoriesTree().catch(() => listCategoriesTree(db)),
-    queryLibrary(db, getMeiliClient(), query),
+    queryLibrary(db, getMeiliClient(), cumulativeQuery(query)),
   ]);
 
   return (
