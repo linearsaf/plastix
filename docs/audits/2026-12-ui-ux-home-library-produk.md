@@ -218,3 +218,14 @@ Diajukan sebagai dialog pilihan di sesi Claude Code, 30 November 2026.
 | ID | Halaman | Viewport | Masalah | Severity | Rekomendasi |
 |---|---|---|---|---|---|
 | HM-08 | Home | 390, 1440 | Home hanya punya satu section yang benar-benar berguna (workbench upload + harga). Selebihnya band kategori 5 chip dan footer. Belum ada model library unggulan, penjelasan alur (upload → bayar → cetak → kirim J&T), bukti hasil cetak, atau info material. Jalur library tidak setara dengan jalur upload (lihat HM-03) | Penting | Perlu sesi desain (shape) untuk menentukan section sebelum implementasi. Kontennya harus nyata (foto cetak, model katalog, angka dari slicing), tidak boleh dikarang |
+
+### Keputusan lanjutan untuk Home (HM-03, HM-08)
+
+| # | Pertanyaan | Keputusan Saf |
+|---|---|---|
+| 5 | Section baru di bawah workbench | **Semua empat**: model library unggulan (harga pre-slice nyata), cara kerja 4 langkah (unggah/pilih → bayar → cetak di P1S → kirim J&T + lacak resi), material & kualitas, FAQ ringkas (tautan ke `/kebijakan` dan `/cara-kerja`) |
+| 6 | Jalur library di HP | **Band library naik**: tepat setelah headline ada dua pintu, "Punya file? Unggah" dan "Belum punya? Buka library"; stage tetap di bawahnya |
+| 7 | Visual sementara tanpa foto cetak | **Render dari GLB katalog**: snapshot mesh pratinjau di stage Plastix dengan warna filamen nyata, berlabel "Render", diganti foto cetak saat tersedia |
+| 8 | Proses | **Sketsa dulu**: satu ronde komposisi Home (390 + desktop) lewat Impeccable shape, Saf memilih, baru dibangun. P0 Library/Produk boleh berjalan paralel |
+
+Catatan: brief surface Home (`apps/web/.impeccable/surfaces/src-app-locale-page-tsx.md`) masih memuat palet lama (forest/plum/chartreuse) yang sudah diganti `DESIGN.md`. Brief itu perlu diperbarui saat ronde sketsa Home.
