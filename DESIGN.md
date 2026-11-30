@@ -150,7 +150,7 @@ Hierarki konsentris didefinisikan di `apps/web/src/styles/globals.css` menggunak
 
 - **Default:** `.stage-light` (`radial-gradient(circle at 50% 48%, #FFFFFF 0%, #E7EDF0 82%)`).
 - **Toggle:** switcher **Light / Dark** di kanan atas HUD stage beralih ke `.stage-dark` (`radial-gradient(circle at 50% 46%, #232C36 0%, #151B22 86%)`).
-- **Canvas Transparan:** `<Canvas gl={{ alpha: true }}>` membiarkan backdrop gradien CSS tampil natural di belakang pelat Carbon-Slate PEI (`#232931` / `#12161B`).
+- **Canvas Transparan:** `<Canvas gl={{ alpha: true }}>` membiarkan backdrop gradien CSS tampil natural di belakang pelat Carbon-Slate PEI: permukaan `#2E343E`, tepi baja emas `#F0C77F`, tebal 0,6 mm, dengan bayangan lembut di bawahnya.
 - **Overlay CAD:** garis margin 6 mm & garis dimensi memakai `Glacier Blue` (`#9CC6E0`); badge dimensi memakai `.sq-badge` (`#FFFFFF` di Light, `#181F27` di Dark); 4 sudut L-brackets tipis di dalam container stage.
 - **Filament Swatch Dock:** dock tegak rata kanan bawah (`WARNA · {material}`) dengan swatch `.sq-swatch` dan popover multi-slot AMS (`Slot 1..4`).
 

@@ -6,6 +6,7 @@ import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState
 import {
   Box3,
   type BufferGeometry,
+  CanvasTexture,
   ExtrudeGeometry,
   Float32BufferAttribute,
   type Group,
@@ -98,7 +99,7 @@ function frameBox(frame: Frame): Box3 {
   return new Box3(center.clone().sub(half), center.clone().add(half));
 }
 
-/** The sheet as a 4 mm slab: top in the Carbon-Slate PEI tone, walls toned by the way they face. */
+/** The sheet as a thin slab: top in the Carbon-Slate PEI tone, walls toned by the way they face. */
 function plateGeometry(palette: ScenePalette): BufferGeometry {
   const shape = new Shape(PLATE_OUTLINE.outer.map(v2));
   shape.holes = PLATE_OUTLINE.holes.map((hole) => new Path(hole.map(v2)));
@@ -119,6 +120,62 @@ function plateGeometry(palette: ScenePalette): BufferGeometry {
   }
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
   return geometry;
+}
+
+/** Canvas pixels for the bed shadow's texture. */
+const SHADOW_PX = 512;
+
+/** The soft shadow under the bed (Saf's tuning): sizes in mm, opacity over the shadow token. */
+const BED_SHADOW = { opacity: 0.5, blurMm: 31, scale: 1.02, offsetX: 1, offsetY: -9, gapMm: 5.5 } as const;
+
+/**
+ * A white, transparent-edged texture holding the bed's footprint, feathered by `blurMm`, on a
+ * square `spanMm` wide. Drawn off-canvas with its shadow cast back in, so the edge is a true blur.
+ */
+function bedShadowTexture(spanMm: number, footprintMm: number, blurMm: number): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = SHADOW_PX;
+  const ctx = canvas.getContext('2d');
+  const px = SHADOW_PX / spanMm;
+  if (ctx) {
+    const size = footprintMm * px;
+    const at = (SHADOW_PX - size) / 2;
+    ctx.shadowColor = 'white';
+    ctx.shadowBlur = blurMm * px;
+    ctx.shadowOffsetX = SHADOW_PX * 2;
+    ctx.fillStyle = 'white';
+    ctx.beginPath();
+    ctx.roundRect(at - SHADOW_PX * 2, at, size, size, 6 * px);
+    ctx.fill();
+  }
+  return new CanvasTexture(canvas);
+}
+
+/** A soft shadow on an invisible floor under the bed, so the sheet reads as lifted off the page. */
+function BedShadow({ palette }: { palette: ScenePalette }) {
+  const footprint = PLATE_MM * BED_SHADOW.scale;
+  const span = footprint + BED_SHADOW.blurMm * 4;
+  const texture = useMemo(() => bedShadowTexture(span, footprint, BED_SHADOW.blurMm), [span, footprint]);
+  useEffect(() => () => texture.dispose(), [texture]);
+  return (
+    <mesh
+      position={[
+        PLATE_CENTER[0] + BED_SHADOW.offsetX,
+        PLATE_CENTER[1] + BED_SHADOW.offsetY,
+        -PLATE_THICKNESS_MM - BED_SHADOW.gapMm,
+      ]}
+      renderOrder={-1}
+    >
+      <planeGeometry args={[span, span]} />
+      <meshBasicMaterial
+        color={palette.shadow}
+        map={texture}
+        transparent
+        opacity={BED_SHADOW.opacity}
+        depthWrite={false}
+      />
+    </mesh>
+  );
 }
 
 function Plate({ palette }: { palette: ScenePalette }) {
@@ -487,6 +544,7 @@ export function PlateScene({
             turn={turn}
           >
             <group rotation={SLICER_ROTATION} position={SLICER_POSITION}>
+              <BedShadow palette={palette} />
               <Lights palette={palette} stageMode={stageMode} />
               <Plate palette={palette} />
               {current && parts && (
