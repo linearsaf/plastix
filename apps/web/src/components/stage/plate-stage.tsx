@@ -71,8 +71,6 @@ export interface PlateStageProps {
   slots: readonly string[];
   /** A slot's colour was picked on the plate. */
   onSlotChange: (slot: number, colorId: string) => void;
-  /** Loads the multi-colour sample file. */
-  onTryMulticolor?: () => void;
   /** The visitor's model. The sample stand sits on the plate until there is one. */
   model?: LoadedModel | undefined;
   /** A file being read. */
@@ -83,7 +81,7 @@ export interface PlateStageProps {
   onFile: (file: File) => void;
   /** Shows the HUD's dashed "Pilih file" button; the homepage leaves it out (its panel CTA uploads). */
   onChooseFile?: (() => void) | undefined;
-  onDismissError: () => void;
+  onDismissError?: () => void;
   /** One colour for the whole model (the upload workspace's chosen filament), instead of the AMS slots. */
   filament?: DemoFilament | undefined;
   /** Per-slot filaments when caller owns multi-colour selection (the upload workspace). */
@@ -112,7 +110,6 @@ export function PlateStage({
   material,
   slots,
   onSlotChange,
-  onTryMulticolor,
   model,
   loading,
   error,
@@ -267,20 +264,6 @@ export function PlateStage({
     </>
   );
 
-  const tryMulticolor = onTryMulticolor && (
-    <button
-      type="button"
-      onClick={onTryMulticolor}
-      className={cx(
-        'inline-flex min-h-8 cursor-pointer items-center text-[12px] font-semibold leading-none pointer-coarse:min-h-11',
-        'opacity-80 underline decoration-glacier-deep underline-offset-4 transition-opacity hover:opacity-100 hover:decoration-racing',
-        dark ? 'focus-visible:outline-glacier' : 'focus-visible:outline-ink',
-      )}
-    >
-      {t('tryMulticolor')}
-    </button>
-  );
-
   return (
     <StageFrame
       stageMode={stageMode}
@@ -290,7 +273,6 @@ export function PlateStage({
       // The sample has been sliced (all six pass); a visitor's own model waits for its slice.
       checks={checks ?? checkStates(shown?.sizeMm)}
       notice={notice}
-      action={tryMulticolor}
       dragging={dragging}
       aria-busy={loading ? true : undefined}
       onDragEnter={handleDragEnter}

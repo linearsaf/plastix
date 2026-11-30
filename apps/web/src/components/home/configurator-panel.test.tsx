@@ -17,15 +17,11 @@ function Harness({
   userModel,
   loading,
   onChooseFile = () => {},
-  slots,
-  primary,
 }: {
   locale?: 'id' | 'en';
   userModel?: UserModel;
   loading?: ModelLoading;
   onChooseFile?: () => void;
-  slots?: string[];
-  primary?: number;
 }) {
   const [material, setMaterial] = useState<DemoMaterial>('pla');
   const [preset, setPreset] = useState<DemoPreset>('standar');
@@ -37,8 +33,6 @@ function Harness({
         onMaterialChange={setMaterial}
         onPresetChange={setPreset}
         onChooseFile={onChooseFile}
-        {...(slots ? { slots } : {})}
-        {...(primary === undefined ? {} : { primary })}
         {...(userModel ? { userModel } : {})}
         {...(loading ? { loading } : {})}
       />
@@ -49,32 +43,6 @@ function Harness({
 function priceCell() {
   return screen.getByText('Harga / unit').parentElement as HTMLElement;
 }
-
-describe('ConfiguratorPanel colour readout', () => {
-  const readout = () => screen.getByText(/^Warna · /);
-
-  it('names the one colour of a single-colour print and points to the plate', () => {
-    render(<Harness slots={['pla-hijau']} />);
-    expect(readout().textContent).toBe('Warna · Hijau (ubah di pelat)');
-  });
-
-  it('names every slot of a multi-colour PLA print', () => {
-    render(<Harness slots={['pla-hijau', 'pla-abu']} />);
-    expect(readout().textContent).toBe('Warna · Hijau + Abu (ubah di pelat)');
-  });
-
-  it('collapses to the dominant slot for single-colour materials', async () => {
-    const user = userEvent.setup();
-    render(<Harness slots={['abs-hitam', 'abs-abu']} primary={1} />);
-    await user.click(screen.getByRole('radio', { name: 'ABS' }));
-    expect(readout().textContent).toBe('Warna · Abu (ubah di pelat)');
-  });
-
-  it('speaks English', () => {
-    render(<Harness locale="en" slots={['pla-hijau']} />);
-    expect(screen.getByText(/^Colour · /).textContent).toBe('Colour · Hijau (change on the plate)');
-  });
-});
 
 describe('ConfiguratorPanel', () => {
   it('shows the labelled sample quote for PLA Standar', () => {

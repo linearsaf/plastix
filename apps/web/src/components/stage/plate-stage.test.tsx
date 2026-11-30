@@ -39,7 +39,6 @@ function renderStage(props: Partial<PlateStageProps> = {}, locale: 'id' | 'en' =
     onChooseFile: vi.fn(),
     onDismissError: vi.fn(),
     onSlotChange: vi.fn(),
-    onTryMulticolor: vi.fn(),
   };
   const view = render(
     <NextIntlClientProvider locale={locale} messages={locale === 'id' ? id : en}>
@@ -249,14 +248,5 @@ describe('PlateStage', () => {
 
     expect(screen.getByRole('alert').textContent).toContain('pelangi.3mf');
     expect(screen.getByRole('alert').textContent).toContain('4');
-  });
-
-  it('offers a multi-colour sample file', async () => {
-    const user = userEvent.setup();
-    const { stage, onTryMulticolor } = renderStage();
-
-    await user.click(within(stage).getByRole('button', { name: 'Coba file contoh multi-warna' }));
-
-    expect(onTryMulticolor).toHaveBeenCalledTimes(1);
   });
 });

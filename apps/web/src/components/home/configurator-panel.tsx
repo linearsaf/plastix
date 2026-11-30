@@ -18,7 +18,6 @@ import {
   demoQuote,
 } from '@/lib/demo-quote.ts';
 import { FEATURED_SECTION_ID } from '@/lib/home-anchors.ts';
-import { isMulticolor, shownSlots, slotColor } from '@/lib/model-colors.ts';
 import { MM_FORMAT, type ModelLoading } from '@/lib/model-state.ts';
 import { MOMENT_HOLD_MS, MOMENT_MS, momentAt } from '@/lib/stage-motion.ts';
 import { useMomentClock, useReducedMotion } from '@/lib/use-motion.ts';
@@ -65,10 +64,6 @@ export interface ConfiguratorPanelProps {
   onPresetChange: (preset: DemoPreset) => void;
   /** Opens the workbench's file picker. */
   onChooseFile: () => void;
-  /** Colour id per AMS slot, for the one-line colour readout (colours themselves are picked on the plate). */
-  slots?: readonly string[];
-  /** The slot a single-colour material prints in (the model's most detailed one). */
-  primary?: number;
   /** When set, the sample numbers give way to dashes until slicing is connected. */
   userModel?: UserModel | undefined;
   /** A file being read: the bar shows its progress. */
@@ -89,8 +84,6 @@ export function ConfiguratorPanel({
   onMaterialChange,
   onPresetChange,
   onChooseFile,
-  slots = [],
-  primary = 0,
   userModel,
   loading,
   className,
@@ -133,13 +126,6 @@ export function ConfiguratorPanel({
         })
       : t('quoteStatus', { weight: quote.weightG, hours, minutes, price });
 
-  // Every colour the print uses: one name per slot for PLA/PETG, the dominant slot's for the rest.
-  const colourNames = shownSlots(material, slots, primary)
-    .map(
-      (_, position) => slotColor(material, slots, isMulticolor(material) ? position : primary, primary).label,
-    )
-    .join(' + ');
-
   const materials = DEMO_MATERIALS.map((id) => ({ id, label: t(`materials.${id}`) }));
   const presets = DEMO_PRESETS.map((id) => ({
     id,
@@ -178,11 +164,6 @@ export function ConfiguratorPanel({
         <Segmented
           tone="paper"
           label={t('material')}
-          captionRight={
-            colourNames ? (
-              <p className="text-[12px] leading-4 text-glacier-ink">{t('colors', { names: colourNames })}</p>
-            ) : undefined
-          }
           options={materials}
           value={material}
           onChange={onMaterialChange}

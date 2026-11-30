@@ -38,7 +38,6 @@
         "asa": "ASA",
         "tpu": "TPU"
       },
-      "colors": "Warna · {names} (ubah di pelat)",
       "quality": "Kualitas cetak",
       "presets": {
         "detail": {
@@ -92,7 +91,6 @@
       "sample": "Contoh · stand-hp-meja.stl",
       "dropHint": "Tarik STL · 3MF · OBJ ke pelat",
       "dropHintShort": "Pilih file",
-      "tryMulticolor": "Coba file contoh multi-warna",
       "modeLabel": "Mode tampilan pelat",
       "modeLight": "Light",
       "modeDark": "Dark",
