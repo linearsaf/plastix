@@ -2,7 +2,7 @@ import type { CatalogSearchDocument } from '@plastix/search';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import id from '../../../messages/id.json';
 import { cumulativeQuery } from '../../lib/library-query.ts';
 import { LibraryBrowser } from './library-browser.tsx';
@@ -73,6 +73,11 @@ const CATEGORIES = [
 ];
 
 describe('LibraryBrowser', () => {
+  beforeEach(() => {
+    // The URL matches the default initialQuery, as after a real server render.
+    window.history.replaceState(null, '', '/library?batas=1');
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -204,6 +209,16 @@ describe('LibraryBrowser', () => {
     await waitFor(() => expect(screen.getByText('Kotak Penyimpanan Modular')).toBeTruthy());
     const petg = screen.getAllByRole('button', { name: /PETG/ })[0] as HTMLElement;
     expect(petg.getAttribute('aria-pressed')).toBe('true');
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('reconciles on mount when Back remounts a cached render whose URL has more pages', async () => {
+    window.history.replaceState(null, '', '/library?halaman=2&batas=1');
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse([ITEM_1, ITEM_2]));
+    renderBrowser();
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/library?batas=2'));
+    await waitFor(() => expect(screen.getByText('Kotak Penyimpanan Modular')).toBeTruthy());
     window.history.replaceState(null, '', '/');
   });
 

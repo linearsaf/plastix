@@ -85,16 +85,24 @@ export function LibraryBrowser({ initialResult, initialQuery, categories }: Libr
     return fetchLibrary(next, append);
   }
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reconcile once per mount
   useEffect(() => {
-    function onPopState() {
+    function restoreFromLocation() {
       const restored = parseLibraryParams(new URLSearchParams(window.location.search));
       setQuery(restored);
       setSearchInput(restored.q ?? '');
       void fetchRef.current(cumulativeQuery(restored), false);
     }
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    // Back can remount this component from a cached server render (the page as first loaded)
+    // after `popstate` already fired, so reconcile once on mount when the URL says otherwise.
+    const locationQs = buildLibraryQueryString(
+      parseLibraryParams(new URLSearchParams(window.location.search)),
+    );
+    if (locationQs !== buildLibraryQueryString(initialQuery)) restoreFromLocation();
+    window.addEventListener('popstate', restoreFromLocation);
+    return () => window.removeEventListener('popstate', restoreFromLocation);
   }, []);
+
   function handleRetry() {
     const last = lastAttempt.current;
     if (last) void fetchLibrary(last.query, last.append);
