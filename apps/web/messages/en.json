@@ -24,8 +24,9 @@
       "skip": "Skip to content"
     },
     "hero": {
-      "title": "Place your model on a <hl>P1S plate.</hl>",
-      "lede": "The price comes from a real slice — filament weight and machine time from the same profile we print with."
+      "eyebrow": "Precision 3D printing · Bambu Lab P1S",
+      "title": "Upload a 3D design, <hl>get an instant price.</hl>",
+      "lede": "Priced automatically from the size and real machine print time — no waiting for an admin to reply."
     },
     "panel": {
       "label": "Print setup",
@@ -68,12 +69,21 @@
       "sampleStats": "<g>sliced in <num>34 s</num></g> · <g><num>6/6</num> checks passed</g>",
       "modelSize": "{x} × {y} × {z} mm",
       "pendingSlicing": "Weight, time and price for your file come from a real slice, which isn't connected in this preview yet.",
-      "chooseFile": "Choose file",
+      "chooseFile": "Upload 3D file",
       "modelStatus": "{name} loaded — {x} × {y} × {z} mm. The price is calculated after slicing.",
       "loadingStatus": "Reading {name}…",
       "readProgress": "File reading progress",
       "reading": "Reading file",
-      "parsing": "Parsing mesh"
+      "parsing": "Parsing mesh",
+      "recommended": "Recommended",
+      "browseCatalog": "No 3D file yet? Browse ready-to-print models",
+      "materialHints": {
+        "pla": "Affordable and smooth — good for display pieces, containers and light prototypes.",
+        "petg": "Tougher and mildly heat resistant — good for functional parts.",
+        "abs": "Strong and handles higher temperatures — good for mechanical parts.",
+        "asa": "UV and weather resistant — good for outdoor and automotive accessories.",
+        "tpu": "Flexible and impact resistant — good for gaskets, bumpers and straps."
+      }
     },
     "stage": {
       "label": "Print plate",
@@ -124,16 +134,25 @@
         "announce": "Slot {slot}: {color}"
       },
       "singleColorOnly": "{material} prints in one colour, so every part takes the colour of slot {slot}, the slot with the most detail. Multi-colour (AMS) is for PLA and PETG only.",
-      "paintSimplified": "This model’s painted colours are too detailed for the preview, so they’re simplified: each original triangle shows its main colour."
+      "paintSimplified": "This model’s painted colours are too detailed for the preview, so they’re simplified: each original triangle shows its main colour.",
+      "checksSummary": {
+        "ready": "Ready to print · {count} checks passed",
+        "pending": "{passed} of {total} checks passed · the rest at slicing",
+        "failed": "{count, plural, one {# check needs fixing} other {# checks need fixing}}"
+      },
+      "checkFix": {
+        "fileValid": "The file can’t be read. Export it again as STL, 3MF or OBJ.",
+        "watertight": "The model’s surface isn’t closed. Repair the mesh in your design app, then export again.",
+        "fitsPlate": "The model is larger than the 256 × 256 mm plate (with a 6 mm margin). Scale it down or split it into parts.",
+        "detail": "Some parts are thinner than 2× the nozzle (0.8 mm). Thicken them so they print.",
+        "material": "This material isn’t supported for this model yet. Choose another material.",
+        "sliced": "Slicing didn’t succeed. The file will be reviewed by hand before it can be ordered."
+      }
     },
     "featured": {
       "title": "Ready-to-print models",
       "lede": "Priced from real slicing — just pick a colour.",
       "seeAll": "See all"
-    },
-    "doors": {
-      "upload": "Got a file? Upload",
-      "library": "No file yet? Browse the library"
     },
     "command": {
       "title": "Search and jump to a page",
@@ -154,19 +173,19 @@
       "steps": [
         {
           "title": "Upload or pick",
-          "body": "Upload an STL, 3MF or OBJ file (up to 100 MB per file, 10 files per upload); each file goes through 6 automatic checks before a price from real slicing appears. Or pick a library model, whose price is already calculated by pre-slicing."
+          "body": "Upload an STL, 3MF or OBJ file, or pick a ready-to-print model from the catalogue."
+        },
+        {
+          "title": "See the price",
+          "body": "The price comes straight from real slicing."
         },
         {
           "title": "Pay",
-          "body": "Pay through Duitku: QRIS, virtual account or e-wallet. Checkout requires an account."
+          "body": "QRIS, virtual account or e-wallet."
         },
         {
-          "title": "Printed",
-          "body": "Your order is printed on a Bambu Lab P1S."
-        },
-        {
-          "title": "Shipped",
-          "body": "Shipped with J&T. You can track the tracking number and order status."
+          "title": "Printed & shipped",
+          "body": "Printed on a Bambu Lab P1S and shipped by J&T with a trackable waybill."
         }
       ],
       "more": "More about how it works"

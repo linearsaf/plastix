@@ -4,29 +4,17 @@ import { Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cx } from '@/lib/cx.ts';
-import { CHECKS, type Check, type CheckState } from '@/lib/model-state.ts';
+import type { Check, CheckState } from '@/lib/model-state.ts';
+import { StageChecks } from './stage-checks.tsx';
 import { StageModeSwitch } from './stage-mode-switch.tsx';
 
 export type StageMode = 'light' | 'dark';
 
-const MARKER: Record<StageMode, Record<CheckState, string>> = {
-  light: {
-    pass: 'bg-ok',
-    pending: 'border border-current/45',
-    fail: 'bg-fail',
-  },
-  dark: {
-    pass: 'bg-ok-dark',
-    pending: 'border border-current/45',
-    fail: 'bg-fail-dark',
-  },
-};
-
 export interface StageFrameProps extends Omit<HTMLAttributes<HTMLElement>, 'children' | 'className'> {
   /** The plate. */
   children: ReactNode;
-  /** Opens the workbench's file picker. */
-  onChooseFile: () => void;
+  /** Opens a file picker from a dashed button in the HUD; without it the HUD only hints at dropping. */
+  onChooseFile?: (() => void) | undefined;
   /** Second label line: what sits on the plate ("Contoh · stand-hp-meja.stl"). */
   fileLabel: string;
   checks: Record<Check, CheckState>;
@@ -115,22 +103,27 @@ export function StageFrame({
           <div className="flex items-center gap-2">
             {onStageModeChange && <StageModeSwitch value={stageMode} onChange={onStageModeChange} />}
 
-            <button
-              type="button"
-              data-squircle={12}
-              onClick={onChooseFile}
-              className={cx(
-                'sq-control inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 border-[1.5px] border-dashed border-glacier-deep bg-raised px-3.5 text-[12.5px] font-semibold leading-none text-ink',
-                'transition-colors duration-(--duration-fast) ease-out hover:border-racing',
-                stageMode === 'dark' ? 'focus-visible:outline-glacier' : 'focus-visible:outline-ink',
-                dragging && 'border-racing',
-              )}
-            >
-              <Upload aria-hidden="true" className="size-3.5 text-racing" strokeWidth={2} />
-              <span className="md:hidden">{t('dropHintShort')}</span>
-              <span className="hidden md:inline">{t('dropHint')}</span>
-            </button>
+            {onChooseFile && (
+              <button
+                type="button"
+                data-squircle={12}
+                onClick={onChooseFile}
+                className={cx(
+                  'sq-control inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 border-[1.5px] border-dashed border-glacier-deep bg-raised px-3.5 text-[12.5px] font-semibold leading-none text-ink',
+                  'transition-colors duration-(--duration-fast) ease-out hover:border-racing',
+                  stageMode === 'dark' ? 'focus-visible:outline-glacier' : 'focus-visible:outline-ink',
+                  dragging && 'border-racing',
+                )}
+              >
+                <Upload aria-hidden="true" className="size-3.5 text-racing" strokeWidth={2} />
+                <span className="md:hidden">{t('dropHintShort')}</span>
+                <span className="hidden md:inline">{t('dropHint')}</span>
+              </button>
+            )}
           </div>
+          {!onChooseFile && (
+            <p className="hidden font-mono text-[11.5px] opacity-75 md:block">{t('dropHint')}</p>
+          )}
           {action}
         </div>
       </div>
@@ -142,31 +135,7 @@ export function StageFrame({
 
       {notice}
 
-      <ul
-        aria-label={t('checksLabel')}
-        className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-current/10 border-t px-5 py-4 font-mono text-[11.5px] leading-5 sm:flex sm:flex-wrap sm:justify-between sm:px-7"
-      >
-        {CHECKS.map((check) => (
-          <li
-            key={check}
-            className={cx(
-              'flex items-center gap-2',
-              checks[check] === 'pending' ? 'opacity-75' : 'opacity-85',
-            )}
-          >
-            <span
-              aria-hidden="true"
-              className={cx('size-2 shrink-0 rounded-[3px]', MARKER[stageMode][checks[check]])}
-            />
-            <span>{t(`checks.${check}`)}</span>
-            <span className="sr-only">
-              {' ('}
-              {t(`checkState.${checks[check]}`)}
-              {')'}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <StageChecks checks={checks} stageMode={stageMode} />
     </section>
   );
 }

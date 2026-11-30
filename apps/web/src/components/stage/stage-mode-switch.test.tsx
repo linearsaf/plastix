@@ -24,13 +24,13 @@ describe('StageModeSwitch', () => {
     expect(screen.getByRole('button', { name: 'Dark' }).getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('gives each button a 44 px touch area', () => {
+  it('keeps the compact HUD size inside the stage', () => {
     renderSwitch();
 
     for (const name of ['Light', 'Dark']) {
       const button = screen.getByRole('button', { name });
-      expect(button.className).toContain('min-h-11');
-      expect(button.className).toContain('min-w-11');
+      expect(button.className).toContain('px-2.5 py-1');
+      expect(button.className).not.toContain('min-h-11');
     }
   });
 

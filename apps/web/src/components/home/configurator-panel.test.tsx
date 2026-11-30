@@ -239,8 +239,50 @@ describe('ConfiguratorPanel', () => {
     const onChooseFile = vi.fn();
     render(<Harness onChooseFile={onChooseFile} />);
 
-    await user.click(screen.getByRole('button', { name: 'Pilih file' }));
+    await user.click(screen.getByRole('button', { name: 'Unggah File 3D' }));
 
     expect(onChooseFile).toHaveBeenCalledTimes(1);
+  });
+
+  it('explains the chosen material in one plain line', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    expect(screen.getByText(/Ekonomis & halus/)).toBeTruthy();
+    await user.click(screen.getByRole('radio', { name: 'TPU' }));
+    expect(screen.getByText(/Lentur dan tahan benturan/)).toBeTruthy();
+    expect(screen.queryByText(/Ekonomis & halus/)).toBeNull();
+  });
+
+  it('tags Standar as the recommended quality', () => {
+    render(<Harness />);
+
+    expect(screen.getByRole('radio', { name: /Standar.*Rekomendasi/ })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: /Detail.*Rekomendasi/ })).toBeNull();
+  });
+
+  it('links to the catalogue and scrolls to the homepage section when it is there', async () => {
+    const user = userEvent.setup();
+    const section = document.createElement('section');
+    section.id = 'model-siap-cetak';
+    const scrollIntoView = vi.fn();
+    section.scrollIntoView = scrollIntoView;
+    document.body.append(section);
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    try {
+      render(<Harness />);
+      const link = screen.getByRole('link', { name: /Belum punya file 3D\? Jelajahi katalog siap cetak/ });
+      expect(link.getAttribute('href')).toContain('/library');
+
+      await user.click(link);
+
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    } finally {
+      section.remove();
+      vi.unstubAllGlobals();
+    }
   });
 });

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { LibraryCard } from '@/components/library/library-card.tsx';
 import { Reveal } from '@/components/ui/reveal.tsx';
 import { Link } from '@/i18n/navigation.ts';
+import { FEATURED_SECTION_ID } from '@/lib/home-anchors.ts';
 
 export interface FeaturedLibraryProps {
   items: readonly CatalogSearchDocument[];
@@ -20,8 +21,9 @@ export function FeaturedLibrary({ items, provisional = false }: FeaturedLibraryP
 
   return (
     <section
+      id={FEATURED_SECTION_ID}
       aria-labelledby="featured-library-title"
-      className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:py-14"
+      className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:py-14 scroll-mt-20"
     >
       <Reveal>
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">

@@ -24,8 +24,9 @@
       "skip": "Lewati ke konten"
     },
     "hero": {
-      "title": "Taruh modelmu di <hl>pelat P1S.</hl>",
-      "lede": "Harganya keluar dari slicing sungguhan — berat filamen dan waktu mesin dari profil yang sama dengan produksi."
+      "eyebrow": "Cetak 3D presisi · Bambu Lab P1S",
+      "title": "Unggah desain 3D, <hl>cek harga instan.</hl>",
+      "lede": "Harga dihitung otomatis dari ukuran dan waktu cetak mesin asli—tanpa menunggu balasan admin."
     },
     "panel": {
       "label": "Konfigurasi cetak",
@@ -68,12 +69,21 @@
       "sampleStats": "<g>slicing <num>34 dtk</num></g> · <g><num>6/6</num> lolos</g>",
       "modelSize": "{x} × {y} × {z} mm",
       "pendingSlicing": "Berat, waktu, dan harga file kamu keluar dari slicing sungguhan, yang belum tersambung di pratinjau ini.",
-      "chooseFile": "Pilih file",
+      "chooseFile": "Unggah File 3D",
       "modelStatus": "{name} dimuat — {x} × {y} × {z} mm. Harga dihitung setelah slicing.",
       "loadingStatus": "Membaca {name}…",
       "readProgress": "Progres membaca file",
       "reading": "Membaca file",
-      "parsing": "Mengurai mesh"
+      "parsing": "Mengurai mesh",
+      "recommended": "Rekomendasi",
+      "browseCatalog": "Belum punya file 3D? Jelajahi katalog siap cetak",
+      "materialHints": {
+        "pla": "Ekonomis & halus — cocok untuk pajangan, wadah, dan prototipe ringan.",
+        "petg": "Lebih ulet dan tahan panas ringan — cocok untuk part fungsional.",
+        "abs": "Kuat dan tahan suhu lebih tinggi — cocok untuk komponen mekanis.",
+        "asa": "Tahan UV dan cuaca — cocok untuk aksesori luar ruangan dan otomotif.",
+        "tpu": "Lentur dan tahan benturan — cocok untuk gasket, bumper, dan strap."
+      }
     },
     "stage": {
       "label": "Pelat cetak",
@@ -124,16 +134,25 @@
         "announce": "Slot {slot}: {color}"
       },
       "singleColorOnly": "{material} dicetak satu warna, jadi semua bagian memakai warna slot {slot}, slot dengan paling banyak detail. Multi-warna (AMS) hanya untuk PLA dan PETG.",
-      "paintSimplified": "Warna painting model ini terlalu rinci untuk pratinjau, jadi disederhanakan: tiap segitiga asli memakai warna terbanyaknya."
+      "paintSimplified": "Warna painting model ini terlalu rinci untuk pratinjau, jadi disederhanakan: tiap segitiga asli memakai warna terbanyaknya.",
+      "checksSummary": {
+        "ready": "Siap cetak · {count} pemeriksaan lolos",
+        "pending": "{passed} dari {total} pemeriksaan lolos · sisanya saat slicing",
+        "failed": "{count, plural, other {# pemeriksaan perlu diperbaiki}}"
+      },
+      "checkFix": {
+        "fileValid": "File tidak bisa dibaca. Ekspor ulang sebagai STL, 3MF, atau OBJ.",
+        "watertight": "Permukaan model belum tertutup rapat. Perbaiki mesh di aplikasi desainmu, lalu ekspor ulang.",
+        "fitsPlate": "Model lebih besar dari pelat 256 × 256 mm (dengan margin 6 mm). Perkecil skalanya atau bagi jadi beberapa bagian.",
+        "detail": "Ada bagian yang lebih tipis dari 2× nozzle (0,8 mm). Tebalkan bagian itu agar ikut tercetak.",
+        "material": "Material ini belum didukung untuk model ini. Pilih material lain.",
+        "sliced": "Slicing belum berhasil. File akan ditinjau manual sebelum bisa dipesan."
+      }
     },
     "featured": {
       "title": "Model siap cetak",
       "lede": "Harga dari slicing nyata, tinggal pilih warna.",
       "seeAll": "Lihat semua"
-    },
-    "doors": {
-      "upload": "Punya file? Unggah",
-      "library": "Belum punya? Buka library"
     },
     "command": {
       "title": "Cari dan buka halaman",
@@ -154,19 +173,19 @@
       "steps": [
         {
           "title": "Unggah atau pilih",
-          "body": "Unggah file STL, 3MF, atau OBJ (maks. 100 MB per file, 10 file per unggahan); tiap file diperiksa dengan 6 pemeriksaan otomatis sebelum harga dari slicing nyata keluar. Atau pilih model dari library, yang harganya sudah dihitung lewat pre-slice."
+          "body": "Unggah file STL, 3MF, atau OBJ, atau pilih model siap cetak dari katalog."
+        },
+        {
+          "title": "Cek harga",
+          "body": "Harga keluar otomatis dari slicing nyata."
         },
         {
           "title": "Bayar",
-          "body": "Bayar lewat Duitku: QRIS, virtual account, atau e-wallet. Checkout memerlukan akun."
+          "body": "QRIS, virtual account, atau e-wallet."
         },
         {
-          "title": "Dicetak",
-          "body": "Pesanan dicetak di Bambu Lab P1S."
-        },
-        {
-          "title": "Dikirim",
-          "body": "Dikirim lewat J&T. Nomor resi dan status pesanan bisa dilacak."
+          "title": "Dicetak & dikirim",
+          "body": "Dicetak di Bambu Lab P1S, dikirim lewat J&T dengan resi yang bisa dilacak."
         }
       ],
       "more": "Selengkapnya tentang cara kerja"

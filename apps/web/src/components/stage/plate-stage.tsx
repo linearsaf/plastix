@@ -18,7 +18,7 @@ import {
   type ModelLoading,
   megabytes,
 } from '@/lib/model-state.ts';
-import { PlateFallback, SAMPLE_SIZE_MM } from './plate-fallback.tsx';
+import { PlateFallback } from './plate-fallback.tsx';
 import { SlotChips } from './slot-chips.tsx';
 import { StageFrame, type StageMode } from './stage-frame.tsx';
 
@@ -81,7 +81,8 @@ export interface PlateStageProps {
   error?: ModelErrorInfo | undefined;
   /** A file dropped anywhere on the stage: handled by the workbench. */
   onFile: (file: File) => void;
-  onChooseFile: () => void;
+  /** Shows the HUD's dashed "Pilih file" button; the homepage leaves it out (its panel CTA uploads). */
+  onChooseFile?: (() => void) | undefined;
   onDismissError: () => void;
   /** One colour for the whole model (the upload workspace's chosen filament), instead of the AMS slots. */
   filament?: DemoFilament | undefined;
@@ -286,7 +287,8 @@ export function PlateStage({
       onStageModeChange={setStageMode}
       onChooseFile={onChooseFile}
       fileLabel={fileLabel ?? (shown ? t('local', { name: shown.name }) : t('sample'))}
-      checks={checks ?? checkStates(shown?.sizeMm ?? SAMPLE_SIZE_MM)}
+      // The sample has been sliced (all six pass); a visitor's own model waits for its slice.
+      checks={checks ?? checkStates(shown?.sizeMm)}
       notice={notice}
       action={tryMulticolor}
       dragging={dragging}

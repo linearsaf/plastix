@@ -51,6 +51,16 @@ Sumber: `docs/audits/2026-12-ui-ux-home-library-produk.md` (HM-03, HM-08, keputu
 - Toleransi dimensi, aturan cetak ulang, dan rincian refund (halaman `/kebijakan` masih placeholder).
 - Foto hasil cetak nyata 2–3 per item katalog.
 
+## Revisi hero untuk pengguna awam (keputusan Saf, 30 Nov 2026)
+
+Progressive disclosure: bahasa manfaat di permukaan, jargon teknis di lapisan kedua.
+
+- Eyebrow `Cetak 3D presisi · Bambu Lab P1S`; H1 `Unggah desain 3D, cek harga instan.` (aksen Racing Red pada frasa akhir); lede tentang harga otomatis tanpa menunggu admin.
+- Dua tile "dua pintu" dihapus. Kolom kiri: hero → panel (material + satu baris penjelasan material aktif, kualitas dengan tag "Rekomendasi" di Standar, berat · waktu · harga) → satu CTA merah `Unggah File 3D` → tautan sekunder `Belum punya file 3D? Jelajahi katalog siap cetak →` yang menggulir ke "Model siap cetak" (ke `/library` bila section itu tidak ada). File pengunggah tetap diteruskan ke `/unggah`, tempat harga nyata dan "Tambah ke keranjang" berada.
+- Stage default Cool Dark; tombol "Pilih file" di HUD stage beranda dihapus (drop ke pelat tetap bisa, dengan petunjuk teks); saklar Light/Dark kembali ke ukuran ringkas.
+- Enam pemeriksaan diringkas menjadi satu ringkasan yang bisa dibuka ("Siap cetak · 6 pemeriksaan lolos"); daftar terbuka otomatis bila ada yang gagal, lengkap dengan saran perbaikan berbahasa awam.
+- "Cara kerja" diringkas: Unggah atau pilih → Cek harga → Bayar → Dicetak & dikirim.
+
 ## Unresolved
 
 - Harga, slicing, dan upload nyata tersambung di M4/M6; di M1 drop hanya pratinjau lokal + angka contoh berlabel.

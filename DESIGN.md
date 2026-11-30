@@ -110,7 +110,7 @@ spacing:
 Plastix memakai sistem desain **60-30-10 Clean Industrial-Tech** dengan sudut kontinu **Apple Continuous Corners (Squircles)**:
 - **60% Main Canvas:** `Polar White` (`#F1F3F4`) dan `Pure Surface` (`#FFFFFF`) untuk kanvas halaman, navbar, footer, kartu kategori, search bar, tombol segmen aktif, dialog, dan titik pusat **Light Studio Stage**.
 - **30% Secondary Surface:** `Glacier Blue` (`#9CC6E0`, gradasi halus `#A9CFE6 → #9CC6E0`, border `#86B6D4`) untuk panel konfigurator cetak kiri dan panel workspace `/unggah`.
-- **10% Accent CTA:** `Racing Red` (`#E4002B`, hover `#C40025`, `shadow-cta-red`) dipakai sangat disiplin hanya untuk logo mark `[P]`, teks aksen `pelat P1S.` pada H1 (tanpa kotak stabilo), tombol CTA utama (`Pilih file` / aksi primer), dan badge keranjang saat `count > 0`.
+- **10% Accent CTA:** `Racing Red` (`#E4002B`, hover `#C40025`, `shadow-cta-red`) dipakai sangat disiplin hanya untuk logo mark `[P]`, teks aksen frasa akhir H1 beranda (`cek harga instan.`) (tanpa kotak stabilo), tombol CTA utama (`Unggah File 3D` / aksi primer), dan badge keranjang saat `count > 0`.
 
 ## Colors & WCAG AA Compliance
 

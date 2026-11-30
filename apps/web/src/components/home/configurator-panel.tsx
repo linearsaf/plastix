@@ -1,11 +1,14 @@
 'use client';
 
+import { ArrowRight } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import type { MouseEvent } from 'react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button.tsx';
 import { CellGrid } from '@/components/ui/cell-grid.tsx';
 import { Figure } from '@/components/ui/figure.tsx';
 import { Segmented } from '@/components/ui/segmented.tsx';
+import { Link } from '@/i18n/navigation.ts';
 import { cx } from '@/lib/cx.ts';
 import {
   DEMO_MATERIALS,
@@ -14,6 +17,7 @@ import {
   type DemoPreset,
   demoQuote,
 } from '@/lib/demo-quote.ts';
+import { FEATURED_SECTION_ID } from '@/lib/home-anchors.ts';
 import { isMulticolor, shownSlots, slotColor } from '@/lib/model-colors.ts';
 import { MM_FORMAT, type ModelLoading } from '@/lib/model-state.ts';
 import { MOMENT_HOLD_MS, MOMENT_MS, momentAt } from '@/lib/stage-motion.ts';
@@ -74,7 +78,9 @@ export interface ConfiguratorPanelProps {
 
 /**
  * The Glacier Blue configurator: material (colours are picked per AMS slot on the plate), quality
- * presets, the weight · time · price cells, the Print Ready slicing bar, and "Pilih file".
+ * presets (Standar tagged as the recommendation), a one-line plain-language hint for the chosen
+ * material, the weight · time · price cells, the Print Ready slicing bar, the one red CTA that
+ * uploads, and a secondary link down to the ready-to-print catalogue.
  * Controlled: `HomeWorkbench` owns the state.
  */
 export function ConfiguratorPanel({
@@ -139,7 +145,18 @@ export function ConfiguratorPanel({
     id,
     label: t(`presets.${id}.label`),
     sub: t(`presets.${id}.sub`),
+    // Everyday visitors can leave the default alone; the tag says so.
+    ...(id === 'standar' ? { badge: t('recommended') } : {}),
   }));
+
+  /** The catalogue section further down the homepage; the library page when it is not there. */
+  function browseCatalog(event: MouseEvent<HTMLAnchorElement>) {
+    const section = document.getElementById(FEATURED_SECTION_ID);
+    if (!section) return;
+    event.preventDefault();
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    section.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+  }
 
   const noValue = (
     <>
@@ -170,6 +187,7 @@ export function ConfiguratorPanel({
           value={material}
           onChange={onMaterialChange}
         />
+        <p className="mt-2 text-[13px] leading-snug text-glacier-ink">{t(`materialHints.${material}`)}</p>
       </div>
       <div className="border-ink/10 border-b px-5 py-4">
         <Segmented
@@ -272,6 +290,16 @@ export function ConfiguratorPanel({
         <Button variant="primary" tone="glacier" size="lg" onClick={onChooseFile}>
           {t('chooseFile')}
         </Button>
+      </div>
+      <div className="border-ink/10 border-t px-5 py-1">
+        <Link
+          href="/library"
+          onClick={browseCatalog}
+          className="inline-flex min-h-11 items-center gap-1.5 text-[13.5px] font-semibold text-ink underline decoration-glacier-deep decoration-2 underline-offset-4 hover:decoration-ink"
+        >
+          {t('browseCatalog')}
+          <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+        </Link>
       </div>
     </section>
   );

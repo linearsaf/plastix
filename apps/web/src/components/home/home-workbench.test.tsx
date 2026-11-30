@@ -118,22 +118,18 @@ describe('HomeWorkbench', () => {
     expect(click).toHaveBeenCalledTimes(1);
   });
 
-  it('opens the same file picker from the "Punya file? Unggah" door as from "Pilih file"', async () => {
-    const user = userEvent.setup();
-    const { input } = renderWorkbench();
-    const click = vi.spyOn(input, 'click').mockImplementation(() => {});
-
-    await user.click(screen.getByRole('button', { name: 'Punya file? Unggah' }));
-
-    expect(click).toHaveBeenCalledTimes(1);
-  });
-
-  it('puts the two doors before the stage', () => {
+  it('leaves one upload CTA: the panel button, none in the stage HUD', () => {
     renderWorkbench();
-    const door = screen.getByRole('link', { name: 'Belum punya? Buka library' });
     const stage = screen.getByRole('region', { name: 'Pelat cetak' });
 
-    expect(door.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(stage).queryByRole('button', { name: /Pilih file|Tarik STL/ })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Unggah File 3D' })).toHaveLength(1);
+  });
+
+  it('opens the stage in Cool Dark mode', () => {
+    renderWorkbench();
+
+    expect(screen.getByRole('region', { name: 'Pelat cetak' }).getAttribute('data-stage-mode')).toBe('dark');
   });
 
   it('takes a chosen file to the upload workspace without reading or uploading it here', () => {
