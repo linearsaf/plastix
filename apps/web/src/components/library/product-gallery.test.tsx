@@ -158,10 +158,23 @@ describe('ProductGallery', () => {
     expect(screen.getByText('Render')).toBeTruthy();
     const imgs = screen.getAllByRole('img');
     const first = imgs.find((img) => img.getAttribute('alt') === 'Kotak, foto 1');
-    const third = imgs.find((img) => img.getAttribute('alt') === 'Kotak, foto 3');
+    // The 3D slide between them is not a photo, so the second photo is "foto 2".
+    const second = imgs.find((img) => img.getAttribute('alt') === 'Kotak, foto 2');
     expect(first?.getAttribute('fetchpriority')).toBe('high');
     expect(first?.getAttribute('sizes')).toBeTruthy();
-    expect(third?.getAttribute('loading')).toBe('lazy');
+    expect(second?.getAttribute('loading')).toBe('lazy');
+    expect(imgs.some((img) => img.getAttribute('alt') === 'Kotak, foto 3')).toBe(false);
+  });
+
+  it('draws the track focus ring inside the clipped frame', () => {
+    render(gallery());
+    const track = screen.getAllByRole('group')[0]?.parentElement as HTMLElement;
+    const frame = track.parentElement as HTMLElement;
+    // The frame clips anything outside it, so the ring is an overlay drawn by the frame itself.
+    expect(frame.className).toContain('focus-frame');
+    expect(frame.className).toContain('relative');
+    expect(track.className).toContain('focus-visible:outline-none');
+    expect(track.className).toContain('focus-visible:shadow-none');
   });
 
   it('renders a placeholder without controls when there is nothing to page', () => {

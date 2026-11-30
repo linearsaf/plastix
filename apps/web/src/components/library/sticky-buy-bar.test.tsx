@@ -37,6 +37,9 @@ describe('StickyBuyBar', () => {
     expect(root.className).toContain('inset-x-0');
     expect(root.className).toContain('bottom-0');
     expect(root.className).toContain('pb-[calc(12px+env(safe-area-inset-bottom,0px))]');
+    // Fixed, so the body's safe-area padding does not reach it: it clears a landscape notch itself.
+    expect(root.className).toContain('pl-[max(16px,env(safe-area-inset-left,0px))]');
+    expect(root.className).toContain('pr-[max(16px,env(safe-area-inset-right,0px))]');
   });
 
   it('shows the price in mono and calls onAdd from the primary button', async () => {

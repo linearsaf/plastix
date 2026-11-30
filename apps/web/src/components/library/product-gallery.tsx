@@ -45,6 +45,11 @@ export function ProductGallery({
   const tDetail = useTranslations('library.detail');
   const slides = useMemo(() => buildGallerySlides(photos, previewUrl !== null), [photos, previewUrl]);
   const total = slides.length;
+  /** 1-based photo number per slide (the 3D slide does not count), for the image alt text. */
+  const photoNumbers = useMemo(() => {
+    let n = 0;
+    return slides.map((slide) => (slide.kind === 'photo' ? ++n : n));
+  }, [slides]);
 
   const trackRef = useRef<HTMLDivElement>(null);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -114,14 +119,15 @@ export function ProductGallery({
     >
       <div
         data-squircle={32}
-        className="sq-stage relative w-full overflow-hidden border border-line bg-raised"
+        className="sq-stage focus-frame relative w-full overflow-hidden border border-line bg-raised"
       >
         <div
           ref={trackRef}
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be keyboard reachable
           tabIndex={0}
           className={cx(
-            'relative flex snap-x snap-mandatory scroll-smooth [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden',
+            // The frame clips an outer ring, so `focus-frame` on it draws the track's ring inside instead.
+            'relative flex snap-x snap-mandatory scroll-smooth [scrollbar-width:none] focus-visible:shadow-none focus-visible:outline-none motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden',
             stageActive ? 'overflow-x-hidden' : 'overflow-x-auto',
           )}
         >
@@ -141,7 +147,7 @@ export function ProductGallery({
                 <>
                   <Image
                     src={catalogMediaUrl(slide.key)}
-                    alt={t('photoAlt', { title, n: index + 1 })}
+                    alt={t('photoAlt', { title, n: photoNumbers[index] ?? index + 1 })}
                     fill
                     sizes={IMAGE_SIZES}
                     className="object-cover"

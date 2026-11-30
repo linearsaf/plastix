@@ -12,6 +12,9 @@ import { buildSquirclePath, supportsNativeSquircle } from '@/lib/squircle.ts';
 export function SquircleProvider() {
   useEffect(() => {
     if (supportsNativeSquircle()) return;
+    // The clip-path also cuts off focus outlines drawn outside the element; globals.css moves them inside.
+    const root = document.documentElement;
+    root.setAttribute('data-squircle-fallback', '');
 
     const observed = new WeakSet<Element>();
     const apply = (el: HTMLElement) => {
@@ -54,6 +57,7 @@ export function SquircleProvider() {
     return () => {
       mo.disconnect();
       ro.disconnect();
+      root.removeAttribute('data-squircle-fallback');
     };
   }, []);
 

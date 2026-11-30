@@ -45,8 +45,9 @@ export function StickyBuyBar({
       inert={!visible}
       aria-hidden={visible ? undefined : true}
       className={cx(
-        'fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-line border-t bg-raised px-4 pt-3 shadow-pop lg:hidden',
-        'pb-[calc(12px+env(safe-area-inset-bottom,0px))]',
+        'fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-line border-t bg-raised pt-3 shadow-pop lg:hidden',
+        // Fixed bars skip the body's safe-area padding: clear the home indicator and a landscape notch here.
+        'pr-[max(16px,env(safe-area-inset-right,0px))] pb-[calc(12px+env(safe-area-inset-bottom,0px))] pl-[max(16px,env(safe-area-inset-left,0px))]',
         'transition-[translate,opacity] duration-(--duration-base) ease-out',
         !visible && 'pointer-events-none translate-y-full opacity-0 motion-reduce:translate-y-0',
       )}

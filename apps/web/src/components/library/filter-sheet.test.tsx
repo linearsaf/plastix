@@ -34,6 +34,13 @@ describe('FilterSheet', () => {
     showModal.mockRestore();
   });
 
+  it('clears a landscape notch: the full-width sheet pads by the side safe-area insets', () => {
+    const { dialog } = renderSheet();
+    expect(dialog.className).toContain('pl-[env(safe-area-inset-left,0px)]');
+    expect(dialog.className).toContain('pr-[env(safe-area-inset-right,0px)]');
+    expect(dialog.className).not.toMatch(/(^|\s)p-0(\s|$)/);
+  });
+
   it('calls onClose when the backdrop (the dialog element itself) is clicked, not its content', async () => {
     const user = userEvent.setup();
     const { dialog, onClose } = renderSheet();

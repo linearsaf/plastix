@@ -45,7 +45,7 @@ export function FilterSheet({ open, onClose, resultCount, onReset, children }: F
       onClose={onClose}
       onClick={handleClick}
       {...({ closedby: 'any' } as Record<string, string>)}
-      className="sheet-enter sq-dialog m-0 mt-auto max-h-[85dvh] w-full max-w-none flex-col overflow-hidden rounded-b-none! border border-b-0 border-line-strong bg-raised p-0 text-ink open:flex"
+      className="sheet-enter sq-dialog m-0 mt-auto max-h-[85dvh] w-full max-w-none flex-col overflow-hidden rounded-b-none! border border-b-0 border-line-strong bg-raised py-0 pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)] text-ink open:flex"
     >
       <header
         data-testid="filter-sheet-header"
