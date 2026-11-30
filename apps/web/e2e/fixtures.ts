@@ -142,7 +142,11 @@ export async function prepareOperatorFixture(page: Page): Promise<{ email: strin
  */
 export async function checkoutAndPay(page: Page): Promise<{ orderNumber: string }> {
   await page.goto('/library/stand-hp-meja-p1s');
-  await page.getByRole('button', { name: 'Tambah ke keranjang' }).click();
+  // On phones the sticky buy bar repeats the CTA; use the one in the configurator.
+  await page
+    .getByRole('region', { name: 'Konfigurasi cetak' })
+    .getByRole('button', { name: 'Tambah ke keranjang' })
+    .click();
   await expect(page.getByText('Ditambahkan ke keranjang.')).toBeVisible({ timeout: 15_000 });
 
   await page.goto('/keranjang');

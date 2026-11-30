@@ -33,7 +33,10 @@ test.describe('library to cart flow', () => {
     await expect(priceEl).not.toHaveText(initialPrice ?? '');
 
     // 3. Add to cart anonymously & verify header badge updates
-    await page.getByRole('button', { name: 'Tambah ke keranjang' }).click();
+    await page
+      .getByRole('region', { name: 'Konfigurasi cetak' })
+      .getByRole('button', { name: 'Tambah ke keranjang' })
+      .click();
     await expect(page.getByText('Ditambahkan ke keranjang.')).toBeVisible({ timeout: 15_000 });
 
     // 4. Verify CC BY attribution on seeded community model
