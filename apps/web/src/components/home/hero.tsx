@@ -1,19 +1,24 @@
 import { useTranslations } from 'next-intl';
 
 /**
- * Eyebrow with the printer behind the promise, the benefit headline (its last phrase in the
- * Racing Red accent), and the one-line promise under it. The technical detail lives further in.
+ * Studio tag in a bordered pill with a Racing Red dot, the two-line headline (its second line in
+ * the Racing Red accent), and the one-line promise under it.
  */
 export function Hero() {
   const t = useTranslations('home.hero');
 
   return (
-    <div className="flex flex-col gap-3 lg:gap-4">
-      <p className="font-mono text-[12px] leading-4 font-medium tracking-[0.08em] text-ink-soft uppercase">
+    <div className="flex flex-col items-start gap-4 lg:gap-5">
+      <p
+        data-squircle={8}
+        className="sq-badge inline-flex items-center gap-2 border border-line bg-raised px-3 py-1.5 font-mono text-[11.5px] leading-4 font-medium tracking-[0.06em] text-ink uppercase"
+      >
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-racing" />
         {t('eyebrow')}
       </p>
-      <h1 className="display text-[40px] leading-[0.96] text-ink sm:text-[52px] lg:text-[46px] xl:text-[52px]">
+      <h1 className="display text-[52px] leading-[0.95] text-ink sm:text-[64px] lg:text-[64px] xl:text-[76px]">
         {t.rich('title', {
+          br: () => <br />,
           hl: (chunks) => <span className="text-racing">{chunks}</span>,
         })}
       </h1>

@@ -1,14 +1,13 @@
-import { Archivo, Fragment_Mono } from 'next/font/google';
+import { JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 
-export const archivo = Archivo({
+export const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
-  axes: ['wdth'],
-  variable: '--font-archivo',
+  variable: '--font-space-grotesk',
   display: 'swap',
 });
 
-export const fragmentMono = Fragment_Mono({
-  weight: '400',
+export const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
-  variable: '--font-fragment-mono',
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
 });

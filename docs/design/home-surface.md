@@ -61,6 +61,12 @@ Progressive disclosure: bahasa manfaat di permukaan, jargon teknis di lapisan ke
 - Enam pemeriksaan diringkas menjadi satu ringkasan yang bisa dibuka ("Siap cetak · 6 pemeriksaan lolos"); daftar terbuka otomatis bila ada yang gagal, lengkap dengan saran perbaikan berbahasa awam.
 - "Cara kerja" diringkas: Unggah atau pilih → Cek harga → Bayar → Dicetak & dikirim.
 
+## Revisi hero "Idea to Tangible." (keputusan Saf, 30 Nov 2026)
+
+- Font diganti: Space Grotesk (display & teks) dan JetBrains Mono (angka & label teknis).
+- Eyebrow berupa pill ber-border dengan titik Racing Red: `HIGH-PRECISION 3D PRINT STUDIO`.
+- H1 dua baris: `Idea to` / `Tangible.` (baris kedua Racing Red); lede tetap.
+
 ## Unresolved
 
 - Harga, slicing, dan upload nyata tersambung di M4/M6; di M1 drop hanya pratinjau lokal + angka contoh berlabel.

@@ -63,9 +63,9 @@
 
 /* Font variables are declared by next/font on <html>; inline keeps the var() reference. */
 @theme inline {
-  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-fragment-mono), ui-monospace, monospace;
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
 @layer base {
@@ -127,9 +127,9 @@
 
 @utility display {
   font-family: var(--font-display);
-  font-stretch: 120%;
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  /* Space Grotesk tops out at 700 and has no width axis. */
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
 @utility tabular {

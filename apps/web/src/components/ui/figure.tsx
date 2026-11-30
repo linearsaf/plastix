@@ -3,7 +3,7 @@ import { cx } from '@/lib/cx.ts';
 import type { Tone } from './tone.ts';
 
 export interface FigureProps {
-  /** Small Archivo caption ("Berat", "Harga / unit"). */
+  /** Small Space Grotesk caption ("Berat", "Harga / unit"). */
   label: string;
   /** The measurement, already formatted ("41", "2 j 18 m", "Rp 38.500"). */
   value: ReactNode;
@@ -42,7 +42,7 @@ const emphasized: Record<Tone, { cell: string; label: string; value: string; uni
   },
 };
 
-/** A labelled measurement: small Archivo caption over a Fragment Mono value. Fills its CellGrid cell. */
+/** A labelled measurement: small Space Grotesk caption over a JetBrains Mono value. Fills its CellGrid cell. */
 export function Figure({ label, value, unit, emphasis = false, tone = 'paper', className }: FigureProps) {
   const look = emphasis ? emphasized[tone] : ink[tone];
   return (

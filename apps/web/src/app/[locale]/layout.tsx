@@ -8,7 +8,7 @@ import { SiteFooter } from '@/components/shell/site-footer.tsx';
 import { SquircleProvider } from '@/components/ui/squircle-provider.tsx';
 import { VisitBeacon } from '@/components/visit-beacon.tsx';
 import { routing } from '@/i18n/routing.ts';
-import { archivo, fragmentMono } from '@/lib/fonts.ts';
+import { jetbrainsMono, spaceGrotesk } from '@/lib/fonts.ts';
 import { THEME_COLOR } from '@/lib/theme-color.ts';
 import '@/styles/globals.css';
 
@@ -64,7 +64,7 @@ export default async function LocaleLayout({
   const skip = (await getTranslations({ locale, namespace: 'home.header' }))('skip');
 
   return (
-    <html lang={locale} className={`${archivo.variable} ${fragmentMono.variable}`}>
+    <html lang={locale} className={`${spaceGrotesk.variable} ${jetbrainsMono.variable}`}>
       <body className="flex min-h-dvh flex-col">
         <NextIntlClientProvider>
           <SquircleProvider />
