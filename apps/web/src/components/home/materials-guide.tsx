@@ -19,6 +19,7 @@ export interface MaterialsGuideProps {
  */
 export function MaterialsGuide({ materials, presets }: MaterialsGuideProps) {
   const t = useTranslations('home.materials');
+  const panel = useTranslations('home.panel');
   const format = useFormatter();
   if (materials.length === 0 && presets.length === 0) return null;
 
@@ -78,7 +79,9 @@ export function MaterialsGuide({ materials, presets }: MaterialsGuideProps) {
                   data-squircle={10}
                   className="sq-badge inline-flex min-h-9 flex-wrap items-center gap-x-2 border border-line bg-raised px-3 py-1.5 text-[14px] text-ink"
                 >
-                  <span className="font-semibold">{p.name}</span>
+                  <span className="font-semibold">
+                    {panel.has(`presets.${p.code}.label`) ? panel(`presets.${p.code}.label`) : p.name}
+                  </span>
                   <span className="font-mono text-[13px]">{mm(p.layerHeightMm)}</span>
                   <span className="font-mono text-[13px] text-ink-soft">
                     {t('infill', { percent: `${format.number(p.infillPercent)} %` })}

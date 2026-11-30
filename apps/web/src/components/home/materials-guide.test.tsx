@@ -46,6 +46,20 @@ function renderIt(
 }
 
 describe('MaterialsGuide', () => {
+  it('localises preset names by code and falls back to the database name', () => {
+    const extra = [...PRESETS, preset('khusus', 'Khusus', 0.16, 20)];
+    const { unmount } = renderIt(MATERIALS, extra, 'en');
+    const list = screen.getByRole('list', { name: 'Print quality presets' });
+    expect(list).toHaveTextContent('Standard');
+    expect(list).toHaveTextContent('Fast');
+    expect(list).toHaveTextContent('Strong');
+    expect(list).not.toHaveTextContent('Standar ');
+    expect(list).toHaveTextContent('Khusus');
+    unmount();
+    renderIt(MATERIALS, extra, 'id');
+    expect(screen.getByRole('list', { name: 'Preset kualitas cetak' })).toHaveTextContent('Standar');
+  });
+
   it('renders one table row per material it is given, with scoped headers', () => {
     renderIt();
     const table = screen.getByRole('table', { name: 'Material dan multi-warna AMS' });

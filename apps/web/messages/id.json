@@ -154,7 +154,7 @@
       "steps": [
         {
           "title": "Unggah atau pilih",
-          "body": "Unggah file STL, 3MF, atau OBJ (maks. 100 MB per file, 10 file per unggahan), atau pilih model dari library. Harga keluar dari slicing nyata setelah 6 pemeriksaan otomatis."
+          "body": "Unggah file STL, 3MF, atau OBJ (maks. 100 MB per file, 10 file per unggahan); tiap file diperiksa dengan 6 pemeriksaan otomatis sebelum harga dari slicing nyata keluar. Atau pilih model dari library, yang harganya sudah dihitung lewat pre-slice."
         },
         {
           "title": "Bayar",

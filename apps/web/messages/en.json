@@ -154,7 +154,7 @@
       "steps": [
         {
           "title": "Upload or pick",
-          "body": "Upload an STL, 3MF or OBJ file (up to 100 MB per file, 10 files per upload), or pick a model from the library. The price comes from real slicing after 6 automatic checks."
+          "body": "Upload an STL, 3MF or OBJ file (up to 100 MB per file, 10 files per upload); each file goes through 6 automatic checks before a price from real slicing appears. Or pick a library model, whose price is already calculated by pre-slicing."
         },
         {
           "title": "Pay",
