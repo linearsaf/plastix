@@ -10,7 +10,7 @@ import { catalogMediaUrl } from '@/lib/library-format.ts';
 import type { CatalogProductDetail } from '@/lib/server/library.ts';
 import { ProductConfigurator } from './product-configurator.tsx';
 
-const CatalogViewer = dynamic(() => import('./catalog-viewer.tsx').then((m) => m.CatalogViewer), {
+const CatalogStage = dynamic(() => import('./catalog-stage.tsx').then((m) => m.CatalogStage), {
   ssr: false,
 });
 
@@ -32,8 +32,11 @@ export function ProductDetail({ product }: ProductDetailProps) {
     product.combinations[0]?.filaments[0]?.colorHex,
   );
 
+  const [rotating, setRotating] = useState(false);
   const activePhotoKey = product.photos[activePhotoIdx] ?? product.photos[0];
   const previewUrl = product.previewStorageKey ? catalogMediaUrl(product.previewStorageKey) : null;
+  const stageCombo = product.combinations[0];
+  const stageFilaments = stageCombo?.filaments.filter((f) => f.colorHex === activeColorHex).slice(0, 1) ?? [];
 
   return (
     <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-8 sm:px-10">
@@ -126,7 +129,17 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 )}
               </div>
             ) : (
-              <CatalogViewer previewUrl={previewUrl} colorHex={activeColorHex} label={title} />
+              previewUrl && (
+                <CatalogStage
+                  previewUrl={previewUrl}
+                  label={title}
+                  materialCode={stageCombo?.materialCode ?? 'PLA'}
+                  filaments={stageFilaments}
+                  active={rotating}
+                  onActiveChange={setRotating}
+                  sizeMm={product.dimensionsMm}
+                />
+              )
             )}
           </div>
 
