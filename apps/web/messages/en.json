@@ -65,7 +65,7 @@
       "noValue": "not yet",
       "progress": "Slicing progress",
       "sample": "Sample",
-      "sampleStats": "<g>sliced in <num>2 min 29 s</num></g> · <g><num>6/6</num> checks passed</g>",
+      "sampleStats": "<g><num>6/6</num> checks passed</g>",
       "modelSize": "{x} × {y} × {z} mm",
       "pendingSlicing": "Weight, time and price for your file come from a real slice, which isn't connected in this preview yet.",
       "chooseFile": "Upload 3D file",

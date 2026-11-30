@@ -53,7 +53,8 @@ describe('ConfiguratorPanel', () => {
     expect(screen.getByText('Waktu mesin').parentElement?.textContent).toContain('30 j 40 m');
     const panel = screen.getByRole('region', { name: 'Konfigurasi cetak' });
     expect(panel.textContent).toContain('Contoh');
-    expect(panel.textContent).toContain('slicing 2 mnt 29 dtk · 6/6 lolos');
+    expect(panel.textContent).toContain('6/6 lolos');
+    expect(panel.textContent).not.toContain('slicing');
   });
 
   it('reprices when the Kuat preset is chosen', async () => {
