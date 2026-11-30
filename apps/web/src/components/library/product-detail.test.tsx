@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -289,6 +289,98 @@ describe('ProductDetail', () => {
     reportCta(cta, true);
     expect(bar.hasAttribute('inert')).toBe(true);
     expect(screen.getAllByRole('button', { name: 'Tambah ke keranjang' })).toHaveLength(1);
+  });
+
+  it('hides the bar while the site footer is on screen, even with the CTA out of view', () => {
+    const footer = document.createElement('footer');
+    document.body.appendChild(footer);
+    try {
+      renderDetail();
+      const bar = screen.getByTestId('sticky-buy-bar');
+      const cta = screen.getByRole('button', { name: 'Tambah ke keranjang' });
+      reportCta(cta, false);
+      expect(bar.hasAttribute('inert')).toBe(false);
+
+      const footerObserver = observers.find((o) => o.targets.includes(footer));
+      if (!footerObserver) throw new Error('the footer is not observed');
+      act(() => footerObserver.callback([{ target: footer, isIntersecting: true }]));
+      expect(bar.hasAttribute('inert')).toBe(true);
+      expect(bar.getAttribute('aria-hidden')).toBe('true');
+
+      act(() => footerObserver.callback([{ target: footer, isIntersecting: false }]));
+      expect(bar.hasAttribute('inert')).toBe(false);
+    } finally {
+      footer.remove();
+    }
+  });
+
+  it('confirms an add from the bar with a cart link while the configurator keeps the only live region', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ items: [], itemCount: 1, subtotalIdr: 25_000, provisional: true }), {
+        status: 201,
+      }),
+    );
+    renderDetail();
+    const bar = screen.getByTestId('sticky-buy-bar');
+    reportCta(screen.getByRole('button', { name: 'Tambah ke keranjang' }), false);
+    const barButton = bar.querySelector('button');
+    if (!barButton) throw new Error('no bar button');
+    await user.click(barButton);
+    await waitFor(() => expect(screen.getByText('Ditambahkan ke keranjang.')).toBeTruthy());
+    expect(within(bar).getByRole('link', { name: 'Lihat keranjang' })).toBeTruthy();
+    expect(document.querySelectorAll('[role="status"]')).toHaveLength(1);
+    expect(bar.querySelector('[role="status"],[role="alert"]')).toBeNull();
+  });
+
+  it('returns the bar to price and button about four seconds after the confirmation', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        new Response(JSON.stringify({ items: [], itemCount: 1, subtotalIdr: 25_000, provisional: true }), {
+          status: 201,
+        }),
+      );
+      renderDetail();
+      const bar = screen.getByTestId('sticky-buy-bar');
+      reportCta(screen.getByRole('button', { name: 'Tambah ke keranjang' }), false);
+      const barButton = bar.querySelector('button');
+      if (!barButton) throw new Error('no bar button');
+      fireEvent.click(barButton);
+      await waitFor(() => expect(within(bar).queryByRole('link', { name: 'Lihat keranjang' })).toBeTruthy());
+      // Flush the passive effect that arms the 4 s timer before moving the clock.
+      await act(async () => {});
+      await act(async () => {
+        vi.advanceTimersByTime(4100);
+      });
+      expect(within(bar).queryByRole('link', { name: 'Lihat keranjang' })).toBeNull();
+      expect(within(bar).getByRole('button', { name: 'Tambah ke keranjang' })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows a failed add in the bar while the configurator keeps the only alert', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 500 }));
+    renderDetail();
+    const bar = screen.getByTestId('sticky-buy-bar');
+    reportCta(screen.getByRole('button', { name: 'Tambah ke keranjang' }), false);
+    const barButton = bar.querySelector('button');
+    if (!barButton) throw new Error('no bar button');
+    await user.click(barButton);
+    await waitFor(() => expect(document.querySelectorAll('[role="alert"]')).toHaveLength(1));
+    const text = within(bar).getByText('Gagal menambahkan ke keranjang. Coba lagi.');
+    expect(text.getAttribute('aria-hidden')).toBe('true');
+    expect(bar.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('leads the right column with the price block on desktop, ahead of the options and the CTA', () => {
+    renderDetail();
+    const price = screen.getByTestId('product-price');
+    expect(price.closest('[data-slot="price-block"]')?.className).toContain('lg:order-1');
+    expect(document.querySelectorAll('[data-testid="product-price"]')).toHaveLength(1);
+    expect(document.querySelector('[data-slot="product-header"] p')?.className).toContain('lg:line-clamp-2');
   });
 
   it('mirrors the configurator price in the bar and adds to cart through the same handler', async () => {

@@ -32,6 +32,7 @@ export interface ProductSelection {
 }
 
 const MAX_QTY = 100;
+const BAR_NOTICE_MS = 4000;
 
 export function ProductConfigurator({ product, onSelectionChange }: ProductConfiguratorProps) {
   const t = useTranslations('library.detail');
@@ -66,6 +67,8 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
   const [error, setError] = useState<string | null>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
   const [ctaInView, setCtaInView] = useState(true);
+  const [footerInView, setFooterInView] = useState(false);
+  const [barAdded, setBarAdded] = useState(false);
 
   // The phone buy bar stands in for the primary CTA whenever that button is scrolled out of view.
   useEffect(() => {
@@ -75,6 +78,22 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+
+  // The bar also steps aside while the site footer is on screen, so it never covers it.
+  useEffect(() => {
+    const footer = document.querySelector('body > footer');
+    if (!footer || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setFooterInView(entry?.isIntersecting ?? false));
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, []);
+
+  // A short confirmation in the bar: the in-card notice is off screen when the bar is the one tapped.
+  useEffect(() => {
+    if (!barAdded) return;
+    const timer = setTimeout(() => setBarAdded(false), BAR_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [barAdded]);
 
   const presetsForMaterial = useMemo(
     () => product.combinations.filter((c) => c.materialCode === materialCode),
@@ -181,6 +200,7 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
     setSubmitting(true);
     setError(null);
     setAdded(false);
+    setBarAdded(false);
     try {
       await ensureAnonymousSession();
       const body = isMultiSlot
@@ -211,6 +231,7 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
       const snapshot = (await res.json()) as CartSnapshot;
       notifyCartChanged(snapshot.itemCount);
       setAdded(true);
+      setBarAdded(true);
     } catch {
       setError(t('addError'));
     } finally {
@@ -223,38 +244,42 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
       <section
         aria-label={t('configure')}
         data-squircle={24}
-        className="sq-tile flex flex-col gap-5 border border-line bg-raised p-5 sm:p-6"
+        className="sq-tile flex flex-col gap-5 border border-line bg-raised p-5 sm:p-6 lg:gap-4 xl:grid xl:grid-cols-[auto_minmax(0,1fr)]"
       >
-        <div>
+        <div className="lg:order-0 xl:col-span-2">
           <h2 className="display text-[20px] text-ink">{t('configure')}</h2>
-          <p className="mt-1 text-[13px] text-ink-soft">{t('curatedOnly')}</p>
+          <p className="mt-1 text-[13px] text-ink-soft lg:sr-only">{t('curatedOnly')}</p>
         </div>
 
-        <Segmented
-          label={t('material')}
-          tone="paper"
-          options={materials.map((mat) => ({ id: mat.code, label: mat.name }))}
-          value={materialCode}
-          onChange={handleSelectMaterial}
-        />
+        <div className="lg:order-2 xl:col-span-2">
+          <Segmented
+            label={t('material')}
+            tone="paper"
+            options={materials.map((mat) => ({ id: mat.code, label: mat.name }))}
+            value={materialCode}
+            onChange={handleSelectMaterial}
+          />
+        </div>
 
-        <Segmented
-          label={t('preset')}
-          tone="paper"
-          options={presetsForMaterial.map((opt) => ({
-            id: opt.presetCode,
-            label: opt.presetName,
-            sub: t('presetSub', {
-              layer: layerFormat.format(opt.layerHeightMm),
-              infill: opt.infillPercent,
-            }),
-          }))}
-          value={combo?.presetCode ?? presetCode}
-          onChange={handleSelectPreset}
-        />
+        <div className="lg:order-3 xl:col-span-2">
+          <Segmented
+            label={t('preset')}
+            tone="paper"
+            options={presetsForMaterial.map((opt) => ({
+              id: opt.presetCode,
+              label: opt.presetName,
+              sub: t('presetSub', {
+                layer: layerFormat.format(opt.layerHeightMm),
+                infill: opt.infillPercent,
+              }),
+            }))}
+            value={combo?.presetCode ?? presetCode}
+            onChange={handleSelectPreset}
+          />
+        </div>
 
         {combo && (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 lg:order-4 xl:col-span-2">
             {(isMultiSlot ? combo.slotWeightsG : [combo.weightG]).map((slotWeight, slotIdx) => {
               const chosen = activeFilaments[slotIdx];
               const slotNumber = slotIdx + 1;
@@ -276,10 +301,10 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-4 border-line border-t pt-4">
+        <div className="flex items-center justify-between gap-4 border-line border-t pt-4 lg:order-5 lg:border-t-0 lg:pt-0 xl:col-start-1">
           <span
             id={quantityLabelId}
-            className="font-mono text-[12px] tracking-[0.06em] text-ink-soft uppercase"
+            className="font-mono text-[12px] tracking-[0.06em] text-ink-soft uppercase xl:sr-only"
           >
             {t('quantity')}
           </span>
@@ -313,7 +338,7 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
         </div>
 
         {combo && (
-          <dl className="grid grid-cols-2 gap-3 border-line border-t pt-4 text-[13px]">
+          <dl className="grid grid-cols-2 gap-3 border-line border-t pt-4 text-[13px] lg:order-9 xl:col-span-2">
             <div className="flex items-center gap-2 text-ink-soft">
               <Scale className="size-4 shrink-0" aria-hidden="true" />
               <div>
@@ -345,7 +370,10 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
           </dl>
         )}
 
-        <div className="border-line border-t pt-4">
+        <div
+          data-slot="price-block"
+          className="border-line border-t pt-4 lg:order-1 lg:border-t-0 lg:pt-0 xl:col-span-2"
+        >
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-mono text-[12px] tracking-[0.06em] text-ink-soft uppercase">
               {t('price')}
@@ -362,7 +390,7 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
           {product.provisional && <p className="mt-1 text-[12px] text-ink-soft">{t('provisionalNote')}</p>}
         </div>
 
-        <div ref={ctaRef}>
+        <div ref={ctaRef} className="lg:order-6 xl:col-start-2">
           <Button
             type="button"
             variant="primary"
@@ -378,7 +406,7 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
         </div>
 
         {error && (
-          <p role="alert" className="text-[13px] font-medium text-fail">
+          <p role="alert" className="text-[13px] font-medium text-fail lg:order-7 xl:col-span-2">
             {error}
           </p>
         )}
@@ -387,7 +415,7 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
           <div
             role="status"
             data-squircle={12}
-            className="sq-control flex flex-wrap items-center justify-between gap-2 border border-line bg-glacier/25 px-3.5 py-2.5 text-[13.5px] text-ink"
+            className="sq-control flex flex-wrap items-center justify-between gap-2 border border-line bg-glacier/25 px-3.5 py-2.5 text-[13.5px] text-ink lg:order-8 xl:col-span-2"
           >
             <span className="inline-flex items-center gap-1.5 font-medium">
               <Check className="size-4 text-ok" aria-hidden="true" />
@@ -407,7 +435,9 @@ export function ProductConfigurator({ product, onSelectionChange }: ProductConfi
         onAdd={() => void handleAddToCart()}
         loading={submitting}
         disabled={!combo}
-        visible={!ctaInView}
+        visible={!ctaInView && !footerInView}
+        status={error ? 'error' : barAdded ? 'added' : 'idle'}
+        errorText={error ?? undefined}
       />
     </>
   );

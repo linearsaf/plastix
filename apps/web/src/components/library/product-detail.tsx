@@ -27,7 +27,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
   });
 
   return (
-    <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 pt-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:px-10 lg:pb-8">
+    <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 pt-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:px-10 lg:pt-6 lg:pb-8">
       <div>
         <Link
           href="/library"
@@ -66,7 +66,9 @@ export function ProductDetail({ product }: ProductDetailProps) {
               ))}
             </div>
             <h1 className="display text-[28px] leading-tight text-ink sm:text-[36px]">{title}</h1>
-            <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink-soft">{description}</p>
+            <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink-soft lg:line-clamp-2">
+              {description}
+            </p>
           </section>
 
           <div className="order-4 lg:order-none">

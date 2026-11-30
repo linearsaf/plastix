@@ -54,6 +54,35 @@ describe('StickyBuyBar', () => {
     expect(onAdd).toHaveBeenCalledOnce();
   });
 
+  it('keeps the whole price readable: no truncation, never shrunk', () => {
+    render(bar({ priceLabel: 'Rp 1.250.000' }));
+    const price = screen.getByText('Rp 1.250.000');
+    expect(price.className).not.toContain('truncate');
+    expect(price.className).toContain('shrink-0');
+    expect(price.className).toContain('whitespace-nowrap');
+  });
+
+  it('shows a decorative confirmation and a cart link after an add, replacing price and button', () => {
+    render(bar({ status: 'added' }));
+    const root = screen.getByTestId('sticky-buy-bar');
+    const confirmation = screen.getByText('Ditambahkan');
+    expect(confirmation.getAttribute('aria-hidden')).toBe('true');
+    const link = screen.getByRole('link', { name: 'Lihat keranjang' });
+    expect(link.getAttribute('href')).toBe('/keranjang');
+    expect(link.className).toContain('min-h-11');
+    expect(link.className).not.toContain('bg-racing');
+    expect(screen.queryByRole('button', { name: 'Tambah ke keranjang' })).toBeNull();
+    expect(root.querySelector('[role="status"],[role="alert"],[aria-live]')).toBeNull();
+  });
+
+  it('shows the error text decoratively and keeps the button for a retry', () => {
+    render(bar({ status: 'error', errorText: 'Gagal menambahkan ke keranjang. Coba lagi.' }));
+    const text = screen.getByText('Gagal menambahkan ke keranjang. Coba lagi.');
+    expect(text.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Tambah ke keranjang' })).toBeTruthy();
+    expect(screen.getByTestId('sticky-buy-bar').querySelector('[role="alert"]')).toBeNull();
+  });
+
   it('disables the button when disabled and swallows clicks while loading', async () => {
     const user = userEvent.setup();
     const onAdd = vi.fn();
