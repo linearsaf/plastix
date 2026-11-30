@@ -85,6 +85,15 @@ export function momentAt(elapsedMs: number, reducedMotion: boolean): MomentFrame
 }
 
 /**
+ * Whether the moment still has frames to draw `elapsedMs` after the model arrived. A scene that
+ * renders on demand (a passive stage) must ask for the next frame while this holds, or the land and
+ * measure animation freezes at its first frame; once it is over, the scene goes back to idle.
+ */
+export function momentRunning(elapsedMs: number): boolean {
+  return elapsedMs < MOMENT_MS;
+}
+
+/**
  * The idle turntable runs only while the visitor allows motion and the stage is on screen; with it
  * off the canvas renders on demand (prop changes, a drag, a camera fit), never in a loop.
  */

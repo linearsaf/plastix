@@ -5,7 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { BufferGeometry, Color, Group, MeshStandardMaterial } from 'three';
 import { PLATE_CENTER } from '@/lib/plate-geometry.ts';
-import { momentAt } from '@/lib/stage-motion.ts';
+import { momentAt, momentRunning } from '@/lib/stage-motion.ts';
 import { useSceneMoment } from './scene-moment.ts';
 import type { FilamentLook } from './scene-palette.ts';
 
@@ -119,7 +119,10 @@ export function ModelMesh({ parts, heightMm, instant, reducedMotion }: ModelMesh
   const drop = 18 + heightMm * 0.35;
 
   useFrame((state) => {
-    const { land } = momentAt(elapsed(state.clock.elapsedTime), false);
+    const ms = elapsed(state.clock.elapsedTime);
+    const { land } = momentAt(ms, false);
+    // A scene that renders on demand needs a frame requested for every tick of the drop.
+    if (momentRunning(ms)) state.invalidate();
     appear.current = Math.min(1, land * 2.2);
     if (group.current) group.current.position.z = drop * (1 - land);
     if (land < 1) {
