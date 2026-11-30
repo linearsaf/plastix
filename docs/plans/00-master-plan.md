@@ -122,7 +122,7 @@ Ketergantungan: M0 → (M1 ∥ M2 → M3 → M4) → M5 → M6 → M7 → M8 →
 | Awal tiap milestone | `superpowers:writing-plans` → rencana task kecil di `docs/plans/M<n>-*.md` |
 | Eksekusi | `superpowers:subagent-driven-development`, `superpowers:test-driven-development`, `superpowers:verification-before-completion`, `superpowers:systematic-debugging` (saat ada bug) |
 | M2 | `mattpocock-skills:domain-modeling` (state machine pesanan, glosarium ID/EN) |
-| M1 & tiap halaman UI | `impeccable` (arah, comp, critique, polish), `no-ai-design-slop`, `tailwindcss`, `modern-web-guidance` (wajib untuk HTML/CSS/JS klien), `emil-design-eng` + `animate` + `optimize-web-animations` (micro-motion), `mobile-native` |
+| M1 & tiap halaman UI | `no-ai-design-slop` (critique & polish), `tailwindcss`, `modern-web-guidance` (wajib untuk HTML/CSS/JS klien), `emil-design-eng` + `animate` + `optimize-web-animations` (micro-motion), `mobile-native` |
 | M6–M7 viewer | `threejs`, `3d-orbit-inspect-demo` (pola interaksi orbit/inspect) |
 | M9 laporan | `dataviz` |
 | Akhir milestone | `superpowers:requesting-code-review` / `code-review`, `run` (jalankan app), `superpowers:finishing-a-development-branch` |
@@ -132,7 +132,7 @@ Ketergantungan: M0 → (M1 ∥ M2 → M3 → M4) → M5 → M6 → M7 → M8 →
 ## Verifikasi
 
 - **CI per PR:** Biome, `tsc`, Vitest (unit + integrasi Testcontainers), pytest di container sandbox, Playwright 3 alur kritis di stack compose, build image.
-- **Per milestone:** jalankan `docker compose up` + `pnpm dev`, ikuti gerbang "selesai bila"; screenshot 390 & 1440 px dibandingkan dengan `DESIGN.md` + critique `impeccable`.
+- **Per milestone:** jalankan `docker compose up` + `pnpm dev`, ikuti gerbang "selesai bila"; screenshot 390 & 1440 px dibandingkan dengan `DESIGN.md` + critique `no-ai-design-slop`.
 - **End-to-end sebelum soft launch:** upload STL sampel → harga ≤60 detik → keranjang + item library → checkout (Duitku sandbox) → callback → Dibayar → antrean produksi → catat aktual → resi J&T → Selesai → invoice PDF + email; lalu "Pesan lagi" dan hapus data mandiri.
 - **Gerbang fisik:** laporan kalibrasi dari cetak nyata Saf (berat ≤5%, waktu ≤15%); laporan harus **gagal** jika data tidak ada.
 

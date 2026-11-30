@@ -81,7 +81,7 @@
 
 **Interfaces — Consumes:** Task 1 (upload), Task 4 (quote + SSE), Task 5 (pipeline), panggung M1 (`PlateStage`), `ensureAnonymousSession`.
 
-- [ ] Skill: `impeccable` (layout workspace sesuai DESIGN.md), `modern-web-guidance` (drag-drop file, dialog, progres), `mobile-native` (bottom sheet panel di HP).
+- [ ] Skill: `modern-web-guidance` (drag-drop file, dialog, progres), `mobile-native` (bottom sheet panel di HP).
 - [ ] Tests (Testing Library, API palsu): centang hak wajib sebelum file diterima; 3MF multi-objek → dialog pisah/bersama, "pisah" membuat N item; prompt satuan muncul untuk model 2 mm dan mengubah skala; ganti preset → quote baru, panel hasil tidak berubah tinggi; progres fase tampil lalu hasil (berat, waktu, harga + label "Harga sementara"); MANUAL_REVIEW → alasan + "kami tinjau", tanpa harga; REJECT → alasan + unggah ulang; `needs_scale` → tombol "Skala ke X %"; reload saat slicing → tersambung ulang (jobId di URL `?q=`).
 - [ ] FAIL → implement → PASS → screenshot 390/1440 → commit `feat(web): upload workspace with live quote`.
 

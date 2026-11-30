@@ -49,7 +49,7 @@
 - Komponen server tidak memanggil fungsi dari modul `'use client'` (pakai `<Button>`, bukan `buttonClassName`).
 - Mutasi admin: `requireStaffApi(permission)` + `audit()`. Status Dibayar → Antre → Dicetak → QC tetap lewat `syncOrderProgress`. Tidak ada yang otomatis masuk printer.
 - Kunci i18n `id.json` ↔ `en.json` 100% sama (`messages.test.ts`). QA browser di 390 px dan 1440 px untuk setiap UI yang berubah.
-- Skill: `superpowers:test-driven-development` per task, `impeccable` + `no-ai-design-slop` + `mobile-native` untuk UI, `superpowers:verification-before-completion` sebelum klaim selesai, `code-review` di akhir.
+- Skill: `superpowers:test-driven-development` per task, `no-ai-design-slop` + `mobile-native` untuk UI, `superpowers:verification-before-completion` sebelum klaim selesai, `code-review` di akhir.
 
 ## Review Focus
 

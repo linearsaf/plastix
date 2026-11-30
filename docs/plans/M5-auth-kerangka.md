@@ -82,7 +82,7 @@
 
 **Interfaces — Consumes:** `authClient`, `safeNext`, `requireSession`. **Produces:** form dengan state `idle | submitting | error | done`; error Better Auth dipetakan ke pesan bahasa (`INVALID_EMAIL_OR_PASSWORD`, `USER_ALREADY_EXISTS` → pesan netral, `INVALID_TOKEN` / kedaluwarsa → tawarkan kirim ulang, rate limit → "coba lagi sebentar").
 
-- [ ] Skill: `modern-web-guidance` (form, autofill, validasi) dan `impeccable` (polish sesuai DESIGN.md) sebelum menulis UI.
+- [ ] Skill: `modern-web-guidance` (form, autofill, validasi) dan `no-ai-design-slop` (polish sesuai DESIGN.md) sebelum menulis UI.
 - [ ] Tests (Testing Library, client palsu): tiap form mengirim nilai yang benar dan menampilkan pesan per kode error; `autocomplete` (`email`, `current-password`, `new-password`); tombol Google hanya bila `googleEnabled`; tautan reset kedaluwarsa → tombol kirim ulang; `/akun` menampilkan status verifikasi + kirim ulang, ganti nama, ganti kata sandi, keluar; parity `messages` id/en.
 - [ ] FAIL → implement → PASS → commit `feat(web): sign-in, sign-up, password reset, email verification and account pages`.
 

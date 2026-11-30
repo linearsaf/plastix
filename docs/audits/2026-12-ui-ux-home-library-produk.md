@@ -11,7 +11,7 @@ Home sudah paling matang: stage 3D memakai R3F dengan `touch-action: pan-y`, fra
 3. **Ganti warna membangun ulang WebGL.** Setiap klik swatch menghancurkan renderer, memuat ulang GLB, dan mereset sudut kamera.
 4. **"Muat lebih banyak" merusak tombol Kembali.** Setelah memuat halaman 2, membuka produk, lalu menekan Kembali, item halaman 1 hilang.
 
-Skor kesehatan (rubrik audit Impeccable):
+Skor kesehatan (rubrik audit 5 dimensi):
 
 | # | Dimensi | Skor | Temuan kunci |
 |---|---|---|---|
@@ -27,7 +27,7 @@ Jumlah temuan: **Kritis 4 · Penting 28 · Minor 16** (termasuk HM-08 dari catat
 ### Cara audit dan batasnya
 
 - Stack lokal: `pnpm infra:up`, `db:migrate`, `db:seed`, worker aktif. Dev server `next dev` port 3000 sudah berjalan, jadi dipakai langsung.
-- Browser bawaan dengan emulasi viewport 390 × 844, 360 × 780, dan 1440 × 900. Pengukuran dilakukan dengan `read_page`, skrip ukuran elemen di console, PerformanceObserver (layout-shift, LCP, longtask), dan network log. Detektor `impeccable detect --viewport 390x844` dijalankan pada ketiga URL.
+- Browser bawaan dengan emulasi viewport 390 × 844, 360 × 780, dan 1440 × 900. Pengukuran dilakukan dengan `read_page`, skrip ukuran elemen di console, PerformanceObserver (layout-shift, LCP, longtask), dan network log. Detektor anti-pattern desain (kontras, ukuran teks) dijalankan pada ketiga URL di 390×844.
 - Data katalog seed hanya 2 item: `stand-hp-meja-p1s` (1 foto, tanpa GLB pratinjau) dan `kotak-tutup-2-bagian` (1 foto, ada GLB). Viewer 3D diuji pada item kedua.
 - **Belum teruji di perangkat nyata.** Gesture sentuh tidak disintesis: konflik scroll disimpulkan dari `touch-action` yang terukur. Sticky hover, zoom input iOS, dan safe area juga butuh HP fisik. Angka LCP diambil dari mode dev dan tidak mewakili produksi.
 - Tidak ada error console dan tidak ada request gagal di ketiga halaman.
@@ -226,15 +226,15 @@ Diajukan sebagai dialog pilihan di sesi Claude Code, 30 November 2026.
 | 5 | Section baru di bawah workbench | **Semua empat**: model library unggulan (harga pre-slice nyata), cara kerja 4 langkah (unggah/pilih → bayar → cetak di P1S → kirim J&T + lacak resi), material & kualitas, FAQ ringkas (tautan ke `/kebijakan` dan `/cara-kerja`) |
 | 6 | Jalur library di HP | **Band library naik**: tepat setelah headline ada dua pintu, "Punya file? Unggah" dan "Belum punya? Buka library"; stage tetap di bawahnya |
 | 7 | Visual sementara tanpa foto cetak | **Render dari GLB katalog**: snapshot mesh pratinjau di stage Plastix dengan warna filamen nyata, berlabel "Render", diganti foto cetak saat tersedia |
-| 8 | Proses | **Sketsa dulu**: satu ronde komposisi Home (390 + desktop) lewat Impeccable shape, Saf memilih, baru dibangun. P0 Library/Produk boleh berjalan paralel |
+| 8 | Proses | **Sketsa dulu**: satu ronde komposisi Home (390 + desktop), Saf memilih, baru dibangun. P0 Library/Produk boleh berjalan paralel |
 
-Catatan: brief surface Home (`apps/web/.impeccable/surfaces/src-app-locale-page-tsx.md`) masih memuat palet lama (forest/plum/chartreuse) yang sudah diganti `DESIGN.md`. Brief itu perlu diperbarui saat ronde sketsa Home.
+Catatan: brief desain Home (kini `docs/design/home-surface.md`) masih memuat palet lama (forest/plum/chartreuse) yang sudah diganti `DESIGN.md`. Brief itu perlu diperbarui saat ronde sketsa Home.
 
 ---
 
 ## Status perbaikan (30 November 2026, branch `ui/audit-home-library`)
 
-Dikerjakan sesuai `docs/plans/UI-audit-home-library-produk.md` (P0 + P1). Setiap task lolos review spec + kualitas dan cek browser di 390/360/1440 px; review akhir seluruh branch → satu gelombang perbaikan → lolos. `pnpm check` hijau (677 test web), `pnpm e2e` 8/8 (termasuk 2 spec baru riwayat Library), build produksi sukses (juga tanpa DB), detektor Impeccable bersih di ketiga halaman pada 390 px.
+Dikerjakan sesuai `docs/plans/UI-audit-home-library-produk.md` (P0 + P1). Setiap task lolos review spec + kualitas dan cek browser di 390/360/1440 px; review akhir seluruh branch → satu gelombang perbaikan → lolos. `pnpm check` hijau (677 test web), `pnpm e2e` 8/8 (termasuk 2 spec baru riwayat Library), build produksi sukses (juga tanpa DB), detektor anti-pattern desain bersih di ketiga halaman pada 390 px.
 
 | Temuan | Status |
 |---|---|

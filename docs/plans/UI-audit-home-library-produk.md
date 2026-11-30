@@ -266,7 +266,7 @@
 
 - [ ] **Step 1: Test gagal:** `contrast.test.ts` menambah pasangan indikator fokus (non-text ≥ 3:1): `ink` di `paper`, `raised`, `glacier`; `glacier` di `stage-dark-center`. `site-header.test.tsx`: tombol Cari, Menu, Keranjang berkelas `size-11`/`h-11`.
 - [ ] **Step 2:** Jalankan → FAIL. **Step 3:** `:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-glacier) 55%, transparent); }`; tone `dark` tetap `glacier`. **Step 4:** PASS, `pnpm check` hijau.
-- [ ] **Step 5:** `impeccable detect --viewport 390x844` untuk `/`, `/library`, `/library/kotak-tutup-2-bagian` → tidak ada `low-contrast` dan `undersized-ui-text`.
+- [ ] **Step 5:** Cek kontras dan ukuran teks di 390×844 untuk `/`, `/library`, `/library/kotak-tutup-2-bagian` → tidak ada teks kontras rendah atau di bawah 11 px.
 - [ ] **Step 6:** Commit `fix(web): visible focus ring, 44 px header and footer targets, stage contrast`.
 
 ---
@@ -291,7 +291,7 @@
 
 ### Task 13: Ronde sketsa Home (keputusan #5, #6, #8) — tanpa kode produksi
 
-- [ ] **Step 1:** Jalankan `/impeccable shape` untuk `src/app/[locale]/page.tsx`: perbarui brief surface ke palet `DESIGN.md` (glacier/racing, bukan forest/plum), lalu buat satu ronde komposisi (390 dan 1440) yang memuat: dua pintu setelah headline, workbench, model library unggulan, cara kerja 4 langkah, material & kualitas, FAQ ringkas.
+- [ ] **Step 1:** Untuk `src/app/[locale]/page.tsx`: perbarui brief desain Home ke palet `DESIGN.md` (glacier/racing, bukan forest/plum), lalu buat satu ronde komposisi (390 dan 1440) yang memuat: dua pintu setelah headline, workbench, model library unggulan, cara kerja 4 langkah, material & kualitas, FAQ ringkas.
 - [ ] **Step 2:** Kumpulkan isi faktual tiap section dari PRD, `/kebijakan`, `/cara-kerja`, tabel `materials`/`presets` di DB. Yang kosong ditulis sebagai "Butuh dari Saf".
 - [ ] **Step 3:** Saf memilih komposisi lewat dialog pilihan. Simpan pilihan di brief surface (`Locked composition`).
 - [ ] **Step 4:** Commit `docs(design): lock the home composition for library and info sections`.
@@ -333,7 +333,7 @@
 
 - [ ] **Step 1:** Tambah spec `apps/web/e2e/library-to-cart.spec.ts` (atau spec baru `library-history.spec.ts`): `?batas=1` → "Muat lebih banyak" → buka produk → Kembali → kedua kartu masih ada; filter PETG → Kembali → filter hilang dan masih di `/library`.
 - [ ] **Step 2:** `pnpm check` dan `pnpm e2e` (stack lokal + worker kode terbaru) → hijau.
-- [ ] **Step 3:** Ulangi pengukuran audit di 390, 360, 1440: skrip target sentuh (tidak ada kontrol < 44 px di tiga halaman kecuali tautan teks inline), detektor Impeccable, layout-shift saat ganti slide = 0, tidak ada request GLB kedua saat ganti warna.
+- [ ] **Step 3:** Ulangi pengukuran audit di 390, 360, 1440: skrip target sentuh (tidak ada kontrol < 44 px di tiga halaman kecuali tautan teks inline), cek kontras & ukuran teks, layout-shift saat ganti slide = 0, tidak ada request GLB kedua saat ganti warna.
 - [ ] **Step 4:** Daftar uji HP fisik (iOS Safari + Android Chrome) untuk Saf di deskripsi PR: swipe galeri, "Putar 3D"/"Selesai", scroll halaman di atas stage, sheet + safe area, bar sticky + keyboard, tidak ada zoom saat fokus pencarian.
 - [ ] **Step 5:** Perbarui `docs/audits/2026-12-ui-ux-home-library-produk.md` dengan status tiap ID (selesai / ditunda P2) dan skor baru; commit `docs: close the home, library and product UI audit`.
 - [ ] **Step 6:** Push branch dan buka PR ke `main` (Saf yang merge).

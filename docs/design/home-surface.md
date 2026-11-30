@@ -1,11 +1,6 @@
----
-version: 1
-slug: "src-app-locale-page-tsx"
-primary_target: "src/app/[locale]/page.tsx"
-related_targets: []
----
+# Beranda `/` — brief desain
 
-# Beranda `/` — surface brief
+Target: `apps/web/src/app/[locale]/page.tsx`.
 
 ## Scope & mode
 
@@ -33,13 +28,11 @@ STORY: Pengunjung paham bahwa harga Plastix berasal dari slicing nyata, percaya 
 
 FIRST VIEWPORT: Desktop 1440×900 — topbar 60 px (mark + "Plastix", pencarian Ctrl K, Library, Lacak pesanan, Masuk, Keranjang). Kiri 500 px: headline "Taruh modelmu di pelat P1S." dengan "pelat P1S." bersorot chartreuse, lede, panel forest (swatch material, segmented preset Detail/Standar/Cepat/Kuat, sel berat · waktu · harga, progres cobalt, tombol "Pilih file"). Kanan ±800×690: panggung plum dengan pelat 3D P1S 256×256 + margin 6 mm, model contoh duduk di pelat dengan garis ukur, label printer, petunjuk drop, enam pemeriksaan di dasar. Bawah 96 px: "Belum punya file?" + tile kategori + "Buka library". Aksi utama: "Pilih file" dan seluruh panggung sebagai drop target. HP 390: headline → panggung persegi → panel → band.
 
-FORM: Pelat Cetak — struktur #4 dari tujuh kandidat struktur saya (dealt, dipilih Saf); world: seed: none (pinned) "arah ui bisa kesini: https://createwithaihub.com/" + palet Saf; ronde struktur seed:db500217ff87da71. Interaksi khas: file jatuh ke pelat → model mendarat singkat → garis ukur menggambar diri → angka menghitung naik saat progres cobalt berjalan, satu momen terorkestrasi. Grammar motion: satu kurva ease-out eksponensial; sapuan cahaya pada tombol, outline aksen pada sel saat hover, putaran pelan pelat saat idle, reveal saat scroll — semuanya berhenti pada reduced-motion.
-
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+FORM: Pelat Cetak — struktur #4 dari tujuh kandidat, dipilih Saf; arah UI dari https://createwithaihub.com/ + palet Saf. Interaksi khas: file jatuh ke pelat → model mendarat singkat → garis ukur menggambar diri → angka menghitung naik saat progres cobalt berjalan, satu momen terorkestrasi. Grammar motion: satu kurva ease-out eksponensial; sapuan cahaya pada tombol, outline aksen pada sel saat hover, putaran pelan pelat saat idle, reveal saat scroll — semuanya berhenti pada reduced-motion.
 
 ## Locked composition
 
-Sketsa yang dipilih: `.impeccable/mocks/surface/c-pelat-cetak.html` (code-led; build mencocokkan komposisi ini, finish review mengauditnya).
+Sketsa yang dipilih: `docs/design/m1-beranda-pelat-cetak.html` (build mencocokkan komposisi ini, finish review mengauditnya).
 
 ## Ronde komposisi Desember 2026 (audit UI/UX, keputusan Saf 30 Nov 2026)
 
