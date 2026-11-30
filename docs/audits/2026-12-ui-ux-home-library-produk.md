@@ -229,3 +229,47 @@ Diajukan sebagai dialog pilihan di sesi Claude Code, 30 November 2026.
 | 8 | Proses | **Sketsa dulu**: satu ronde komposisi Home (390 + desktop) lewat Impeccable shape, Saf memilih, baru dibangun. P0 Library/Produk boleh berjalan paralel |
 
 Catatan: brief surface Home (`apps/web/.impeccable/surfaces/src-app-locale-page-tsx.md`) masih memuat palet lama (forest/plum/chartreuse) yang sudah diganti `DESIGN.md`. Brief itu perlu diperbarui saat ronde sketsa Home.
+
+---
+
+## Status perbaikan (30 November 2026, branch `ui/audit-home-library`)
+
+Dikerjakan sesuai `docs/plans/UI-audit-home-library-produk.md` (P0 + P1). Setiap task lolos review spec + kualitas dan cek browser di 390/360/1440 px; review akhir seluruh branch → satu gelombang perbaikan → lolos. `pnpm check` hijau (677 test web), `pnpm e2e` 8/8 (termasuk 2 spec baru riwayat Library), build produksi sukses (juga tanpa DB), detektor Impeccable bersih di ketiga halaman pada 390 px.
+
+| Temuan | Status |
+|---|---|
+| PD-01, PD-02, PD-03, LB-06 (Kritis) | Selesai: galeri slide (foto → 3D → pendukung), stage R3F "Putar 3D"/"Selesai" yang tidak menahan scroll/swipe, ganti warna tanpa memuat ulang GLB, halaman 1..N + riwayat URL |
+| PD-04…PD-09, MO-02, MO-03 | Selesai (render on-demand, fallback 2D, progres, tampilan stage Home, saklar 44 px, `next/image` + prioritas) |
+| PD-11, PD-12, PD-13, PD-14 | Selesai: bar beli sticky di HP, header + harga di kolom kanan desktop, default kombinasi termurah, primitif M1, label jumlah |
+| LB-01…LB-03, LB-07…LB-11, MO-01 | Selesai: pencarian 16 px, sort radiogroup, state memuat + error/retry, `pushState`, sheet/sidebar akordeon, rel kategori, grid 2 kolom |
+| GL-01, GL-02, HM-01, HM-02, HM-04 | Selesai: ring fokus ink + halo (juga di dalam bingkai terpotong dan fallback squircle Safari/Firefox), target 44 px header/footer, kontras stage |
+| HM-03, HM-08 | Selesai: dua pintu, model library unggulan, cara kerja, material & kualitas, FAQ (fakta dari PRD/DB saja) |
+| Keputusan #7 | Selesai: tombol "Buat render" di admin katalog, foto berprefiks `catalog/renders/`, badge "Render" di galeri dan kartu |
+| P2 (PD-10, PD-15…PD-19, LB-04, LB-05, LB-12, LB-13, HM-05…HM-07, MO-04…MO-06) | Sebagian ikut beres karena komponennya ditulis ulang (Racing Red non-CTA, squircle, `viewport`, umpan balik tekan); sisanya ditunda |
+
+Skor perkiraan setelah perbaikan (rubrik yang sama): aksesibilitas 3, performa 3, theming 4, responsif 3, integritas 3 → **16/20 (Baik)**. Belum diukur di perangkat nyata.
+
+### Sisa dan tindak lanjut
+
+- Target sentuh < 44 px yang belum tersentuh: link "Kembali ke Library" (159×19), badge kategori produk (24 px), link "Lihat sumber asli" (19 px), swatch slot di stage Home (36×36).
+- Di luar cakupan tapi ditemukan: mismatch `data-squircle` di `cart/cart-view.tsx` dan `orders/order-payment-view.tsx`; `workspace/mobile-summary.tsx` (bar bawah tetap) belum memakai safe-area kiri/kanan.
+- `CLAUDE.md` masih menyebut `pnpm e2e` menjalankan 4 spec; kini 5 file spec, dan `E2E_BASE_URL` bisa dipakai untuk server selain port 3000.
+- Butuh dari Saf: foto cetak nyata 2–3 per item, GLB untuk Stand HP, kegunaan per material, toleransi/cetak ulang/refund untuk `/kebijakan`.
+
+### Keputusan teknis selama eksekusi
+
+- Klien `/api/library` boleh meminta `batas` sampai 240 (= halaman kumulatif) agar tombol Kembali memulihkan daftar dalam satu request.
+- GLB pratinjau sandbox sudah berada di ruang slicer (Z ke atas), jadi pemuat tidak memutar sumbu (rencana awal keliru; dibuktikan dengan GLB asli).
+- Putar penuh di produk tidak kembali ke posisi awal saat dilepas.
+- Configurator memberi `onSelectionChange({ materialCode, filaments })` ke galeri.
+- Spec E2E `library-to-cart` memilih preset Detail (Standar kini default).
+- Desktop: kolom kanan produk berurutan header → harga → opsi → CTA → berat/waktu/ETA.
+- Bar beli sembunyi saat footer terlihat; setelah tambah, bar menampilkan "Ditambahkan" + "Lihat keranjang" selama ±4 detik.
+- Sheet filter tanpa `data-squircle` (fallback Safari tidak bisa satu sisi); daftar kategori di sheet menyempit sesuai facet, rel kategori tetap lengkap; rel disembunyikan di desktop.
+- Home tidak lagi `force-dynamic`: data unggulan dan material di-cache (`catalog`, 300 detik); build memakai ISR 300 detik.
+- Langkah 1 "Cara kerja" menegaskan 6 pemeriksaan hanya untuk file unggahan.
+- Playwright `baseURL` bisa diatur lewat `E2E_BASE_URL`.
+
+### Uji di HP fisik (untuk Saf)
+
+iOS Safari + Android Chrome: swipe galeri, "Putar 3D"/"Selesai", scroll halaman di atas stage, sheet filter + safe-area, bar beli sticky + keyboard, tidak ada zoom saat fokus pencarian, mode landscape di iPhone berponi. Admin: tombol "Buat render" (butuh akun kurator) lalu cek badge "Render" di galeri dan kartu.
