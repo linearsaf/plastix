@@ -25,6 +25,8 @@ ARG BAMBU_STUDIO_SHA256=01a9d25179df6495ecb3d402628232b31a10cff1f8991f052988383a
 RUN curl -fSL --retry 3 -o /tmp/BambuStudio.AppImage "${BAMBU_STUDIO_URL}" \
     && echo "${BAMBU_STUDIO_SHA256}  /tmp/BambuStudio.AppImage" | sha256sum -c - \
     && chmod +x /tmp/BambuStudio.AppImage \
+    # Zero the AppImage magic in the ELF padding so binfmt emulation (amd64 on Apple Silicon) accepts it.
+    && printf '\0\0\0' | dd of=/tmp/BambuStudio.AppImage bs=1 seek=8 conv=notrunc 2>/dev/null \
     && cd /opt && /tmp/BambuStudio.AppImage --appimage-extract >/dev/null \
     && mv /opt/squashfs-root /opt/bambu-studio \
     && rm -f /tmp/BambuStudio.AppImage \
