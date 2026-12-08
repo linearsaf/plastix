@@ -167,7 +167,8 @@ describe.skipIf(!dockerAvailable)('manual review (M9 Task 6)', () => {
       ),
     ).rejects.toMatchObject({ code: 'estimate_invalid' });
 
-    const now = new Date('2026-11-29T03:00:00Z');
+    // Real clock: getCartSnapshot below judges quoteExpired against the current time.
+    const now = new Date();
     await approveReview(
       ctx.db,
       STAFF,
@@ -185,7 +186,7 @@ describe.skipIf(!dockerAvailable)('manual review (M9 Task 6)', () => {
       reviewNotes: 'Potong jadi 2 bagian',
     });
     // quoteValidityDays from the seeded pricing config (7)
-    expect(row?.overrideExpiresAt?.toISOString()).toBe('2026-12-06T03:00:00.000Z');
+    expect(row?.overrideExpiresAt?.getTime()).toBe(now.getTime() + 7 * 86_400_000);
     expect(mailer.sent.at(-1)?.to).toBe('cust-admin@example.test');
     expect(mailer.sent.at(-1)?.text).toContain('85.000');
 
